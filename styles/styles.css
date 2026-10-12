@@ -131,7 +131,7 @@ body.appear {
 }
 
 /* held here, not in alert-banner.css, so the page never shows before the space is reserved;
-   only while loading, then the banner sizes to its text. Tuned for a one-or-two-sentence notice. */
+   only while loading, then the banner sizes to its text. Tuned for a one-or-two-sentence notice, one line on desktop. */
 .alert-banner.alert-banner-loading {
   box-sizing: border-box;
   min-height: 170px;
@@ -145,7 +145,7 @@ body.appear {
 
 @media (width >= 900px) {
   .alert-banner.alert-banner-loading {
-    min-height: 74px;
+    min-height: 50px;
   }
 }
 
