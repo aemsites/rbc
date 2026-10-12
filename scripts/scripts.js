@@ -4,6 +4,7 @@ import linkFootnotes, { revealLegalHash } from '../utils/footnotes.js';
 import decorateTooltips from '../utils/tooltips.js';
 import decorateDisclosures from '../utils/disclosures.js';
 import fetchLocalPlaceholders from '../utils/placeholders.js';
+// eslint-disable-next-line import/no-cycle
 import decorateAlertBanner from '../utils/alert-banner.js';
 import {
   getMetadata,
