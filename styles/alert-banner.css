@@ -1,0 +1,80 @@
+.alert-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-xs) var(--space-m);
+  border: 1px solid var(--rbc-blue);
+  background-color: var(--rbc-white);
+  color: var(--rbc-blue);
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: 400;
+  line-height: var(--body-line-height);
+}
+
+.alert-banner::before,
+.alert-banner .alert-banner-close::before {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 24px;
+  background-color: currentcolor;
+  mask: var(--alert-icon) center / contain no-repeat;
+}
+
+.alert-banner::before {
+  --alert-icon: url('../icons/info.svg');
+
+  flex: none;
+}
+
+.alert-banner .alert-banner-close::before {
+  --alert-icon: url('../icons/close.svg');
+}
+
+.alert-banner .alert-banner-content {
+  flex: 1;
+  position: relative;
+  top: -5px;
+}
+
+.alert-banner .alert-banner-content p {
+  margin: 0;
+}
+
+.alert-banner .alert-banner-content a:any-link {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.alert-banner .alert-banner-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.alert-banner .alert-banner-close:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}
+
+.alert-banner.alert-banner-loading {
+  border-color: transparent;
+  background: none;
+}
+
+.alert-banner.alert-banner-loading::before {
+  display: none;
+}
+
+@media (width >= 900px) {
+  .alert-banner .alert-banner-content {
+    top: 0;
+  }
+}

@@ -4,6 +4,7 @@ import linkFootnotes, { revealLegalHash } from '../utils/footnotes.js';
 import decorateTooltips from '../utils/tooltips.js';
 import decorateDisclosures from '../utils/disclosures.js';
 import fetchLocalPlaceholders from '../utils/placeholders.js';
+import decorateAlertBanner from '../utils/alert-banner.js';
 import {
   getMetadata,
   loadHeader,
@@ -384,6 +385,7 @@ async function loadEager(doc) {
   document.documentElement.lang = getMetadata('lang') || 'en-CA';
   decorateTemplateAndTheme();
   reserveHeaderHeight(doc.querySelector('body > header'));
+  decorateAlertBanner(doc);
   const main = doc.querySelector('main');
   if (main) {
     decorateMain(main);
