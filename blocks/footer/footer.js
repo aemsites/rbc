@@ -71,18 +71,25 @@ function band(name, child) {
   return wrap;
 }
 
+// the footer keeps external links opening in a new tab, but without the icon
+async function loadFooterFragment(path) {
+  const fragment = await loadFragment(path);
+  fragment?.querySelectorAll('.icon-external').forEach((icon) => icon.remove());
+  return fragment;
+}
+
 export default async function decorate(block) {
   block.textContent = '';
 
   const sectionMeta = getMetadata('footer');
   if (sectionMeta) {
-    const fragment = await loadFragment(new URL(sectionMeta, window.location).pathname);
+    const fragment = await loadFooterFragment(new URL(sectionMeta, window.location).pathname);
     const columns = fragment && buildColumns(fragment);
     if (columns) block.append(band('footer-columns-band', columns));
   }
 
   const barPath = BAR_BY_LANG[getMetadata('lang') || document.documentElement.lang] || '/footer';
-  const barFragment = await loadFragment(barPath);
+  const barFragment = await loadFooterFragment(barPath);
   const bar = barFragment && buildBar(barFragment);
   if (bar) block.append(band('footer-bar-band', bar));
 }
