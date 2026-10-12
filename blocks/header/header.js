@@ -524,6 +524,9 @@ export default async function decorate(block) {
   Object.assign(ph, await placeholders);
 
   const pick = (name) => fragment.querySelector(`.${name}`);
+  // the utility band keeps external links opening in a new tab, but without the icon
+  ['lob', 'utility'].forEach((name) => pick(name)?.querySelectorAll('.icon-external')
+    .forEach((icon) => icon.remove()));
   const campaign = getMetadata('header') === 'campaign';
 
   const nav = el('nav');
