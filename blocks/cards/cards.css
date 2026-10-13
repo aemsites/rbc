@@ -536,6 +536,17 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   padding: 0 var(--space-l) var(--space-l);
 }
 
+.cards.product .cards-product-calculator {
+  text-decoration: underline;
+}
+
+main > .section .cards.product a.cards-product-calculator::after {
+  mask: url("../../icons/modal.svg") no-repeat center / contain;
+  height: 12px;
+  margin-left: var(--space-3xs);
+  transform: none;
+}
+
 .cards.product .cards-product-head {
   margin: 0 calc(var(--space-l) * -1) var(--space-l);
   padding: var(--space-l) var(--space-l) var(--space-xl);
