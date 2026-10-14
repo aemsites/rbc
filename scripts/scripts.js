@@ -278,6 +278,10 @@ export function decorateIcons(element) {
 // hosts (and their subdomains) that count as the same site, even when served from another origin
 const INTERNAL_DOMAINS = ['rbcroyalbank.com'];
 
+function isModalLink(a) {
+  return /^https?:$/.test(a.protocol) && a.pathname.includes('/modals/');
+}
+
 function isExternalLink(a) {
   let url;
   try {
@@ -286,6 +290,7 @@ function isExternalLink(a) {
     return false;
   }
   if (!/^https?:$/.test(url.protocol)) return false;
+  if (isModalLink(a)) return false;
   const host = url.hostname;
   if (host === window.location.hostname) return false;
   return !INTERNAL_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
@@ -297,6 +302,9 @@ function isExternalLink(a) {
  * @param {Element} element The container to decorate
  */
 export function decorateExternalLinks(element) {
+  element.querySelectorAll('a[href]').forEach((a) => {
+    if (isModalLink(a)) a.dataset.modal = '';
+  });
   const links = [...element.querySelectorAll('a[href]:not([data-external])')]
     .filter(isExternalLink);
   const icons = [];
@@ -413,7 +421,7 @@ async function loadEager(doc) {
 function autolinkModals(element) {
   element.addEventListener('click', async (e) => {
     const origin = e.target.closest('a');
-    if (origin && origin.href && origin.href.includes('/modals/')) {
+    if (origin && isModalLink(origin)) {
       e.preventDefault();
       const { openModal } = await import(`${window.hlx.codeBasePath}/blocks/modal/modal.js`);
       openModal(origin.href);

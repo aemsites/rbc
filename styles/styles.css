@@ -592,7 +592,8 @@ main > .section :is(p.link-wrapper a, a.link) {
   }
 }
 
-main > .section :is(p.link-wrapper a, a.link):not([data-external])::after {
+main > .section :is(p.link-wrapper a, a.link):not([data-external], [data-modal])::after,
+main a[data-modal]:not(.button, :has(img, svg, .icon))::after {
   content: "";
   mask: url("/icons/chevron-down.svg") no-repeat center;
   position: relative;
@@ -602,6 +603,13 @@ main > .section :is(p.link-wrapper a, a.link):not([data-external])::after {
   background-color: currentcolor;
   transform: rotate(270deg);
   vertical-align: middle;
+}
+
+main a[data-modal]:not(.button, :has(img, svg, .icon))::after {
+  mask: url("/icons/modal.svg") no-repeat center / contain;
+  height: 12px;
+  margin-left: var(--space-3xs);
+  transform: none;
 }
 
 /* section metadata */
