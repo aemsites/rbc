@@ -1,6 +1,9 @@
-import {
+import linkFootnotes, {
   normalizeLabel, legalId, footnoteSup, expandRefs, stripRefs, refIds,
+  resolveRefLinks, revealLegalHash,
 } from './footnotes.js';
+
+// ── normalizeLabel ───────────────────────────────────────────────────────────
 
 describe('normalizeLabel', () => {
   test('removes all whitespace', () => expect(normalizeLabel('  *  ')).toBe('*'));
@@ -9,6 +12,8 @@ describe('normalizeLabel', () => {
   test('leaves a clean label unchanged', () => expect(normalizeLabel('*')).toBe('*'));
   test('does not remove ) that is not trailing', () => expect(normalizeLabel('(1)')).toBe('(1'));
 });
+
+// ── legalId ─────────────────────────────────────────────────────────────────
 
 describe('legalId', () => {
   test('maps * to "asterisk"', () => expect(legalId('*')).toBe('legal-asterisk'));
@@ -20,6 +25,8 @@ describe('legalId', () => {
   test('includes the tab when provided', () => expect(legalId('*', 'visa')).toBe('legal-visa-asterisk'));
   test('"default" tab produces no tab segment', () => expect(legalId('1', 'default')).toBe('legal-1'));
 });
+
+// ── footnoteSup ──────────────────────────────────────────────────────────────
 
 describe('footnoteSup', () => {
   test('returns empty string for empty value', () => expect(footnoteSup('')).toBe(''));
@@ -50,6 +57,8 @@ describe('footnoteSup', () => {
   });
 });
 
+// ── expandRefs ───────────────────────────────────────────────────────────────
+
 describe('expandRefs', () => {
   test('replaces [[id]] with a <sup> placeholder', () => {
     const result = expandRefs('Fee[[note-1]] applies');
@@ -77,6 +86,8 @@ describe('expandRefs', () => {
   test('returns empty string for undefined', () => expect(expandRefs(undefined)).toBe(''));
 });
 
+// ── stripRefs ────────────────────────────────────────────────────────────────
+
 describe('stripRefs', () => {
   test('removes a [[...]] marker', () => {
     expect(stripRefs('Fee[[note]] applies')).toBe('Fee applies');
@@ -94,10 +105,291 @@ describe('stripRefs', () => {
   test('returns empty string for null', () => expect(stripRefs(null)).toBe(''));
 });
 
+// ── refIds ───────────────────────────────────────────────────────────────────
+
 describe('refIds', () => {
   test('extracts a single id', () => expect(refIds('Fee[[note-1]]')).toBe('note-1'));
   test('extracts comma-separated ids from one marker', () => expect(refIds('A[[x, y]]')).toBe('x, y'));
   test('joins ids from multiple markers with commas', () => expect(refIds('A[[x]] B[[y]]')).toBe('x,y'));
   test('returns empty string when there are no markers', () => expect(refIds('Hello')).toBe(''));
   test('returns empty string for empty input', () => expect(refIds('')).toBe(''));
+});
+
+// ── resolveRefLinks ──────────────────────────────────────────────────────────
+
+describe('resolveRefLinks', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = jest.fn();
+    Element.prototype.focus = jest.fn();
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    document.body.innerHTML = '';
+    global.fetch = undefined;
+  });
+
+  test('resolves a local ref by data-id and data-label', async () => {
+    document.body.innerHTML = `
+      <div class="disclaimers"><ul>
+        <li data-id="note-local-a" data-label="*">Asterisk</li>
+      </ul></div>
+      <div id="root"><sup><a data-ref="note-local-a"></a></sup></div>
+    `;
+    await resolveRefLinks(document.getElementById('root'));
+    const a = document.querySelector('#root a');
+    expect(a.textContent).toBe('*');
+    expect(a.className).toBe('footnote');
+    expect(a.getAttribute('href')).toBe('#legal-asterisk');
+  });
+
+  test('removes the sup when all refs cannot be resolved', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      text: () => Promise.resolve(''),
+    });
+    document.body.innerHTML = `
+      <div id="root">
+        <sup><a data-ref="no-such-id-z99" data-page="/no-such-page-z99"></a></sup>
+      </div>
+    `;
+    await resolveRefLinks(document.getElementById('root'));
+    expect(document.getElementById('root').querySelector('sup')).toBeNull();
+    expect(console.warn).toHaveBeenCalled();
+  });
+
+  test('resolves a remote ref via fetch', async () => {
+    const remoteHtml = `<div class="disclaimers">
+      <div><div>RemoteLabel</div><div>desc</div><div>remote-ref-x9</div></div>
+    </div>`;
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: () => Promise.resolve(remoteHtml),
+    });
+    document.body.innerHTML = `
+      <div id="root">
+        <sup><a data-ref="remote-ref-x9" data-page="/remote-pg-x9"></a></sup>
+      </div>
+    `;
+    await resolveRefLinks(document.getElementById('root'));
+    const a = document.querySelector('#root a');
+    expect(a.textContent).toBe('RemoteLabel');
+    expect(a.target).toBe('_blank');
+    expect(a.rel).toBe('noopener');
+  });
+
+  test('sorts numeric labels within a sup', async () => {
+    document.body.innerHTML = `
+      <div class="disclaimers"><ul>
+        <li data-id="id-num-3" data-label="3">Three</li>
+        <li data-id="id-num-2" data-label="2">Two</li>
+      </ul></div>
+      <div id="root"><sup>
+        <a data-ref="id-num-3"></a><a data-ref="id-num-2"></a>
+      </sup></div>
+    `;
+    await resolveRefLinks(document.getElementById('root'));
+    const links = [...document.querySelectorAll('#root sup a')];
+    expect(links.map((a) => a.textContent)).toEqual(['2', '3']);
+  });
+
+  test('warns and removes anchor when ref has no page and is not local', async () => {
+    document.body.innerHTML = `
+      <div id="root"><sup><a data-ref="orphan-ref-no-page"></a></sup></div>
+    `;
+    await resolveRefLinks(document.getElementById('root'));
+    expect(console.warn).toHaveBeenCalled();
+    // anchor removed, sup also removed because empty
+    expect(document.getElementById('root').querySelector('a[data-ref]')).toBeNull();
+  });
+});
+
+// ── revealLegalHash ──────────────────────────────────────────────────────────
+
+describe('revealLegalHash', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = jest.fn();
+    Element.prototype.focus = jest.fn();
+    window.history.pushState({}, '', '/');
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    window.history.pushState({}, '', '/');
+  });
+
+  test('opens the details element when hash matches a legal id', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <details><summary>Legal</summary>
+          <li id="legal-hash-test-1">Note</li>
+        </details>
+      </div>
+    `;
+    window.history.pushState({}, '', '/#legal-hash-test-1');
+    revealLegalHash();
+    expect(document.querySelector('details').open).toBe(true);
+  });
+
+  test('does nothing when hash does not start with legal-', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <details><li id="other-anchor-id">Note</li></details>
+      </div>
+    `;
+    window.history.pushState({}, '', '/#other-anchor-id');
+    revealLegalHash();
+    expect(document.querySelector('details').open).toBe(false);
+  });
+
+  test('uses legacy ?legal= query param when present', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <details><summary>Legal</summary>
+          <li id="legal-legacy-param-2">Note</li>
+        </details>
+      </div>
+    `;
+    window.history.pushState({}, '', '/?legal=legacy-param-2');
+    revealLegalHash();
+    expect(document.querySelector('details').open).toBe(true);
+  });
+
+  test('does nothing when the element is not inside .disclaimers', () => {
+    document.body.innerHTML = `
+      <div>
+        <details><li id="legal-outside">Note</li></details>
+      </div>
+    `;
+    window.history.pushState({}, '', '/#legal-outside');
+    revealLegalHash();
+    // element exists but not inside .disclaimers → reveal not called
+    expect(document.querySelector('details').open).toBe(false);
+  });
+});
+
+// ── linkFootnotes ─────────────────────────────────────────────────────────────
+
+describe('linkFootnotes', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = jest.fn();
+    Element.prototype.focus = jest.fn();
+    window.history.pushState({}, '', '/');
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  test('wraps a matching sup text with a footnote link', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <ul><li data-label="*">Asterisk</li></ul>
+      </div>
+      <div id="root"><p>Fee <sup>*</sup></p></div>
+    `;
+    linkFootnotes(document.getElementById('root'));
+    const a = document.querySelector('#root sup a');
+    expect(a).not.toBeNull();
+    expect(a.className).toBe('footnote');
+    expect(a.getAttribute('href')).toBe('#legal-asterisk');
+  });
+
+  test('does nothing when there are no disclaimer labels', () => {
+    document.body.innerHTML = '<div id="root"><p>Fee <sup>*</sup></p></div>';
+    linkFootnotes(document.getElementById('root'));
+    expect(document.querySelector('#root sup a')).toBeNull();
+  });
+
+  test('skips a sup that is the first child of its paragraph (note-style)', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <ul><li data-label="*">Asterisk</li></ul>
+      </div>
+      <div id="root"><p><sup>*</sup> A note paragraph</p></div>
+    `;
+    linkFootnotes(document.getElementById('root'));
+    expect(document.querySelector('#root sup a')).toBeNull();
+  });
+
+  test('opens other-page legal links in a new tab', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <ul><li data-label="*">Asterisk</li></ul>
+      </div>
+      <div id="root">
+        <a href="/other-page#legal-asterisk"><sup>*</sup></a>
+      </div>
+    `;
+    linkFootnotes(document.getElementById('root'));
+    const a = document.querySelector('#root a');
+    expect(a.target).toBe('_blank');
+    expect(a.rel).toBe('noopener');
+  });
+
+  test('skips sup inside .disclaimers', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers" id="root">
+        <ul>
+          <li data-label="*">Asterisk</li>
+          <li><p>Some text <sup>*</sup></p></li>
+        </ul>
+      </div>
+    `;
+    linkFootnotes(document.getElementById('root'));
+    // sup inside .disclaimers is skipped
+    const disclaimerSup = document.querySelector('.disclaimers li:last-child sup');
+    expect(disclaimerSup.querySelector('a')).toBeNull();
+  });
+});
+
+// ── document click handler for .footnote links ────────────────────────────────
+
+describe('document click handler for .footnote links', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = jest.fn();
+    Element.prototype.focus = jest.fn();
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  test('prevents default and reveals the disclaimer on .footnote click', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <details><summary>Legal</summary>
+          <li data-label="*">Asterisk note</li>
+        </details>
+      </div>
+      <p><a class="footnote" data-label="*" href="#legal-asterisk">*</a></p>
+    `;
+    const link = document.querySelector('a.footnote');
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.querySelector('details').open).toBe(true);
+  });
+
+  test('does nothing for a regular non-footnote link click', () => {
+    document.body.innerHTML = '<p><a href="#">regular link</a></p>';
+    const link = document.querySelector('a');
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  test('does nothing when the matching disclaimer li does not exist', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <details><summary>Legal</summary></details>
+      </div>
+      <p><a class="footnote" data-label="missing" href="#legal-missing">?</a></p>
+    `;
+    const link = document.querySelector('a.footnote');
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
 });

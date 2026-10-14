@@ -1,5 +1,35 @@
 import decorate from './hero.js';
+import { createOptimizedPicture } from '../../scripts/aem.js';
 
+// ── global mocks ──────────────────────────────────────────────────────────────
+
+beforeAll(() => {
+  // jsdom doesn't implement media element playback
+  HTMLMediaElement.prototype.play = jest.fn().mockResolvedValue(undefined);
+  HTMLMediaElement.prototype.pause = jest.fn();
+});
+
+afterEach(() => {
+  jest.clearAllMocks();
+  // Ensure matchMedia is reset to non-reduced-motion (default in jest.setup.js)
+  window.matchMedia = (query) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  });
+});
+
+// ── helpers ────────────────────────────────────────────────────────────────────
+
+/**
+ * Build a hero block.
+ * @param {...(string|Element)[]} rows  each arg is an array of cell contents
+ */
 function makeBlock(...rows) {
   const block = document.createElement('div');
   rows.forEach((cells) => {
@@ -18,6 +48,8 @@ function makeBlock(...rows) {
   return block;
 }
 
+// ── smoke tests ────────────────────────────────────────────────────────────────
+
 describe('hero decorate', () => {
   test('smoke: block with heading and paragraph does not throw', () => {
     const block = makeBlock(['<h1>Test heading</h1><p>Some text</p>']);
@@ -26,12 +58,7 @@ describe('hero decorate', () => {
 
   test('block with picture in second cell gets a hero-media element', () => {
     const picture = document.createElement('picture');
-    const block = makeBlock(
-      ['<h1>Test heading</h1>'],
-      // second row is not needed; picture in a second *cell* of the first row triggers columns
-    );
-    // Rebuild: one row, two cells — text cell and picture cell
-    block.innerHTML = '';
+    const block = document.createElement('div');
     const row = document.createElement('div');
     const textCell = document.createElement('div');
     textCell.innerHTML = '<h1>Test heading</h1>';
@@ -43,5 +70,323 @@ describe('hero decorate', () => {
     decorate(block);
 
     expect(block.querySelector('.hero-media')).toBeTruthy();
+  });
+
+  // ── normalizeImage ──────────────────────────────────────────────────────────
+
+  test('normalizeImage: img inside picture sets loading=eager and fetchPriority=high', () => {
+    const img = document.createElement('img');
+    img.src = 'test.jpg';
+    img.alt = 'Test';
+    const picture = document.createElement('picture');
+    picture.append(img);
+    const block = makeBlock([picture]);
+    decorate(block);
+    expect(img.loading).toBe('eager');
+    expect(img.fetchPriority).toBe('high');
+  });
+
+  test('normalizeImage: bare img (not in picture) is replaced via createOptimizedPicture', () => {
+    // Override mock to return a proper picture with an img
+    createOptimizedPicture.mockImplementationOnce(() => {
+      const pic = document.createElement('picture');
+      pic.append(document.createElement('img'));
+      return pic;
+    });
+
+    const img = document.createElement('img');
+    img.src = 'hero.jpg';
+    img.alt = 'Hero';
+    const block = makeBlock([img]);
+    decorate(block);
+    expect(createOptimizedPicture).toHaveBeenCalledWith(expect.stringContaining('hero.jpg'), 'Hero', true);
+    // img should be replaced with the returned picture
+    expect(block.querySelector('img')).not.toBe(img);
+  });
+
+  test('normalizeImage: block with no img returns without error', () => {
+    const block = makeBlock(['<h1>No image</h1>']);
+    expect(() => decorate(block)).not.toThrow();
+  });
+
+  // ── arrange ─────────────────────────────────────────────────────────────────
+
+  test('arrange: single cell gets hero-copy class', () => {
+    const block = makeBlock(['<h1>Heading</h1><p>Body</p>']);
+    decorate(block);
+    expect(block.querySelector('.hero-copy')).not.toBeNull();
+  });
+
+  test('arrange: picture in single-column layout → hero-backdrop class on block', () => {
+    const picture = document.createElement('picture');
+    const img = document.createElement('img');
+    img.src = 'bg.jpg';
+    picture.append(img);
+    const cell = document.createElement('div');
+    // picture must come before heading so arrange picks it up first
+    cell.append(picture);
+    const h1 = document.createElement('h1');
+    h1.textContent = 'Heading';
+    cell.append(h1);
+    const row = document.createElement('div');
+    row.append(cell);
+    const block = document.createElement('div');
+    block.append(row);
+
+    decorate(block);
+
+    expect(block.classList.contains('hero-backdrop')).toBe(true);
+    // picture is prepended to block
+    expect(block.firstElementChild.tagName).toBe('PICTURE');
+  });
+
+  test('arrange: split class with picture → hero-media div (not hero-backdrop)', () => {
+    const picture = document.createElement('picture');
+    const img = document.createElement('img');
+    img.src = 'bg.jpg';
+    picture.append(img);
+    const cell = document.createElement('div');
+    cell.append(picture);
+    cell.append(Object.assign(document.createElement('h1'), { textContent: 'Heading' }));
+    const row = document.createElement('div');
+    row.append(cell);
+    const block = document.createElement('div');
+    block.classList.add('split');
+    block.append(row);
+
+    decorate(block);
+
+    expect(block.querySelector('.hero-media')).not.toBeNull();
+    expect(block.classList.contains('hero-backdrop')).toBe(false);
+  });
+
+  test('arrange: multi-column without split gets hero-columns class', () => {
+    const picture = document.createElement('picture');
+    picture.append(document.createElement('img'));
+    const block = document.createElement('div');
+    const row = document.createElement('div');
+    const textCell = document.createElement('div');
+    textCell.innerHTML = '<h1>Heading</h1>';
+    const picCell = document.createElement('div');
+    picCell.append(picture);
+    row.append(textCell, picCell);
+    block.append(row);
+
+    decorate(block);
+
+    expect(block.classList.contains('hero-columns')).toBe(true);
+    expect(block.querySelector('.hero-media')).not.toBeNull();
+  });
+
+  test('arrange: extra cells are merged into the first cell', () => {
+    const block = makeBlock([
+      '<h1>Main</h1>',
+      '<p>Extra cell A</p>',
+      '<p>Extra cell B</p>',
+    ]);
+    decorate(block);
+    // All content should be in a single hero-copy div
+    const copy = block.querySelector('.hero-copy');
+    expect(copy).not.toBeNull();
+    expect(copy.querySelector('h1')).not.toBeNull();
+    expect(copy.textContent).toContain('Extra cell A');
+    expect(copy.textContent).toContain('Extra cell B');
+  });
+
+  test('arrange: empty block does not throw', () => {
+    const block = document.createElement('div');
+    expect(() => decorate(block)).not.toThrow();
+  });
+
+  // ── introVideo ──────────────────────────────────────────────────────────────
+
+  test('introVideo: mp4 link triggers hero-intro class and video element', () => {
+    const block = makeBlock(['<h1>Hero</h1><p><a href="intro.mp4">Watch video</a></p>']);
+    decorate(block);
+    expect(block.classList.contains('hero-intro')).toBe(true);
+    expect(block.querySelector('video')).not.toBeNull();
+  });
+
+  test('introVideo: video src matches the mp4 link href', () => {
+    const block = makeBlock(['<h1>Hero</h1><p><a href="https://cdn.example.com/video.mp4">Watch</a></p>']);
+    decorate(block);
+    const video = block.querySelector('video');
+    expect(video.getAttribute('src')).toBe('https://cdn.example.com/video.mp4');
+  });
+
+  test('introVideo: video is muted', () => {
+    const block = makeBlock(['<h1>Hero</h1><p><a href="video.mp4">Watch</a></p>']);
+    decorate(block);
+    const video = block.querySelector('video');
+    expect(video.muted).toBe(true);
+  });
+
+  test('introVideo: skip button is created inside hero-video layer', () => {
+    const block = makeBlock(['<h1>Hero</h1><p><a href="video.mp4">Watch</a></p>']);
+    decorate(block);
+    const skip = block.querySelector('.hero-video-skip');
+    expect(skip).not.toBeNull();
+    expect(skip.textContent).toBe('Skip video');
+  });
+
+  test('introVideo: play button is created in the content area', () => {
+    const block = makeBlock(['<h1>Hero</h1><p><a href="video.mp4">Watch video</a></p>']);
+    decorate(block);
+    expect(block.querySelector('.hero-video-play')).not.toBeNull();
+  });
+
+  test('introVideo: play button label comes from the link text', () => {
+    const block = makeBlock(['<h1>Hero</h1><p><a href="video.mp4">Play the intro</a></p>']);
+    decorate(block);
+    const play = block.querySelector('.hero-video-play');
+    expect(play.textContent).toContain('Play the intro');
+  });
+
+  test('introVideo: no mp4 link → no hero-intro class', () => {
+    const block = makeBlock(['<h1>Hero</h1><p>No video here</p>']);
+    decorate(block);
+    expect(block.classList.contains('hero-intro')).toBe(false);
+  });
+
+  test('introVideo: with captions (.vtt) a track element is created', () => {
+    const block = makeBlock([
+      '<h1>Hero</h1><p><a href="video.mp4">Watch</a></p><p><a href="captions.vtt">Captions</a></p>',
+    ]);
+    decorate(block);
+    expect(block.querySelector('track')).not.toBeNull();
+    const track = block.querySelector('track');
+    expect(track.getAttribute('kind')).toBe('captions');
+    expect(track.getAttribute('src')).toContain('captions.vtt');
+  });
+
+  test('introVideo: video is placed in a .hero-video div', () => {
+    const block = makeBlock(['<h1>Hero</h1><p><a href="video.mp4">Watch</a></p>']);
+    decorate(block);
+    expect(block.querySelector('.hero-video video')).not.toBeNull();
+  });
+
+  test('introVideo: skip click ends the video (removes video-playing class)', () => {
+    // Ensure auto-start is not suppressed
+    const block = makeBlock(['<h1>Hero</h1><p><a href="video.mp4">Watch</a></p>']);
+    decorate(block);
+    // Auto-start: show(true) is called → video-playing added
+    expect(block.classList.contains('video-playing')).toBe(true);
+    // Click skip to end
+    block.querySelector('.hero-video-skip').click();
+    expect(block.classList.contains('video-playing')).toBe(false);
+  });
+
+  test('introVideo: play button click calls show(true) (adds video-playing)', () => {
+    // Suppress auto-start by setting prefers-reduced-motion to true
+    window.matchMedia = (query) => ({
+      matches: query.includes('reduce'),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    });
+
+    const block = makeBlock(['<h1>Hero</h1><p><a href="video.mp4">Watch</a></p>']);
+    decorate(block);
+    // With prefers-reduced-motion: reduce, auto-start returns early → not playing
+    expect(block.classList.contains('video-playing')).toBe(false);
+    block.querySelector('.hero-video-play').click();
+    expect(block.classList.contains('video-playing')).toBe(true);
+  });
+
+  test('introVideo: play button appended to existing button-wrapper when present', () => {
+    const block = makeBlock([
+      '<h1>Hero</h1><p><a href="video.mp4">Watch</a></p><p class="button-wrapper"><a href="/more">More</a></p>',
+    ]);
+    decorate(block);
+    // The play button should be in the existing button-wrapper, not a new one
+    const bw = block.querySelector('.button-wrapper');
+    expect(bw.querySelector('.hero-video-play')).not.toBeNull();
+    // The mp4 source paragraph should be removed
+    const links = [...block.querySelectorAll('a')];
+    expect(links.some((a) => a.href.endsWith('.mp4'))).toBe(false);
+  });
+
+  // ── offerBox ─────────────────────────────────────────────────────────────────
+
+  test('offerBox: creates .hero-offer when picture follows heading', () => {
+    // Block: background picture (first) + heading + offer picture + offer text + CTA
+    const cell = document.createElement('div');
+    const bgPicture = document.createElement('picture');
+    bgPicture.append(document.createElement('img'));
+    const h2 = document.createElement('h2');
+    h2.textContent = 'Offer Heading';
+    const offerPicP = document.createElement('p');
+    offerPicP.append(document.createElement('picture'));
+    const offerText = document.createElement('p');
+    offerText.textContent = 'Offer description';
+    const ctaP = document.createElement('p');
+    ctaP.innerHTML = '<a href="#">Learn More</a>';
+    cell.append(bgPicture, h2, offerPicP, offerText, ctaP);
+    const row = document.createElement('div');
+    row.append(cell);
+    const block = document.createElement('div');
+    block.append(row);
+
+    decorate(block);
+
+    expect(block.querySelector('.hero-offer')).not.toBeNull();
+  });
+
+  test('offerBox: no offer box when no picture after heading', () => {
+    const block = makeBlock(['<h2>Heading</h2><p>Text only</p>']);
+    decorate(block);
+    expect(block.querySelector('.hero-offer')).toBeNull();
+  });
+
+  // ── decorate epilogue ─────────────────────────────────────────────────────
+
+  test('hero-note: p > em:only-child gets hero-note class', () => {
+    const block = makeBlock(['<h1>Heading</h1><p><em>Note text</em></p>']);
+    decorate(block);
+    const note = block.querySelector('.hero-note');
+    expect(note).not.toBeNull();
+    expect(note.querySelector('em').textContent).toBe('Note text');
+  });
+
+  test('hero-tagline: p:has(> em) without link gets hero-tagline class', () => {
+    const block = makeBlock(['<h1>Heading</h1><p>Text with <em>emphasis</em></p>']);
+    decorate(block);
+    // This p has an em child (not only-child since there's text) and no link → tagline
+    const tagline = block.querySelector('.hero-tagline');
+    expect(tagline).not.toBeNull();
+  });
+
+  test('hero-tagline: p:has(> em) with a link does not get hero-tagline class', () => {
+    const block = makeBlock(['<h1>Heading</h1><p>Text <em>em</em> <a href="#">link</a></p>']);
+    decorate(block);
+    expect(block.querySelector('.hero-tagline')).toBeNull();
+  });
+
+  test('hero-eyebrow: plain p directly before heading gets hero-eyebrow class', () => {
+    const block = makeBlock(['<p>Eyebrow Text</p><h1>Main Heading</h1>']);
+    decorate(block);
+    expect(block.querySelector('.hero-eyebrow')).not.toBeNull();
+    expect(block.querySelector('.hero-eyebrow').textContent).toBe('Eyebrow Text');
+  });
+
+  test('hero-eyebrow: p with a link before heading does not get hero-eyebrow', () => {
+    const block = makeBlock(['<p><a href="#">Link</a></p><h1>Main Heading</h1>']);
+    decorate(block);
+    expect(block.querySelector('.hero-eyebrow')).toBeNull();
+  });
+
+  test('hero-eyebrow: p with picture before heading does not get hero-eyebrow', () => {
+    const block = makeBlock(['<p><picture></picture></p><h1>Main Heading</h1>']);
+    decorate(block);
+    expect(block.querySelector('.hero-eyebrow')).toBeNull();
+  });
+
+  test('no heading → no eyebrow processing (no throw)', () => {
+    const block = makeBlock(['<p>Just a paragraph</p>']);
+    expect(() => decorate(block)).not.toThrow();
   });
 });
