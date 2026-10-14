@@ -592,7 +592,7 @@ main > .section :is(p.link-wrapper a, a.link) {
   }
 }
 
-main > .section :is(p.link-wrapper a, a.link)::after {
+main > .section :is(p.link-wrapper a, a.link):not([data-external])::after {
   content: "";
   mask: url("/icons/chevron-down.svg") no-repeat center;
   position: relative;

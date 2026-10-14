@@ -307,7 +307,7 @@ export function decorateExternalLinks(element) {
     rel.add('noopener');
     a.rel = [...rel].join(' ');
 
-    if (a.matches('.button, .button-wrapper a') || a.querySelector('img, svg, .icon')) return;
+    if (a.matches('.button, .button-wrapper a') || a.closest('.article-share') || a.querySelector('img, svg, .icon')) return;
     if (!a.textContent.trim()) return;
     // the label lives in aria-label, not text, so link text stays clean for analytics and titles
     const icon = createElement('span', {
