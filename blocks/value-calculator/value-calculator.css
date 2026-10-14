@@ -194,7 +194,7 @@
   text-align: right;
 }
 
-.value-calculator.single .value-calculator-fee .icon img {
+.value-calculator.single .value-calculator-fee .icon :is(img, svg) {
   filter: brightness(0) invert(1);
 }
 

@@ -1,7 +1,9 @@
 import {
   createOptimizedPicture, readBlockConfig, toCamelCase, toClassName,
 } from '../../scripts/aem.js';
-import { escapeHtml, labelKind, safeUrl } from '../../utils/dom.js';
+import {
+  createElement, escapeHtml, labelKind, safeUrl,
+} from '../../utils/dom.js';
 import {
   footnoteSup, expandRefs, stripRefs, refIds, resolveRefLinks,
 } from '../../utils/footnotes.js';
@@ -88,8 +90,10 @@ function productBody(product, ph, variant, keys = [], options = {}) {
       <p class="link-wrapper"><a href="${productLink}">${escapeHtml(ph.viewAccount || 'View Account')}</a></p>`;
   }
   if (variant === 'picture') {
+    const pricing = monthlyFees(product).rebate ? priceLine(product, ph)
+      : `<p>${escapeHtml(ph.monthlyFee || 'Monthly Fee')}: ${escapeHtml(fee?.displayValue)}${feeSup}</p>`;
     return `${cardLabel(product, ph, options.label)}<h3><a href="${productLink}">${name}</a></h3>
-      <p>${escapeHtml(ph.monthlyFee || 'Monthly Fee')}: ${escapeHtml(fee?.displayValue)}${feeSup}</p>${note}<ul>${highlights}</ul>
+      ${pricing}${note}<ul>${highlights}</ul>
       <p class="button-wrapper"><a class="button primary" href="${productLink}">${escapeHtml(ph.learnMore || 'Learn More')}</a>${product.applyUrl ? ` <a class="button secondary" href="${safeUrl(product.applyUrl)}">${escapeHtml(cta)}</a>` : ''}</p>`;
   }
   const offerPage = offerLegalPage(product);
@@ -209,6 +213,23 @@ function decorateProduct(li) {
   });
 }
 
+function linkCalculator(li, product) {
+  const label = li.querySelector('.cards-product-rebate-label');
+  if (!label) return;
+  const path = product.calculatorUrl?.trim();
+  if (!path) return;
+  if (!/^\/(?:fr\/|sc\/|tc\/)?modals\/[^\s?#]+$/.test(path)) {
+    // eslint-disable-next-line no-console
+    console.warn(`cards: invalid calculatorUrl on ${product.path}`);
+    return;
+  }
+  label.replaceChildren(createElement('a', {
+    class: 'link cards-product-calculator',
+    href: path,
+    'aria-haspopup': 'dialog',
+  }, label.textContent));
+}
+
 // a third cell holding only a colour paints the image cell with it
 let detailCount = 0;
 
@@ -302,6 +323,9 @@ export default async function decorate(block) {
 
   if (block.classList.contains('product') && !block.classList.contains('featured')) {
     ul.querySelectorAll(':scope > li').forEach(decorateProduct);
+  }
+  if (!block.classList.contains('compact') && !block.classList.contains('no-calculator')) {
+    products.forEach(({ product }, li) => linkCalculator(li, product));
   }
   products.forEach(({ product, badge }, li) => {
     trackProduct(li, product, { list: block, index: [...ul.children].indexOf(li) });
