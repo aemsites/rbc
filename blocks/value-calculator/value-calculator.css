@@ -248,3 +248,136 @@
     text-align: center;
   }
 }
+
+/* Fragment sections are nested in the dialog, outside the main section layout rules. */
+.modal dialog:has(.value-calculator.single) {
+  max-width: 970px;
+  background-color: var(--rbc-light-blue);
+}
+
+.modal dialog:has(.value-calculator.single) .modal-content {
+  padding: 0;
+}
+
+.modal dialog .section:has(.value-calculator.single) {
+  display: grid;
+  gap: var(--space-xl);
+  padding: var(--space-m);
+}
+
+.modal .section:has(.value-calculator.single) > div {
+  min-width: 0;
+}
+
+.modal .section:has(.value-calculator.single) > .default-content-wrapper :is(h2, p) {
+  margin-top: 0;
+}
+
+.modal .section:has(.value-calculator.single) > .default-content-wrapper h2 {
+  font-weight: 400;
+}
+
+.modal .section:has(.value-calculator.single) > .default-content-wrapper:last-child {
+  font-size: var(--body-font-size-s);
+  color: var(--rbc-grey-600);
+}
+
+.modal .section:has(.value-calculator.single) > .default-content-wrapper:last-child p {
+  margin-bottom: 0;
+}
+
+.modal .value-calculator.single .value-calculator-label {
+  margin-bottom: var(--space-s);
+  font-size: var(--body-font-size-m);
+  font-weight: 400;
+}
+
+.modal .value-calculator.single .value-calculator-product {
+  padding: var(--space-m);
+  gap: var(--space-s);
+}
+
+.modal .value-calculator.single .value-calculator-categories {
+  gap: var(--space-xl);
+}
+
+.modal .value-calculator.single .value-calculator-categories label {
+  min-width: 0;
+  gap: var(--space-m);
+}
+
+.modal .value-calculator.single .value-calculator-categories input {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+}
+
+.modal .value-calculator.single .value-calculator-results {
+  grid-template-columns: 1fr;
+  gap: var(--space-2xs);
+}
+
+.modal .value-calculator.single .value-calculator-results > .value-calculator-label {
+  margin-bottom: var(--space-2xs);
+}
+
+.modal .value-calculator.single :is(.value-calculator-fee, .value-calculator-points) {
+  box-shadow: none;
+}
+
+.modal .value-calculator.single .value-calculator-fee .icon {
+  width: 32px;
+  height: 32px;
+  filter: brightness(0) invert(1);
+}
+
+.modal .value-calculator.single .value-calculator-fee-label {
+  font-size: var(--heading-font-size-m);
+}
+
+.modal .value-calculator.single .value-calculator-fee-value {
+  font-size: var(--heading-font-size-l);
+}
+
+.modal .value-calculator.single .value-calculator-points {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: var(--body-font-size-s);
+}
+
+.modal .value-calculator.single .value-calculator-points .icon {
+  display: none;
+}
+
+.modal .value-calculator.single .value-calculator-spend {
+  margin-top: var(--space-s);
+  font-size: var(--heading-font-size-s);
+}
+
+@media (width >= 768px) {
+  .modal .value-calculator.single .value-calculator-product .button {
+    min-width: 160px;
+    padding-block: var(--space-2xs);
+  }
+
+  .modal .value-calculator.single .value-calculator-results {
+    grid-template-columns: minmax(0, 3.3fr) minmax(0, 1fr);
+  }
+
+  .modal .value-calculator.single .value-calculator-fee {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    min-height: 125px;
+  }
+}
+
+@media (width >= 900px) {
+  .modal dialog .section[data-layout="33-66"]:has(.value-calculator.single) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--space-3xl);
+  }
+
+  .modal .section[data-layout="33-66"]:has(.value-calculator.single) > .default-content-wrapper:last-child {
+    grid-column: 1 / -1;
+  }
+}
