@@ -343,7 +343,37 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+  padding: var(--space-s);
   font-size: var(--body-font-size-s);
+}
+
+.modal .value-calculator.single :is(.value-calculator-point-count, .value-calculator-point-label) {
+  display: block;
+}
+
+.modal .value-calculator.single .value-calculator-point-count {
+  font-size: var(--body-font-size-l);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.modal .value-calculator.single .value-calculator-point-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  margin-block: var(--space-s);
+  color: var(--rbc-grey-300);
+  font-family: georgia, serif;
+  font-size: var(--body-font-size-xs);
+  font-style: italic;
+  line-height: 1;
+}
+
+.modal .value-calculator.single .value-calculator-point-divider::before,
+.modal .value-calculator.single .value-calculator-point-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid currentcolor;
 }
 
 .modal .value-calculator.single .value-calculator-points .icon {
@@ -355,6 +385,10 @@
   font-size: var(--heading-font-size-s);
 }
 
+.modal .value-calculator.single .value-calculator-points:has(.value-calculator-point-divider) .value-calculator-spend {
+  margin-top: 0;
+}
+
 @media (width >= 768px) {
   .modal .value-calculator.single .value-calculator-product .button {
     min-width: 160px;
@@ -362,7 +396,7 @@
   }
 
   .modal .value-calculator.single .value-calculator-results {
-    grid-template-columns: minmax(0, 3.3fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 3.2fr) minmax(0, 1fr);
   }
 
   .modal .value-calculator.single .value-calculator-fee {

@@ -3,7 +3,7 @@ import { getMetadata } from '../../scripts/aem.js';
 import { decorateIcons } from '../../scripts/scripts.js';
 import { getProduct } from '../../utils/products.js';
 import { footnoteSup, expandRefs, resolveRefLinks } from '../../utils/footnotes.js';
-import { escapeHtml } from '../../utils/dom.js';
+import { createElement, escapeHtml } from '../../utils/dom.js';
 
 const SHEET = '/fragments/value-calculator.json';
 const TABS = { 'fr-CA': 'fr', 'zh-Hans': 'sc', 'zh-Hant': 'tc' };
@@ -73,6 +73,28 @@ const money = (value) => new Intl.NumberFormat(getMetadata('lang') || 'en-CA', {
   minimumFractionDigits: value % 1 ? 2 : 0,
 }).format(value);
 
+function decoratePointsCopy(block) {
+  const before = block.querySelector('[data-key="points-before"]');
+  const walker = document.createTreeWalker(before, NodeFilter.SHOW_TEXT);
+  const first = walker.nextNode();
+  const quantity = first?.textContent.match(/^(\s*\d+(?:[.,]\d+)?)(?=\s|$)/);
+  if (!quantity) return;
+
+  first.deleteData(0, quantity[0].length);
+  let last = first;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) last = node;
+  const separator = last.textContent.match(/\s+(per|par tranche de)\s*$/i);
+  if (separator) last.deleteData(separator.index, separator[0].length);
+  const label = createElement('span', { class: 'value-calculator-point-label' }, [...before.childNodes]);
+  before.replaceChildren(
+    createElement('span', { class: 'value-calculator-point-count' }, quantity[0]),
+    label,
+  );
+  if (separator) {
+    before.append(createElement('span', { class: 'value-calculator-point-divider' }, separator[0]));
+  }
+}
+
 export default async function decorate(block) {
   const refs = [...block.querySelectorAll('a[href*="/products/"]')].map((a) => a.getAttribute('href'));
   const copy = await loadCopy(block);
@@ -105,6 +127,7 @@ export default async function decorate(block) {
   const products = (await Promise.all(refs.map(getProduct))).filter(Boolean);
   const single = products.length === 1;
   block.classList.toggle('single', single);
+  if (single) decoratePointsCopy(block);
   const select = block.querySelector('select');
   select.append(...products.map((p, i) => new Option(p.name, i)));
   if (single) {
