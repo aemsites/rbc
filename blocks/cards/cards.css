@@ -112,7 +112,7 @@ main > .section > .cards-wrapper + .default-content-wrapper {
   object-position: center;
 }
 
-.cards:not(.product, .checklist) .cards-card-body ul {
+.cards:not(.product, .checklist, .checklist *) .cards-card-body ul {
   padding-left: var(--space-m);
   list-style: disc;
 }
@@ -410,7 +410,7 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   grid-template-columns: 1fr;
 
   @media (width >= 768px) {
-    grid-template-columns: repeat(auto-fill, minmax(max(200px, var(--cards-cap)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(max(200px, var(--cards-cap)), 1fr));
   }
 }
 

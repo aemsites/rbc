@@ -2,13 +2,14 @@ import {
   createOptimizedPicture, readBlockConfig, toCamelCase, toClassName,
 } from '../../scripts/aem.js';
 import {
-  createElement, escapeHtml, labelKind, safeUrl,
+  escapeHtml, labelKind, safeUrl,
 } from '../../utils/dom.js';
 import {
   footnoteSup, expandRefs, stripRefs, refIds, resolveRefLinks,
 } from '../../utils/footnotes.js';
 import {
   getProduct, getProducts, monthlyFees, pickHighlights, keyList, offerLegalPage, isPrice, zeroPrice,
+  calculatorLink,
 } from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
@@ -76,8 +77,9 @@ function productBody(product, ph, variant, keys = [], options = {}) {
   const cta = options.cta || ph.openAccount || 'Open Account';
   const sup = (value) => footnoteSup(value, page);
   const showRate = product.rateFallbackValue && (!keys.length || keys.includes('rate'));
+  const colon = document.documentElement.lang.startsWith('fr') ? '\u00a0:' : ':';
   const rate = showRate
-    ? `<li>${expandRefs(escapeHtml(product.rateLabel), page)}: ${product.rateRateCode ? rateSpan(product.rateRateCode, product.rateFallbackValue) : escapeHtml(product.rateFallbackValue)}</li>` : '';
+    ? `<li>${expandRefs(escapeHtml(product.rateLabel), page)}${colon} ${product.rateRateCode ? rateSpan(product.rateRateCode, product.rateFallbackValue) : escapeHtml(product.rateFallbackValue)}</li>` : '';
   const highlights = pickHighlights(product, keys.filter((k) => k !== 'rate'))
     .map((h) => `<li>${claim(h.text, h.url, page)}</li>`).join('') + rate;
   const note = product.note ? `<p class="cards-product-note">${expandRefs(escapeHtml(product.note), page)}</p>` : '';
@@ -91,7 +93,7 @@ function productBody(product, ph, variant, keys = [], options = {}) {
   }
   if (variant === 'picture') {
     const pricing = monthlyFees(product).rebate ? priceLine(product, ph)
-      : `<p>${escapeHtml(ph.monthlyFee || 'Monthly Fee')}: ${escapeHtml(fee?.displayValue)}${feeSup}</p>`;
+      : `<p>${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${colon} ${escapeHtml(fee?.displayValue)}${feeSup}</p>`;
     return `${cardLabel(product, ph, options.label)}<h3><a href="${productLink}">${name}</a></h3>
       ${pricing}${note}<ul>${highlights}</ul>
       <p class="button-wrapper"><a class="button primary" href="${productLink}">${escapeHtml(ph.learnMore || 'Learn More')}</a>${product.applyUrl ? ` <a class="button secondary" href="${safeUrl(product.applyUrl)}">${escapeHtml(cta)}</a>` : ''}</p>`;
@@ -216,18 +218,14 @@ function decorateProduct(li) {
 function linkCalculator(li, product) {
   const label = li.querySelector('.cards-product-rebate-label');
   if (!label) return;
-  const path = product.calculatorUrl?.trim();
-  if (!path) return;
-  if (!/^\/(?:fr\/|sc\/|tc\/)?modals\/[^\s?#]+$/.test(path)) {
+  if (!product.calculatorUrl?.trim()) return;
+  const link = calculatorLink(product, label.textContent);
+  if (!link) {
     // eslint-disable-next-line no-console
     console.warn(`cards: invalid calculatorUrl on ${product.path}`);
     return;
   }
-  label.replaceChildren(createElement('a', {
-    class: 'link cards-product-calculator',
-    href: path,
-    'aria-haspopup': 'dialog',
-  }, label.textContent));
+  label.replaceChildren(link);
 }
 
 // a third cell holding only a colour paints the image cell with it
