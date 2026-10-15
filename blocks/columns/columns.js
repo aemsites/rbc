@@ -55,6 +55,18 @@ export default function decorate(block) {
     }
   });
 
+  // offer: what follows the account name in the first column is its fee, boxed in white
+  if (block.classList.contains('offer')) {
+    block.querySelectorAll(':scope > div > div:first-child > :is(h2, h3, h4)').forEach((heading) => {
+      const lines = [];
+      for (let el = heading.nextElementSibling; el; el = el.nextElementSibling) lines.push(el);
+      if (!lines.length) return;
+      const fee = createElement('div', { class: 'columns-fee' });
+      heading.after(fee);
+      fee.append(...lines);
+    });
+  }
+
   // slide-in: the first column enters from the left, the rest from the right, once in view
   if (block.classList.contains('slide-in')) {
     block.classList.add('slide-in-ready');

@@ -109,6 +109,47 @@
   padding: var(--space-l) var(--space-xl);
 }
 
+.columns.offer .columns-fee {
+  align-self: stretch;
+  margin-top: var(--space-m);
+  border-radius: var(--radius-s);
+  padding: var(--space-m) var(--space-l);
+  background-color: var(--rbc-white);
+
+  > p {
+    margin: 0;
+  }
+
+  strong {
+    font-size: var(--heading-font-size-l);
+    font-weight: 500;
+  }
+
+  > p:last-child {
+    margin-top: var(--space-2xs);
+    font-size: var(--body-font-size-xs);
+  }
+}
+
+.columns.shadow.offer > div {
+  gap: 0;
+}
+
+.columns.offer p:has(> .icon:first-child) {
+  position: relative;
+  padding-left: var(--space-2xl);
+
+  > .icon:first-child {
+    position: absolute;
+    top: 0.1em;
+    left: 0;
+  }
+}
+
+.columns.offer li + li {
+  margin-top: var(--space-xs);
+}
+
 .columns.orange > div > div:first-child { background-color: var(--rbc-orange); }
 .columns.light-blue > div > div:first-child { background-color: var(--rbc-light-blue); }
 
