@@ -154,6 +154,30 @@ body.article main > .section.article-body :is(h2, h3) {
   margin: var(--space-l) 0 var(--space-s);
 }
 
+/* swipe tables read at body size, like production's; they page their columns only when
+   the column itself is too narrow, so their box spans it while the table keeps its fit */
+.article main > .section.article-body .table.swipe {
+  width: auto;
+}
+
+.article main > .section.article-body .table.swipe table {
+  width: auto;
+  min-width: 75%;
+  font-size: var(--body-font-size-m);
+  line-height: 24px;
+}
+
+/* measuring needs each column's natural width, not one squeezed to fit the table */
+.article main > .section.article-body :is(.table, .accordion-item-body) .table-swipe-measure table {
+  width: max-content;
+  min-width: 0;
+}
+
+.article main > .section.article-body :is(.table, .accordion-item-body) .table-swipe-measure-min table {
+  width: min-content;
+  min-width: 0;
+}
+
 .article main > .section.article-body :is(.table, .accordion-item-body) table thead tr {
   border-top: 0;
   border-bottom: 2px solid var(--article-rule);
@@ -263,6 +287,18 @@ body.article main > .section > .default-content-wrapper p.article-image {
 .article:not(.newcomer-article) main > .section.article-header {
   padding-top: var(--space-l);
   background: linear-gradient(var(--article-band) calc(100% - 7rem), transparent 0);
+}
+
+/* beside the rail, the date sits 30px under the image and the TLDR card and rail start
+   60px below it, as on production; phones keep the tighter stack of date, share and contents */
+@media (width >= 900px) {
+  .article:not(.newcomer-article) main.article-has-rail > .section.article-header {
+    margin-bottom: 60px;
+  }
+
+  .article:not(.newcomer-article) main.article-has-rail .article-meta .article-date {
+    margin-top: 30px;
+  }
 }
 
 .article:not(.newcomer-article) main > .section.article-header:not(:has(.article-image)) {
@@ -381,12 +417,15 @@ body.article main > .section > .default-content-wrapper p.article-image {
   border-left-color: var(--rbc-blue);
 }
 
+/* contents links are regular weight (400), heavier than the light body copy, as on
+   production: 18px on 22px in savings articles, 16px on 24px in newcomer articles */
 .article .article-toc a {
   display: block;
   padding: var(--space-2xs) var(--space-s);
   color: #444;
-  font-size: var(--body-font-size-m);
-  line-height: 1.3;
+  font-size: var(--body-font-size-l);
+  font-weight: 400;
+  line-height: 22px;
 }
 
 .article .article-toc a[aria-current] {
@@ -396,6 +435,8 @@ body.article main > .section > .default-content-wrapper p.article-image {
 /* newcomer articles colour every contents link, as on production */
 .article.newcomer-article .article-toc a {
   color: var(--link-color);
+  font-size: var(--body-font-size-m);
+  line-height: 24px;
 }
 
 .article .article-toc details[open] ul {
