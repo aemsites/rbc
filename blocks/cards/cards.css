@@ -1264,3 +1264,29 @@ main > .section.left .cards.product > ul {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* swipe: on phones the cards become a horizontal row with the next card peeking in */
+@media (width < 768px) {
+  .cards.swipe > ul {
+    display: flex;
+    margin-inline: calc(var(--space-l) * -1);
+    padding-inline: var(--space-l);
+    scroll-padding-inline: var(--space-l);
+    scroll-snap-type: x mandatory;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  .cards.swipe > ul::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cards.swipe > ul > li {
+    flex: 0 0 85%;
+    scroll-snap-align: start;
+  }
+
+  .cards.swipe .tile .tile-image img {
+    max-height: 160px;
+  }
+}
