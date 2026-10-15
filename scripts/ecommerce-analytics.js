@@ -215,7 +215,26 @@ function promotionIdentity(identity) {
   return { id: id.trim(), name: name.trim() };
 }
 
-export function trackPromotion(element, identity, link, content = element) {
+function creativeUrl(image) {
+  const source = image?.currentSrc || image?.getAttribute('src')?.trim();
+  if (!source) return null;
+  const resolved = resolveUrl(source, image);
+  if (!resolved) return null;
+  const url = new URL(resolved);
+  if (!['http:', 'https:'].includes(url.protocol)) {
+    warn(image, 'Promotion creative requires an HTTP(S) image URL.');
+    return null;
+  }
+  return url.origin === window.location.origin ? url.pathname : `${url.origin}${url.pathname}`;
+}
+
+export function trackPromotion(
+  element,
+  identity,
+  link,
+  content = element,
+  image = [...element.querySelectorAll('img')].find((img) => !img.closest('.icon')),
+) {
   if (link) promotionLinks.add(link);
   const offer = promotionIdentity(identity);
   const slot = placement(element);
@@ -229,7 +248,11 @@ export function trackPromotion(element, identity, link, content = element) {
     target: element,
     content,
     link,
-    payload: { ...offer, category: 'html', context: { section: slot } },
+    payload: {
+      ...offer,
+      category: 'html',
+      context: { section: slot, creative_url: creativeUrl(image) },
+    },
     impressions: true,
     viewed: viewedPromotions.has(element),
   });
@@ -261,6 +284,7 @@ export function trackHeroPromotion(block) {
     offers[0],
     link,
     block.querySelector('.hero-copy') || block,
+    block.querySelector('.hero-media img, :scope > picture img') || null,
   );
 }
 

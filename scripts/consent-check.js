@@ -112,17 +112,40 @@ const qaGroups = validGroups(new URLSearchParams(window.location.search).get('_o
 const carriedGroups = override === null && !qaGroups
   ? readHandoff(window.location.href) || referrerHandoff()
   : null;
-let handoffApplied = false;
+let handoffAttempted = false;
+let pendingOpen;
+const hadAlertBoxClosed = /(?:^|;\s*)OptanonAlertBoxClosed=/.test(document.cookie);
 
 // Keep legacy QA groups separate from validated, timestamped v6 transport values.
 export function resolveGroups() {
-  return qaGroups || (!handoffApplied && carriedGroups) || groupsFromCookie();
+  return qaGroups || (!handoffAttempted && carriedGroups) || groupsFromCookie();
 }
 
-if (carriedGroups) {
+if (carriedGroups && !hadAlertBoxClosed) {
   const now = Date.now();
   const expires = new Date(now + 365 * 24 * 60 * 60 * 1000).toUTCString();
   document.cookie = `OptanonAlertBoxClosed=${new Date(now).toISOString()}; expires=${expires}; path=/`;
+}
+
+function openPreferences() {
+  if (typeof window.OneTrust?.ToggleInfoDisplay === 'function') {
+    try {
+      window.OneTrust.ToggleInfoDisplay();
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('OneTrust consent preferences could not be opened', error);
+    }
+  } else {
+    // eslint-disable-next-line no-console
+    console.warn('OneTrust.ToggleInfoDisplay is unavailable for cookie preferences');
+  }
+}
+
+function recoverHandoff() {
+  if (!hadAlertBoxClosed) {
+    document.cookie = 'OptanonAlertBoxClosed=; max-age=0; path=/';
+  }
+  if (!groupsFromCookie() && !pendingOpen) openPreferences();
 }
 
 const existingWrapper = window.OptanonWrapper;
@@ -131,18 +154,21 @@ window.OptanonWrapper = function optanonWrapper(...args) {
   if (handlingConsent) return;
   handlingConsent = true;
   try {
-    if (carriedGroups && !handoffApplied) {
+    if (carriedGroups && !handoffAttempted) {
+      // A failed transfer must not overwrite a later choice made in the preference center.
+      handoffAttempted = true;
       if (typeof window.OneTrust?.UpdateConsent === 'function') {
-        handoffApplied = true;
         try {
           window.OneTrust.UpdateConsent('Category', carriedGroups);
         } catch (error) {
           // eslint-disable-next-line no-console
           console.error('OneTrust consent handoff failed', error);
+          recoverHandoff();
         }
       } else {
         // eslint-disable-next-line no-console
         console.warn('OneTrust.UpdateConsent is unavailable for the consent handoff');
+        recoverHandoff();
       }
     }
     resolveOneTrustReady();
@@ -159,7 +185,6 @@ window.OptanonWrapper = function optanonWrapper(...args) {
 
 // Authors can't add OneTrust's .ot-sdk-show-settings class in DA, so a link to
 // #cookie-settings opens the preference center instead.
-let pendingOpen;
 document.addEventListener('click', (event) => {
   if (!event.target.closest?.('a[href$="#cookie-settings"]')) return;
   event.preventDefault();
@@ -167,7 +192,7 @@ document.addEventListener('click', (event) => {
   if (pendingOpen) return;
   pendingOpen = oneTrustReady.then(() => {
     pendingOpen = undefined;
-    window.OneTrust?.ToggleInfoDisplay();
+    openPreferences();
   });
 });
 
@@ -178,10 +203,8 @@ if (override !== null) {
   if (groups) onConsentUpdate(hasConsentGroup(groups));
 }
 
-// OneTrust reaches the EDS site through GTM today, which never fires its tag here and would
-// land after the martech delay anyway; loading the stub ourselves is what resolves consent
-// for a first-time visitor. Returning visitors resolve from the cookie above, ahead of it; the
-// stub still loads for them, since OneTrust also serves the preference center.
+// Load OneTrust independently of delayed GTM so consent and handoffs resolve early.
+// Returning visitors resolve from their cookie first; the SDK still serves the preference center.
 loadScript('https://cdn.cookielaw.org/scripttemplates/otSDKStub.js', {
   async: '',
   'data-document-language': 'true',
