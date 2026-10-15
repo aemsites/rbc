@@ -112,7 +112,7 @@ main > .section > .cards-wrapper + .default-content-wrapper {
   object-position: center;
 }
 
-.cards:not(.product, .checklist) .cards-card-body ul {
+.cards:not(.product, .checklist, .checklist *) .cards-card-body ul {
   padding-left: var(--space-m);
   list-style: disc;
 }
@@ -315,7 +315,6 @@ main > .section > .cards-wrapper + .default-content-wrapper {
 
 .cards.yellow-eyebrow .cards-card-eyebrow {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: var(--space-s);
   margin: 0;
@@ -328,6 +327,7 @@ main > .section > .cards-wrapper + .default-content-wrapper {
 }
 
 .cards.yellow-eyebrow .cards-card-eyebrow .icon {
+  margin-inline-start: auto;
   width: 32px;
   height: 32px;
   color: var(--rbc-grey-900);
@@ -336,7 +336,7 @@ main > .section > .cards-wrapper + .default-content-wrapper {
 /* a footnote is its own flex item here; pull it back against the text it marks */
 .cards.yellow-eyebrow .cards-card-eyebrow > sup {
   align-self: flex-start;
-  margin-inline: calc(var(--space-s) * -1) auto;
+  margin-inline: calc(var(--space-s) * -1) calc(var(--space-s) * -1 + 0.25em);
 }
 
 .cards.yellow-eyebrow .cards-card-eyebrow .icon svg [stroke]:not([stroke="none"]) {
@@ -345,6 +345,73 @@ main > .section > .cards-wrapper + .default-content-wrapper {
 
 .cards.yellow-eyebrow .cards-card-body {
   background-color: var(--rbc-light-blue);
+}
+
+.cards.product.yellow-eyebrow > ul > li {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  border: 0;
+}
+
+.cards.product.yellow-eyebrow .cards-card-body {
+  position: relative;
+  flex: 1;
+  padding-top: var(--space-l);
+
+  > .cards-product-head {
+    margin: 0;
+    padding: 0 6rem 0 0;
+    background-color: transparent;
+    color: var(--text-color);
+    text-align: left;
+  }
+
+  .cards-product-head .cards-card-title {
+    min-height: 3.5rem;
+    font-size: var(--heading-font-size-s);
+  }
+
+  .cards-product-head p:not(.cards-card-title) {
+    margin: var(--space-s) -6rem var(--space-m) 0;
+    font-style: normal;
+  }
+
+  > .cards-product-price {
+    position: absolute;
+    top: var(--space-l);
+    right: var(--space-l);
+    margin: 0;
+    text-align: right;
+  }
+}
+
+.cards.product .cards-product-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-s);
+  margin-top: auto;
+
+  > p {
+    margin: 0;
+  }
+
+  > p:not(.button-wrapper) {
+    flex-shrink: 0;
+  }
+
+  a.button {
+    width: auto;
+  }
+}
+
+.cards.product .cards-product-unit {
+  display: block;
+  white-space: nowrap;
+  font-size: var(--body-font-size-xs);
+  font-style: italic;
+  text-transform: lowercase;
 }
 
 main > .section.dark-background .cards:not(.dark, .tile) > ul > li {
@@ -410,7 +477,7 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   grid-template-columns: 1fr;
 
   @media (width >= 768px) {
-    grid-template-columns: repeat(auto-fill, minmax(max(200px, var(--cards-cap)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(max(200px, var(--cards-cap)), 1fr));
   }
 }
 
@@ -845,7 +912,7 @@ main > .section .cards.product a.cards-product-calculator::after {
 }
 
 /* product card with a picture: two per row, header left, image right, list in two columns */
-.cards.product:has(> ul > li > .cards-card-image) > ul {
+.cards.product.picture:has(> ul > li > .cards-card-image) > ul {
   grid-template-columns: 1fr;
 
   @media (width >= 768px) {
@@ -853,30 +920,30 @@ main > .section .cards.product a.cards-product-calculator::after {
   }
 }
 
-.cards.product > ul > li:has(> .cards-card-image) {
+.cards.product.picture > ul > li:has(> .cards-card-image) {
   display: grid;
   grid-template: "category image" auto "head image" 1fr "body body" auto / 1fr 1fr;
 }
 
-.cards.product > ul > li:has(> .cards-card-image) > .cards-card-image {
+.cards.product.picture > ul > li:has(> .cards-card-image) > .cards-card-image {
   grid-area: image;
 }
 
-.cards.product > ul > li:has(> .cards-card-image) > .cards-card-image :is(p, picture) {
+.cards.product.picture > ul > li:has(> .cards-card-image) > .cards-card-image :is(p, picture) {
   display: block;
   height: 100%;
 }
 
-.cards.product > ul > li:has(> .cards-card-image) > .cards-card-image img {
+.cards.product.picture > ul > li:has(> .cards-card-image) > .cards-card-image img {
   height: 100%;
   aspect-ratio: auto;
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-card-body {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-card-body {
   display: contents;
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-product-head {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-product-head {
   grid-area: head;
   margin: 0;
   padding: var(--space-l);
@@ -885,12 +952,12 @@ main > .section .cards.product a.cards-product-calculator::after {
   text-align: left;
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-product-head .cards-card-title {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-product-head .cards-card-title {
   color: var(--rbc-blue);
   font-size: var(--heading-font-size-m);
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-product-category {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-product-category {
   grid-area: category;
   align-self: start;
   margin: var(--space-l) var(--space-l) 0;
@@ -899,36 +966,36 @@ main > .section .cards.product a.cards-product-calculator::after {
   color: inherit;
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-product-category + .cards-product-head {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-product-category + .cards-product-head {
   padding-top: var(--space-xs);
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-card-body > :not(.cards-product-head, .cards-product-category) {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-card-body > :not(.cards-product-head, .cards-product-category) {
   grid-column: 1 / -1;
   margin-inline: var(--space-l);
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-card-body > ul {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-card-body > ul {
   margin-top: var(--space-l);
   columns: 2;
   column-gap: var(--space-l);
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-card-body > ul li {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-card-body > ul li {
   break-inside: avoid;
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-card-body > p:last-child {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-card-body > p:last-child {
   margin-bottom: var(--space-l);
   text-align: left;
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-card-body p.button-wrapper {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-card-body p.button-wrapper {
   justify-content: flex-start;
   margin-top: auto;
 }
 
-.cards.product > ul > li:has(> .cards-card-image) .cards-card-body p.button-wrapper a.button {
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-card-body p.button-wrapper a.button {
   width: auto;
 }
 
@@ -937,11 +1004,11 @@ main > .section .cards.product a.cards-product-calculator::after {
     flex-direction: column;
   }
 
-  .cards.product > ul > li:has(> .cards-card-image) {
+  .cards.product.picture > ul > li:has(> .cards-card-image) {
     grid-template: "category" "head" "image" "body" / 1fr;
   }
 
-  .cards.product > ul > li:has(> .cards-card-image) .cards-card-body > ul {
+  .cards.product.picture > ul > li:has(> .cards-card-image) .cards-card-body > ul {
     columns: 1;
   }
 }
@@ -1056,7 +1123,7 @@ main > .section.left .cards.product > ul {
 }
 
 /* expandable: small white cards whose plus button opens the full story over the whole grid */
-.cards.expandable > ul {
+.cards.expandable:not(.list) > ul {
   position: relative;
   grid-template-columns: 1fr;
   gap: var(--space-s);
@@ -1066,7 +1133,7 @@ main > .section.left .cards.product > ul {
   }
 }
 
-.cards.expandable > ul > li {
+.cards.expandable > ul > li:has(> .cards-card-open) {
   border: 0;
   border-radius: var(--radius-m);
   padding: var(--space-l);
@@ -1077,23 +1144,44 @@ main > .section.left .cards.product > ul {
   padding: 0;
 }
 
-.cards.expandable > ul > li > .cards-card-image {
+.cards.expandable > ul > li:has(> .cards-card-open) > .cards-card-image {
   margin-bottom: var(--space-s);
 }
 
-.cards.expandable .cards-card-image .icon {
+.cards.expandable > ul > li:has(> .cards-card-open) > .cards-card-image .icon {
   width: 40px;
   height: 40px;
 }
 
-.cards.expandable .cards-card-body .cards-card-title {
+.cards.expandable > ul > li:has(> .cards-card-open) .cards-card-body .cards-card-title {
   margin-bottom: var(--space-xs);
   font-size: var(--body-font-size-l);
   font-weight: 700;
 }
 
-.cards.expandable .cards-card-body p {
+.cards.expandable > ul > li:has(> .cards-card-open) .cards-card-body p {
   font-size: var(--body-font-size-s);
+}
+
+/* in a list, an expandable item is a card of its own and opens over just itself */
+.cards.list.expandable > ul > li:has(> .cards-card-open) {
+  position: relative;
+  min-height: 13rem;
+  margin-top: var(--space-s);
+  background-color: var(--rbc-white);
+}
+
+/* hidden, not display: none, so the detail's copy of the icon can still use the original's svg masks */
+.cards.list.expandable > ul > li:has(> .cards-card-detail:not([hidden])) > :not(.cards-card-detail) {
+  position: absolute;
+  visibility: hidden;
+}
+
+.cards.list.expandable .cards-card-detail {
+  position: static;
+  flex: 1;
+  padding: var(--space-m);
+  box-shadow: none;
 }
 
 .cards.expandable .cards-card-open {

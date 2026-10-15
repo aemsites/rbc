@@ -154,7 +154,7 @@
   position: relative;
   justify-content: center;
   align-items: flex-start;
-  min-height: min(50vw, 480px);
+  min-height: min(50vw, 600px);
   border: 0;
   border-radius: 0;
   background-color: var(--rbc-navy);

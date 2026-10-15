@@ -217,6 +217,21 @@
   object-position: center top;
 }
 
+.tile.tile-art-bottom .tile-image {
+  position: static;
+  width: 100%;
+  margin-top: auto;
+}
+
+.tile.tile-art-bottom .tile-image img {
+  max-height: none;
+  object-fit: cover;
+}
+
+.tile.tile-art-bottom .tile-content {
+  max-width: none;
+}
+
 .tile.tile-art-inset .tile-image {
   right: var(--space-l);
   bottom: var(--space-l);
@@ -229,7 +244,7 @@
     max-width: none;
   }
 
-  .tile:not(.block, .tile-art-top, .tile-art-top-center) .tile-image {
+  .tile:not(.block, .tile-art-top, .tile-art-top-center, .tile-art-bottom) .tile-image {
     position: static;
     width: 60%;
     margin-left: auto;

@@ -1,6 +1,7 @@
 import {
-  getProduct, monthlyFees, pickHighlights, keyList, isPrice,
+  getProduct, monthlyFees, pickHighlights, keyList, isPrice, calculatorLink,
 } from '../../utils/products.js';
+import { decorateIcons } from '../../scripts/scripts.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, selectProduct } from '../../scripts/ecommerce-analytics.js';
 import { footnoteSup, expandRefs, resolveRefLinks } from '../../utils/footnotes.js';
@@ -13,10 +14,12 @@ function detail(product, keys, ph) {
     regular, rebate, regularFootnotes, rebateFootnotes,
   } = monthlyFees(product);
   const sup = (value) => footnoteSup(value, product.productPage);
+  const valueProgram = ph.withTheValueProgram || 'with the Value Program';
+  const program = calculatorLink(product, valueProgram)?.outerHTML || escapeHtml(valueProgram);
   const rebateLine = rebate
-    ? `<span>${escapeHtml(ph.or || 'or')} ${escapeHtml(rebate)}${escapeHtml(ph.perMonth || '/mo')} ${escapeHtml(ph.withTheValueProgram || 'with the Value Program')}${sup(rebateFootnotes)}</span>` : '';
+    ? `<span>${escapeHtml(ph.or || 'or')} ${escapeHtml(rebate)}${escapeHtml(ph.perMonth || '/mo')} ${program}${sup(rebateFootnotes)}</span>` : '';
   const includes = pickHighlights(product, keys)
-    .map((h) => `<li>${expandRefs(escapeHtml(h.text), product.productPage)}</li>`).join('');
+    .map((h) => `<li>${h.icon ? `<span class="icon icon-${escapeHtml(h.icon)}"></span>` : ''}${expandRefs(escapeHtml(h.text), product.productPage)}</li>`).join('');
   return `
     <div class="product-picker-head">
       <p class="product-picker-name">${escapeHtml(product.name)}</p>
@@ -68,6 +71,7 @@ export default async function decorate(block) {
       <span class="product-picker-option-price">${escapeHtml(regular)}${escapeHtml(per)}</span>`;
     option.querySelector('input').addEventListener('change', () => {
       card.innerHTML = detail(product, keys.get(product), ph);
+      decorateIcons(card);
       trackProduct(card, product, { index: i });
       selectProduct(option);
       resolveRefLinks(card);
@@ -78,6 +82,7 @@ export default async function decorate(block) {
   group.setAttribute('aria-label', intro?.querySelector('h2, h3')?.textContent || ph.chooseAnAccount || 'Choose an account');
   list.append(group);
   card.innerHTML = detail(products[0], keys.get(products[0]), ph);
+  decorateIcons(card);
   block.replaceChildren(list, card);
   await resolveRefLinks(card);
   tracking.forEach((product, option) => trackProduct(option, product, {

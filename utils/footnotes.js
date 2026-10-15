@@ -141,21 +141,26 @@ function reveal(li) {
   li.scrollIntoView({ behavior: 'smooth', block: 'center' });
   li.focus({ preventScroll: true });
   // lazy images above can load mid-scroll and push the row back out of view
-  window.addEventListener('scrollend', () => {
+  const scroller = li.closest('.modal-content');
+  (scroller || window).addEventListener('scrollend', () => {
     const { top, bottom } = li.getBoundingClientRect();
-    if (top < 0 || bottom > window.innerHeight) li.scrollIntoView({ block: 'center' });
+    const view = scroller?.getBoundingClientRect() || { top: 0, bottom: window.innerHeight };
+    if (top < view.top || bottom > view.bottom) li.scrollIntoView({ block: 'center' });
   }, { once: true });
 }
 
-// tabbed pages repeat labels per tab, so resolve against the rows the visitor can see
-function visibleRow(label) {
-  return [...document.querySelectorAll(`.disclaimers li[data-label="${CSS.escape(label)}"]`)]
-    .find((li) => !li.closest('.tab-hidden'));
+// tabbed pages repeat labels per tab, so resolve against the rows the visitor can see;
+// a link inside a modal uses the modal's own rows before the page's behind it
+function visibleRow(link) {
+  const selector = `.disclaimers li[data-label="${CSS.escape(link.dataset.label)}"]`;
+  const visible = (root) => [...root.querySelectorAll(selector)].find((li) => !li.closest('.tab-hidden'));
+  const dialog = link.closest('dialog');
+  return (dialog && visible(dialog)) || visible(document);
 }
 
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a.footnote');
-  const li = link && visibleRow(link.dataset.label);
+  const li = link && visibleRow(link);
   if (!li) return;
   e.preventDefault();
   reveal(li);
