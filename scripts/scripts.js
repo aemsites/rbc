@@ -278,6 +278,14 @@ export function decorateIcons(element) {
 // hosts (and their subdomains) that count as the same site, even when served from another origin
 const INTERNAL_DOMAINS = ['rbcroyalbank.com'];
 
+function isPdfLink(a) {
+  return /^https?:$/.test(a.protocol) && /\.pdf$/i.test(a.pathname);
+}
+
+function isModalLink(a) {
+  return /^https?:$/.test(a.protocol) && !isPdfLink(a) && a.pathname.includes('/modals/');
+}
+
 function isExternalLink(a) {
   let url;
   try {
@@ -286,17 +294,22 @@ function isExternalLink(a) {
     return false;
   }
   if (!/^https?:$/.test(url.protocol)) return false;
+  if (isPdfLink(a)) return true;
+  if (isModalLink(a)) return false;
   const host = url.hostname;
   if (host === window.location.hostname) return false;
   return !INTERNAL_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
 }
 
 /**
- * Opens off-site links in a new window, flagging text links (not buttons) with an icon.
+ * Opens off-site and PDF links in a new window, flagging text links with an icon.
  * Safe to run repeatedly, so links that blocks render later can be picked up.
  * @param {Element} element The container to decorate
  */
 export function decorateExternalLinks(element) {
+  element.querySelectorAll('a[href]').forEach((a) => {
+    if (isModalLink(a)) a.dataset.modal = '';
+  });
   const links = [...element.querySelectorAll('a[href]:not([data-external])')]
     .filter(isExternalLink);
   const icons = [];
@@ -307,11 +320,13 @@ export function decorateExternalLinks(element) {
     rel.add('noopener');
     a.rel = [...rel].join(' ');
 
-    if (a.matches('.button, .button-wrapper a') || a.querySelector('img, svg, .icon')) return;
+    if (a.matches('.button, .button-wrapper a') || a.closest('.article-share') || a.querySelector('img, svg, .icon')) return;
     if (!a.textContent.trim()) return;
     // the label lives in aria-label, not text, so link text stays clean for analytics and titles
     const icon = createElement('span', {
-      class: 'icon icon-external', role: 'img', 'aria-label': 'opens in a new window',
+      class: `icon icon-${isPdfLink(a) ? 'pdf' : 'external'}`,
+      role: 'img',
+      'aria-label': `${isPdfLink(a) ? 'PDF, ' : ''}opens in a new window`,
     });
     a.append(icon);
     icons.push(icon);
@@ -320,7 +335,7 @@ export function decorateExternalLinks(element) {
   if (!icons.length) return;
   fetchLocalPlaceholders().then((ph) => {
     if (!ph.opensInNewWindow) return;
-    icons.forEach((icon) => icon.setAttribute('aria-label', ph.opensInNewWindow));
+    icons.forEach((icon) => icon.setAttribute('aria-label', `${icon.classList.contains('icon-pdf') ? 'PDF, ' : ''}${ph.opensInNewWindow}`));
   });
 }
 
@@ -413,7 +428,7 @@ async function loadEager(doc) {
 function autolinkModals(element) {
   element.addEventListener('click', async (e) => {
     const origin = e.target.closest('a');
-    if (origin && origin.href && origin.href.includes('/modals/')) {
+    if (origin && isModalLink(origin)) {
       e.preventDefault();
       const { openModal } = await import(`${window.hlx.codeBasePath}/blocks/modal/modal.js`);
       openModal(origin.href);
