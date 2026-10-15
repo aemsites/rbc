@@ -1,4 +1,5 @@
 import { getMetadata } from '../../scripts/aem.js';
+import { decorateIcons } from '../../scripts/scripts.js';
 import { loadFragment } from '../fragment/fragment.js';
 import { createElement as el } from '../../utils/dom.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
@@ -30,6 +31,13 @@ const LANGUAGES = [
   { key: 'alternate-zh', label: '简体中文', lang: 'zh-Hans' },
   { key: 'alternate-us', label: 'U.S. - EN', lang: 'en-US' },
 ];
+
+async function loadNavFragment(path) {
+  const fragment = await loadFragment(path);
+  // Navigation keeps external links opening in a new tab, but without the icon.
+  fragment?.querySelectorAll('.icon-external, .icon-pdf').forEach((icon) => icon.remove());
+  return fragment;
+}
 
 function closeAll(root) {
   root.querySelectorAll('[aria-expanded="true"]').forEach((btn) => {
@@ -517,7 +525,7 @@ export default async function decorate(block) {
   const placeholders = fetchLocalPlaceholders();
 
   const navMeta = getMetadata('nav');
-  const fragment = await loadFragment(navMeta ? new URL(navMeta, window.location).pathname : '/nav');
+  const fragment = await loadNavFragment(navMeta ? new URL(navMeta, window.location).pathname : '/nav');
   if (!fragment) return;
 
   Object.assign(ph, await placeholders);
@@ -537,7 +545,7 @@ export default async function decorate(block) {
     if (language) main.append(language);
     nav.append(main);
     nav.classList.add('nav-campaign');
-    block.replaceChildren(...[nav, buildBreadcrumbs()].filter(Boolean));
+    block.replaceChildren(nav);
     return;
   }
 
@@ -575,6 +583,8 @@ export default async function decorate(block) {
   tools.prepend(buildSearch());
   const shield = brand?.querySelector('.icon');
   if (shield) tools.querySelector('.nav-search-brand')?.append(shield.cloneNode(true));
+  // a cloned span carries no inlined svg, so the copy needs decorating in its own right
+  decorateIcons(tools);
   main.append(tools);
 
   const hamburger = el('button', { class: 'nav-hamburger', type: 'button' });
@@ -615,7 +625,7 @@ export default async function decorate(block) {
   nav.append(main, drawer);
 
   if (sectionPath) {
-    const sectionFragment = await loadFragment(new URL(sectionPath, window.location).pathname);
+    const sectionFragment = await loadNavFragment(new URL(sectionPath, window.location).pathname);
     const sectionNav = sectionFragment && buildSectionNav(sectionFragment);
     if (sectionNav) drawer.append(sectionNav);
     const mobileNav = buildMobileNav(sectionFragment?.querySelector('.mobile'), ph.megaLabel);

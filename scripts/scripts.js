@@ -1,13 +1,15 @@
-import { labelKind, watchStuck } from '../utils/dom.js';
+import { createElement, labelKind, watchStuck } from '../utils/dom.js';
 import { decorateRateCode, decorateRates } from '../utils/rates.js';
 import linkFootnotes, { revealLegalHash } from '../utils/footnotes.js';
 import decorateTooltips from '../utils/tooltips.js';
 import decorateDisclosures from '../utils/disclosures.js';
+import fetchLocalPlaceholders from '../utils/placeholders.js';
+// eslint-disable-next-line import/no-cycle
+import decorateAlertBanner from '../utils/alert-banner.js';
 import {
   getMetadata,
   loadHeader,
   loadFooter,
-  decorateIcons,
   decorateSections,
   decorateBlocks,
   decorateTemplateAndTheme,
@@ -125,6 +127,8 @@ function buildAutoBlocks(main) {
   }
 }
 
+const imageLink = (a) => [...a.querySelectorAll('img')].some((img) => !img.closest('span.icon'));
+
 /**
  * Decorates formatted links to style them as buttons.
  * @param {HTMLElement} main The main container element
@@ -143,7 +147,7 @@ function decorateButtons(main) {
     if (probe.textContent.trim()) return;
 
     const buttons = links.filter((a) => {
-      if (a.querySelector('img')) return false;
+      if (imageLink(a)) return false;
       const text = a.textContent.trim();
       try {
         if (new URL(a.href).href === new URL(text, window.location).href) return false;
@@ -155,8 +159,10 @@ function decorateButtons(main) {
       inner.querySelectorAll('a[href]').forEach((link) => link.remove());
       return !inner.textContent.trim();
     });
-    if (!buttons.length && links.every((a) => !a.querySelector('img'))) p.classList.add('link-wrapper');
-    if (buttons.length !== links.length) return;
+    if (!buttons.length) {
+      if (!links.some(imageLink)) p.classList.add('link-wrapper');
+      return;
+    }
 
     const variants = new Map(buttons.map((a) => {
       const strong = a.closest('strong');
@@ -167,6 +173,7 @@ function decorateButtons(main) {
 
     p.className = 'button-wrapper';
     buttons.forEach((a) => { a.className = `button ${variants.get(a)}`; });
+    links.filter((a) => !variants.has(a) && !imageLink(a)).forEach((a) => a.classList.add('link'));
     p.querySelectorAll('em, strong').forEach((w) => w.replaceWith(...w.childNodes));
   });
 }
@@ -223,22 +230,18 @@ function decorateFocalPoints(main) {
  */
 const iconCache = new Map();
 
-/**
- * Replaces the <img> the boilerplate inserts with an inline <svg>, so icons can take their
- * colour from CSS. aem.js is vendored, so this runs as a second pass over the same spans.
- * @param {Element} span The span.icon holding the image
- */
-async function inlineIcon(span) {
-  const img = span.querySelector(':scope > img');
-  if (!img) return;
-  const { src } = img;
+async function decorateIcon(span) {
+  if (span.childElementCount) return;
+  const iconName = [...span.classList].find((c) => c.startsWith('icon-'))?.slice(5);
+  if (!iconName) return;
+  const src = `${window.hlx.codeBasePath}/icons/${iconName}.svg`;
   if (!iconCache.has(src)) {
     iconCache.set(src, fetch(src)
       .then((resp) => (resp.ok ? resp.text() : ''))
       .catch(() => ''));
   }
   const markup = await iconCache.get(src);
-  if (!markup || !span.contains(img)) return;
+  if (!markup || span.childElementCount) return;
   const svg = new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('svg');
   if (!svg || svg.querySelector('parsererror')) return;
   const [width, height] = ['width', 'height'].map((attr) => parseFloat(svg.getAttribute(attr)));
@@ -249,7 +252,7 @@ async function inlineIcon(span) {
       .filter((attr) => attr.name.toLowerCase().startsWith('on'))
       .forEach((attr) => node.removeAttribute(attr.name));
   });
-  const prefix = img.dataset.iconName;
+  const prefix = iconName;
   svg.querySelectorAll('style').forEach((style) => {
     style.textContent = style.textContent.replace(/\.(-?[_a-zA-Z][\w-]*)/g, `.${prefix}-$1`);
   });
@@ -265,15 +268,75 @@ async function inlineIcon(span) {
   });
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
-  img.replaceWith(svg);
+  span.append(svg);
+}
+
+export function decorateIcons(element) {
+  element.querySelectorAll('span.icon').forEach(decorateIcon);
+}
+
+// hosts (and their subdomains) that count as the same site, even when served from another origin
+const INTERNAL_DOMAINS = ['rbcroyalbank.com'];
+
+function isPdfLink(a) {
+  return /^https?:$/.test(a.protocol) && /\.pdf$/i.test(a.pathname);
+}
+
+function isModalLink(a) {
+  return /^https?:$/.test(a.protocol) && !isPdfLink(a) && a.pathname.includes('/modals/');
+}
+
+function isExternalLink(a) {
+  let url;
+  try {
+    url = new URL(a.href, window.location.href);
+  } catch {
+    return false;
+  }
+  if (!/^https?:$/.test(url.protocol)) return false;
+  if (isPdfLink(a)) return true;
+  if (isModalLink(a)) return false;
+  const host = url.hostname;
+  if (host === window.location.hostname) return false;
+  return !INTERNAL_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
 }
 
 /**
- * Inlines every authored icon in the element.
- * @param {Element} element The container element
+ * Opens off-site and PDF links in a new window, flagging text links with an icon.
+ * Safe to run repeatedly, so links that blocks render later can be picked up.
+ * @param {Element} element The container to decorate
  */
-function inlineIcons(element) {
-  element.querySelectorAll('span.icon').forEach(inlineIcon);
+export function decorateExternalLinks(element) {
+  element.querySelectorAll('a[href]').forEach((a) => {
+    if (isModalLink(a)) a.dataset.modal = '';
+  });
+  const links = [...element.querySelectorAll('a[href]:not([data-external])')]
+    .filter(isExternalLink);
+  const icons = [];
+  links.forEach((a) => {
+    a.dataset.external = '';
+    a.target = '_blank';
+    const rel = new Set(a.rel.split(/\s+/).filter(Boolean));
+    rel.add('noopener');
+    a.rel = [...rel].join(' ');
+
+    if (a.matches('.button, .button-wrapper a') || a.closest('.article-share') || a.querySelector('img, svg, .icon')) return;
+    if (!a.textContent.trim()) return;
+    // the label lives in aria-label, not text, so link text stays clean for analytics and titles
+    const icon = createElement('span', {
+      class: `icon icon-${isPdfLink(a) ? 'pdf' : 'external'}`,
+      role: 'img',
+      'aria-label': `${isPdfLink(a) ? 'PDF, ' : ''}opens in a new window`,
+    });
+    a.append(icon);
+    icons.push(icon);
+    decorateIcon(icon);
+  });
+  if (!icons.length) return;
+  fetchLocalPlaceholders().then((ph) => {
+    if (!ph.opensInNewWindow) return;
+    icons.forEach((icon) => icon.setAttribute('aria-label', `${icon.classList.contains('icon-pdf') ? 'PDF, ' : ''}${ph.opensInNewWindow}`));
+  });
 }
 
 function decorateStickyTitle(main) {
@@ -290,10 +353,8 @@ function decorateLabels(main) {
   });
 }
 
-// eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
   decorateIcons(main);
-  inlineIcons(main);
   buildAutoBlocks(main);
   decorateSections(main);
   decorateStickyTitle(main);
@@ -304,6 +365,7 @@ export function decorateMain(main) {
   decorateTooltips(main);
   decorateDisclosures(main);
   decorateButtons(main);
+  decorateExternalLinks(main);
   decorateRateCode(main);
   linkFootnotes(main);
 }
@@ -314,7 +376,7 @@ function reserveHeaderHeight(header) {
   if (mode === 'none') header.classList.add('nav-none');
   else if (mode === 'campaign') header.classList.add('nav-campaign');
   else if (getMetadata('section-nav')) header.classList.add('nav-has-section');
-  if (mode !== 'none' && getMetadata('breadcrumb')) header.classList.add('nav-has-breadcrumb');
+  if (!['none', 'campaign'].includes(mode) && getMetadata('breadcrumb')) header.classList.add('nav-has-breadcrumb');
 }
 
 async function loadTemplate(main) {
@@ -339,6 +401,7 @@ async function loadEager(doc) {
   document.documentElement.lang = getMetadata('lang') || 'en-CA';
   decorateTemplateAndTheme();
   reserveHeaderHeight(doc.querySelector('body > header'));
+  decorateAlertBanner(doc);
   const main = doc.querySelector('main');
   if (main) {
     decorateMain(main);
@@ -365,7 +428,7 @@ async function loadEager(doc) {
 function autolinkModals(element) {
   element.addEventListener('click', async (e) => {
     const origin = e.target.closest('a');
-    if (origin && origin.href && origin.href.includes('/modals/')) {
+    if (origin && isModalLink(origin)) {
       e.preventDefault();
       const { openModal } = await import(`${window.hlx.codeBasePath}/blocks/modal/modal.js`);
       openModal(origin.href);
@@ -391,7 +454,9 @@ async function loadLazy(doc) {
   loadHeader(doc.querySelector('body > header')).then(() => adoptBreadcrumb(doc));
 
   const main = doc.querySelector('main');
+  import('../utils/pzn.js');
   await loadSections(main);
+  decorateExternalLinks(main);
   decorateRates(main);
 
   const { hash } = window.location;
@@ -405,21 +470,29 @@ async function loadLazy(doc) {
   loadFonts();
 }
 
+// GTM is the last thing the page needs; it stays out of the way of consent and personalization
+const MARTECH_DELAY_MS = 3000;
+
+// ?martech=off keeps OneTrust, Conductrics and GTM off the page, for performance testing.
+// Skipping consent-check.js is what removes the first two: it loads the OneTrust stub, and
+// Conductrics only ever loads from its consent callback.
+const MARTECH_OFF = new URLSearchParams(window.location.search).get('martech') === 'off';
+
 /**
  * Loads everything that happens a lot later,
  * without impacting the user experience.
  */
 function loadDelayed() {
-  import('./consent-check.js');
-  // ?martech=off keeps GTM out of the page entirely, for performance testing
-  if (new URLSearchParams(window.location.search).get('martech') !== 'off') import('./gtm.js');
+  if (!MARTECH_OFF) import('./gtm.js');
   // load anything that can be postponed to the latest here
 }
 
 async function loadPage() {
   await loadEager(document);
   await loadLazy(document);
-  loadDelayed();
+  // consent gates personalization, so it resolves ahead of the martech delay rather than inside it
+  if (!MARTECH_OFF) import('./consent-check.js');
+  setTimeout(loadDelayed, MARTECH_DELAY_MS);
 }
 
 loadPage();

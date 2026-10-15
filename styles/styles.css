@@ -130,6 +130,25 @@ body.appear {
   display: block;
 }
 
+/* held here, not in alert-banner.css, so the page never shows before the space is reserved;
+   only while loading, then the banner sizes to its text. Tuned for a one-or-two-sentence notice, one line on desktop. */
+.alert-banner.alert-banner-loading {
+  box-sizing: border-box;
+  min-height: 170px;
+}
+
+@media (width >= 600px) {
+  .alert-banner.alert-banner-loading {
+    min-height: 98px;
+  }
+}
+
+@media (width >= 900px) {
+  .alert-banner.alert-banner-loading {
+    min-height: 50px;
+  }
+}
+
 header {
   --header-nav: var(--nav-height);
   --header-section: 0px;
@@ -394,6 +413,10 @@ p.button-wrapper {
   margin: var(--space-xs) 0;
 }
 
+p.button-wrapper:has(a.link) {
+  align-items: center;
+}
+
 a.button:any-link,
 button.button {
   box-sizing: border-box;
@@ -413,7 +436,7 @@ button.button {
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: wrap;
   font-weight: 400;
 }
 
@@ -492,15 +515,48 @@ main img {
   width: 24px;
 }
 
+.icon img,
+.icon svg {
+  height: 100%;
+  width: 100%;
+}
+
 :is(h1, h2, h3, h4, h5, h6) > .icon:first-child {
   margin-inline-end: var(--space-2xs);
   vertical-align: -0.15em;
 }
 
-.icon img,
-.icon svg {
-  height: 100%;
-  width: 100%;
+main .default-content-wrapper :is(a, button) > .icon {
+  width: 20px;
+  height: 20px;
+  margin-inline: var(--space-2xs);
+  vertical-align: -0.3em;
+}
+
+main .default-content-wrapper :is(a, button) > .icon svg [fill]:not([fill="none"], [fill="white"]) {
+  fill: currentcolor;
+}
+
+main .default-content-wrapper :is(a, button) > .icon svg [stroke]:not([stroke="none"]) {
+  stroke: currentcolor;
+}
+
+a > :is(.icon-external, .icon-pdf),
+main .default-content-wrapper a > :is(.icon-external, .icon-pdf) {
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline: 0.3em 0;
+  vertical-align: -0.05em;
+}
+
+a > .icon-external svg path {
+  fill: currentcolor;
+}
+
+a > .icon-pdf,
+main .default-content-wrapper a > .icon-pdf {
+  width: 1.1em;
+  height: 1.1em;
 }
 
 /* sections */
@@ -534,7 +590,7 @@ main > .section:first-of-type > :where(.default-content-wrapper) h1 {
   }
 }
 
-main > .section p.link-wrapper a {
+main > .section :is(p.link-wrapper a, a.link) {
   text-decoration: none;
 
   &:hover {
@@ -542,7 +598,8 @@ main > .section p.link-wrapper a {
   }
 }
 
-main > .section p.link-wrapper a::after {
+main > .section :is(p.link-wrapper a, a.link):not([data-external], [data-modal])::after,
+main a[data-modal]:not(.button, :has(img, svg, .icon))::after {
   content: "";
   mask: url("/icons/chevron-down.svg") no-repeat center;
   position: relative;
@@ -554,7 +611,25 @@ main > .section p.link-wrapper a::after {
   vertical-align: middle;
 }
 
+main a[data-modal]:not(.button, :has(img, svg, .icon))::after {
+  mask: url("/icons/modal.svg") no-repeat center / contain;
+  height: 12px;
+  margin-left: var(--space-3xs);
+  transform: none;
+}
+
 /* section metadata */
+main > .section[data-pzn-slot]:empty {
+  display: none;
+}
+
+@media (width < 768px) {
+  main .hide-mobile,
+  main .default-content-wrapper:has(+ * > .hide-mobile):not(:has(p, ul, ol, table)) {
+    display: none;
+  }
+}
+
 main > .section.colored-background {
   margin-block: 0;
   padding-block: var(--space-2xl);
@@ -568,7 +643,7 @@ main > .section.colored-background :is(h1, h2, h3, h4, h5, h6):first-child {
 main > .section.dark-background {
   --text-color: var(--rbc-white);
   --link-color: var(--rbc-white);
-  --link-hover-color: var(--rbc-yellow);
+  --link-hover-color: var(--rbc-white);
   --icon-color: var(--rbc-white);
 
   color: var(--text-color);
@@ -590,7 +665,8 @@ main > .section.dark-background a.button.secondary:focus-visible {
   color: var(--rbc-blue);
 }
 
-main > .section.dark-background .icon svg * {
+main > .section.dark-background .icon svg:not([fill="none"]) *:not([fill="none"]),
+main > .section.dark-background .icon svg[fill="none"] [fill]:not([fill="none"]) {
   fill: var(--icon-color);
 }
 
@@ -693,6 +769,28 @@ main > .section.shadow {
   @media (width >= 768px) {
     margin-inline: auto;
   }
+}
+
+/* callout: a white card with a blue top rule, e.g. an article TLDR or a single CTA */
+main > .section.callout {
+  max-width: calc(var(--content-width) - 2 * var(--space-xl));
+  margin-inline: var(--space-l);
+  padding-block: var(--space-l);
+  background: var(--rbc-white);
+  box-shadow: inset 0 4px 0 0 var(--rbc-blue), 0 2px 24px 0 rgb(0 0 0 / 7%);
+
+  @media (width >= 768px) {
+    margin-inline: auto;
+    padding-block: var(--space-xl);
+  }
+}
+
+main > .section.callout .default-content-wrapper > :first-child {
+  margin-top: 0;
+}
+
+main > .section.callout .default-content-wrapper > :last-child {
+  margin-bottom: 0;
 }
 
 main > .section.contained {
@@ -938,4 +1036,81 @@ body:not(.style-guide).library-page > main > .section > .default-content-wrapper
 body:not(.style-guide).library-page > main > .section > .default-content-wrapper :is(h2, h3) {
   background: var(--rbc-cool-white);
   padding: var(--space-m);
+}
+
+/* swipe tables (utils/table-swipe.js): as many columns as fit, arrows and dots for the rest */
+.table-swipe {
+  max-width: 100%;
+}
+
+.table-swipe-measure table {
+  width: max-content;
+}
+
+.table-swipe-measure :is(th, td) {
+  white-space: nowrap;
+}
+
+.table-swipe-measure-min table {
+  width: min-content;
+}
+
+.table-swipe-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2xs);
+  margin-bottom: var(--space-xs);
+}
+
+.table-swipe-controls[hidden] {
+  display: none;
+}
+
+/* the browser keeps vertical scrolling; horizontal swipes page the columns */
+.table-swipe-controls:not([hidden]) + table {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.table-swipe-dots {
+  display: flex;
+  gap: 4px;
+  margin: 0 var(--space-2xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.table-swipe-dot {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--link-color);
+  border-radius: 50%;
+}
+
+.table-swipe-dot.active {
+  background-color: var(--link-color);
+}
+
+.table-swipe-controls button {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  padding: 0;
+  background-color: var(--link-color);
+  mask: url("/icons/chevron-down.svg") center / 16px no-repeat;
+  cursor: pointer;
+}
+
+.table-swipe-controls .table-swipe-prev {
+  transform: rotate(90deg);
+}
+
+.table-swipe-controls .table-swipe-next {
+  transform: rotate(-90deg);
+}
+
+.table-swipe-controls button:disabled {
+  background-color: var(--rbc-grey-300);
+  cursor: default;
 }

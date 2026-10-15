@@ -5,9 +5,13 @@ export default function applyConfig(block, template) {
     const [key, value] = row.children;
     if (key && value) config[key.textContent.trim().toLowerCase()] = value;
   });
+  const text = Object.fromEntries(Object.entries(config)
+    .map(([k, v]) => [k, v.textContent.trim()]));
   block.innerHTML = template;
+  const placed = new Map();
   block.querySelectorAll('[data-key]').forEach((el) => {
-    const value = config[el.dataset.key];
+    const { key } = el.dataset;
+    const value = config[key];
     if (!value) return;
     const link = value.querySelector('a');
     if (el.tagName === 'A' && link) {
@@ -15,8 +19,14 @@ export default function applyConfig(block, template) {
       el.textContent = link.textContent;
       return;
     }
+    if (placed.has(key)) {
+      el.innerHTML = placed.get(key).innerHTML;
+      return;
+    }
+    // move rather than copy: tooltips in the value fill their popovers after this runs
     const single = value.children.length === 1 && value.firstElementChild.tagName === 'P';
-    el.innerHTML = single ? value.firstElementChild.innerHTML : value.innerHTML;
+    el.replaceChildren(...(single ? value.firstElementChild : value).childNodes);
+    placed.set(key, el);
   });
-  return Object.fromEntries(Object.entries(config).map(([k, v]) => [k, v.textContent.trim()]));
+  return text;
 }

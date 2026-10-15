@@ -1,4 +1,5 @@
 import applyConfig from '../../scripts/config.js';
+import decorateTooltips from '../../utils/tooltips.js';
 import { getMetadata } from '../../scripts/aem.js';
 import { trackProduct } from '../../scripts/ecommerce-analytics.js';
 import { escapeHtml, safeUrl } from '../../utils/dom.js';
@@ -201,6 +202,7 @@ export default async function decorate(block) {
     // sanitize here with DOMPurify.
     if (!(el.dataset.key in config) && copy[el.dataset.key]) el.innerHTML = copy[el.dataset.key];
   });
+  decorateTooltips(block);
   const short = block.classList.contains('short');
   const slider = block.classList.contains('slider');
   const handoff = short || slider;

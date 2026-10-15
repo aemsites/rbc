@@ -6,7 +6,7 @@ import {
 
 const INDEX = '/products/query-index.json';
 // one index holds every language; records live under the language root, e.g. /fr/products/
-const ROOTS = { 'fr-CA': '/fr/' };
+const ROOTS = { 'fr-CA': '/fr/', 'zh-Hans': '/sc/', 'zh-Hant': '/tc/' };
 let cache;
 
 // item cells come back as the structured doc's html: rows of key heading + value
@@ -64,6 +64,18 @@ export function pickHighlights(product, keys = []) {
   return defaults.length ? defaults : product.highlights;
 }
 
+// product fields that open a modal must point at a /modals/ fragment
+export const modalUrl = (path) => {
+  const value = path?.trim() || '';
+  return /^\/(?:fr\/|sc\/|tc\/)?modals\/[^\s?#]+$/.test(value) ? value : '';
+};
+
+// the Value Program calculator modal linked beside a product's rebate fee
+export function calculatorLink(product, text) {
+  const href = modalUrl(product.calculatorUrl);
+  return href ? createElement('a', { class: 'link cards-product-calculator', href, 'aria-haspopup': 'dialog' }, text) : null;
+}
+
 export const keyList = (cell) => (cell?.textContent || '').split(',').map((k) => k.trim()).filter(Boolean);
 
 // offer footnotes a page lacks link to the offer's page, or the product page if it's off-site
@@ -107,10 +119,12 @@ export const zeroPrice = () => new Intl.NumberFormat(getMetadata('lang') || 'en-
   style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0,
 }).format(0);
 
+export const isRebateFee = (fee) => /value program|programme valeur/i.test(fee.label);
+
 // the regular monthly fee, and the price with the Value Program rebate when the record has one
 export function monthlyFees(product) {
   const [regular] = product.fees;
-  const rebate = product.fees.find((fee) => /value program|programme valeur/i.test(fee.label));
+  const rebate = product.fees.find(isRebateFee);
   return {
     regular: regular?.displayValue || '',
     rebate: rebate?.displayValue.replace(/^(as low as|aussi peu que)\s+/i, '') || '',

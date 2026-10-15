@@ -10,3 +10,6 @@ __mocks__/
 jest.config.cjs
 jest.setup.js
 **/*.test.js
+tools/importer/*
+migration-work/*
+migrated-content/*

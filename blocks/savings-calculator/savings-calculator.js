@@ -62,23 +62,17 @@ const TEMPLATE = `
 </div>
 `;
 
+// rbcroyalbank.com's math: compound each contribution period, then add the deposit
 export function project(start, amount, perYear, years, rate) {
-  const daily = rate / 100 / 365;
   const totals = [];
-  let balance = start;
+  let value = start;
   let deposits = start;
-  let accrued = 0;
-  for (let day = 1; day <= years * 365; day += 1) {
-    accrued += balance * daily;
-    if (day % 30 === 0) {
-      balance += accrued;
-      accrued = 0;
-    }
-    if (day % Math.round(365 / perYear) === 0) {
-      balance += amount;
+  for (let year = 1; year <= years; year += 1) {
+    for (let period = 0; period < perYear; period += 1) {
+      value = value * (1 + rate / 100 / perYear) + amount;
       deposits += amount;
     }
-    if (day % 365 === 0) totals.push({ deposits, value: balance + accrued });
+    totals.push({ deposits, value });
   }
   return totals;
 }
@@ -123,9 +117,9 @@ export default function decorate(block) {
     const chart = result.querySelector('.savings-calculator-chart');
     chart.replaceChildren(...totals.map(({ deposits, value }, i) => {
       const li = document.createElement('li');
-      li.style.setProperty('--deposits', `${(deposits / max) * 100}%`);
+      li.style.setProperty('--deposits', `${(deposits / value) * 100}%`);
       li.style.setProperty('--value', `${(value / max) * 100}%`);
-      li.dataset.label = `${chart.dataset.label} ${i + 1}`;
+      li.dataset.label = `${config['year-label'] || chart.dataset.label} ${i + 1}`;
       li.title = money(value);
       return li;
     }));
