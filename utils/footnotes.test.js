@@ -118,10 +118,12 @@ describe('refIds', () => {
 // ── resolveRefLinks ──────────────────────────────────────────────────────────
 
 describe('resolveRefLinks', () => {
+  let warnSpy;
   beforeEach(() => {
     Element.prototype.scrollIntoView = jest.fn();
     Element.prototype.focus = jest.fn();
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    // eslint-disable-next-line no-console
+    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -156,7 +158,7 @@ describe('resolveRefLinks', () => {
     `;
     await resolveRefLinks(document.getElementById('root'));
     expect(document.getElementById('root').querySelector('sup')).toBeNull();
-    expect(console.warn).toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalled();
   });
 
   test('resolves a remote ref via fetch', async () => {
@@ -199,7 +201,7 @@ describe('resolveRefLinks', () => {
       <div id="root"><sup><a data-ref="orphan-ref-no-page"></a></sup></div>
     `;
     await resolveRefLinks(document.getElementById('root'));
-    expect(console.warn).toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalled();
     // anchor removed, sup also removed because empty
     expect(document.getElementById('root').querySelector('a[data-ref]')).toBeNull();
   });

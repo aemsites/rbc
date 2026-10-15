@@ -1,6 +1,6 @@
 // featured.js (worktree) imports decorateIcons from scripts/scripts.js — mock it so the
 // AEM page-initialisation side-effects never run during tests.
-import featuredBody, { rowExtras, featuredArt } from './featured.js';
+import featuredBody, { featuredArt } from './featured.js';
 
 jest.mock('../../scripts/scripts.js', () => ({ decorateIcons: jest.fn() }));
 
@@ -15,75 +15,6 @@ const product = {
   category: 'credit-card',
   highlights: [],
 };
-
-describe('rowExtras', () => {
-  test('extracts picture, cta, and lines from cell', () => {
-    const cell = document.createElement('div');
-
-    // The product link paragraph — excluded from extras because it contains link
-    const linkP = document.createElement('p');
-    const link = document.createElement('a');
-    link.href = '/products/test';
-    link.textContent = 'Product link';
-    linkP.append(link);
-    cell.append(linkP);
-
-    // Picture paragraph
-    const picP = document.createElement('p');
-    const picture = document.createElement('picture');
-    picP.append(picture);
-    cell.append(picP);
-
-    // CTA paragraph — text equals its anchor's text
-    const ctaP = document.createElement('p');
-    const ctaA = document.createElement('a');
-    ctaA.textContent = 'Apply Now';
-    ctaP.append(ctaA);
-    cell.append(ctaP);
-
-    // Other paragraph (tagline / lines)
-    const otherP = document.createElement('p');
-    otherP.textContent = 'Some tagline text';
-    cell.append(otherP);
-
-    const result = rowExtras(cell, link);
-    expect(result.picture).toBe(picture);
-    expect(result.cta).toBe(ctaA);
-    expect(result.lines).toEqual([otherP]);
-  });
-
-  test('when link is null all non-picture content goes to lines', () => {
-    const cell = document.createElement('div');
-
-    const picP = document.createElement('p');
-    const img = document.createElement('img');
-    picP.append(img);
-    cell.append(picP);
-
-    const textP = document.createElement('p');
-    textP.textContent = 'Some text';
-    cell.append(textP);
-
-    const result = rowExtras(cell, null);
-    expect(result.picture).toBe(img);
-    expect(result.cta).toBeUndefined();
-    expect(result.lines).toEqual([textP]);
-  });
-
-  test('finds picture via querySelector on img as well as picture', () => {
-    const cell = document.createElement('div');
-    const link = document.createElement('a');
-    link.textContent = 'link';
-
-    const imgDiv = document.createElement('div');
-    const img = document.createElement('img');
-    imgDiv.append(img);
-    cell.append(imgDiv);
-
-    const result = rowExtras(cell, link);
-    expect(result.picture).toBe(img);
-  });
-});
 
 describe('featuredArt', () => {
   test('returns null when product.cardImage is falsy and no picture arg', () => {
