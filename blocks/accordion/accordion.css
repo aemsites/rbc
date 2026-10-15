@@ -116,3 +116,7 @@
     grid-column: 1 / -1;
   }
 }
+
+.accordion .accordion-more[hidden] {
+  display: none;
+}

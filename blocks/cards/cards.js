@@ -77,7 +77,8 @@ function cardLabel(product, ph, label) {
 
 // what an author writes in a product row replaces that part of the record's card: a heading the
 // name, text above the link the eyebrow, text below it the tagline and note, a list the
-// highlights, a picture the image and lone links the card's links
+// highlights, a picture the image, lone links the card's links, and a promo label (italic
+// underlined) with the lines under it the offer
 function rowExtras(cell, link) {
   const extras = [...cell.children];
   const at = extras.findIndex((el) => el.contains(link));
@@ -86,13 +87,22 @@ function rowExtras(cell, link) {
   const heading = extras.find((el) => el.matches('h1, h2, h3, h4, h5, h6'));
   const isLink = (el) => el.querySelector('a') && el.textContent.trim() === el.querySelector('a').textContent.trim();
   const links = extras.filter((el, i) => i !== at && el !== picture && isLink(el));
-  const text = (el, i) => i !== at && ![picture, list, heading].includes(el) && !links.includes(el);
+  const isText = (el, i) => i !== at && ![picture, list, heading].includes(el)
+    && !links.includes(el);
+  const label = extras.findIndex((el, i) => isText(el, i) && labelKind(el) === 'promo');
+  const offer = [];
+  for (let i = label; label >= 0 && i < extras.length; i += 1) {
+    if (i > label && !isText(extras[i], i)) break;
+    offer.push(extras[i]);
+  }
+  const text = (el, i) => isText(el, i) && !offer.includes(el);
   return {
     picture: picture?.querySelector('picture, img'),
     list,
     heading,
     links,
     cta: links[0]?.querySelector('a'),
+    offer,
     eyebrow: extras.filter((el, i) => i < at && text(el, i)),
     lines: extras.filter((el, i) => i > at && text(el, i)),
   };
@@ -188,12 +198,17 @@ async function renderProductRows(block) {
     if (!product) { row.remove(); return; }
     records.set(row, { product });
     const extras = rowExtras(row.firstElementChild, link);
+    // the highlight-keys cell can also hold no-offer, hiding this card's offer only
+    const cellWords = keyList(row.children[1]);
+    const keys = cellWords.filter((word) => !['no-offer', 'no-tagline'].includes(word));
+    const offer = options.offer && !cellWords.includes('no-offer');
+    const tagline = !cellWords.includes('no-tagline');
     if (featured) {
-      const highlights = pickHighlights(product, keyList(row.children[1]))
+      const highlights = pickHighlights(product, keys)
         .map((h) => ({ icon: h.icon, html: claim(h.text, h.url, product.productPage) }));
       const label = options.label === 'none' ? '' : product.categoryLabel;
       const {
-        picture, cta, eyebrow, lines, list, heading,
+        picture, cta, eyebrow, lines, list, heading, offer: authoredOffer,
       } = extras;
       const banded = block.classList.contains('banded');
       const body = featured.default(product, ph, highlights, {
@@ -203,7 +218,9 @@ async function renderProductRows(block) {
         heading,
         ctaText: options.cta,
         banded,
-        offer: options.offer,
+        offer,
+        authoredOffer,
+        tagline,
         button: !block.classList.contains('no-cta'),
       });
       const art = banded ? null : featured.featuredArt(product, label, picture);
@@ -211,8 +228,7 @@ async function renderProductRows(block) {
       return;
     }
     const body = document.createElement('div');
-    const keys = keyList(row.children[1]);
-    body.innerHTML = productBody(product, ph, variant, keys, { ...options, extras });
+    body.innerHTML = productBody(product, ph, variant, keys, { ...options, offer, extras });
     records.set(row, { product, badge: body.querySelector('p.cards-product-badge') });
     if (variant !== 'compact') body.dataset.category = product.category;
     row.replaceChildren(body);
