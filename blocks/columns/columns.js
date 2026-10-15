@@ -55,6 +55,22 @@ export default function decorate(block) {
     }
   });
 
+  // logos: DA saves each logo in its own paragraph; gather each run into one so they form a grid
+  if (block.classList.contains('logos')) {
+    const isLogo = (el) => el?.matches('p') && el.querySelector('picture, img') && !el.textContent.trim();
+    const isEmpty = (el) => el?.matches('p') && !el.childElementCount && !el.textContent.trim();
+    block.querySelectorAll(':scope > div > div > p').forEach((p) => {
+      if (!p.isConnected || !isLogo(p)) return;
+      let next = p.nextElementSibling;
+      while (isEmpty(next) || isLogo(next)) {
+        const following = next.nextElementSibling;
+        p.append(...next.childNodes);
+        next.remove();
+        next = following;
+      }
+    });
+  }
+
   // offer: what follows the account name in the first column is its fee, boxed in white
   if (block.classList.contains('offer')) {
     block.querySelectorAll(':scope > div > div:first-child > :is(h2, h3, h4)').forEach((heading) => {
