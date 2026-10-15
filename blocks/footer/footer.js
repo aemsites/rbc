@@ -74,7 +74,7 @@ function band(name, child) {
 // the footer keeps external links opening in a new tab, but without the icon
 async function loadFooterFragment(path) {
   const fragment = await loadFragment(path);
-  fragment?.querySelectorAll('.icon-external').forEach((icon) => icon.remove());
+  fragment?.querySelectorAll('.icon-external, .icon-pdf').forEach((icon) => icon.remove());
   return fragment;
 }
 

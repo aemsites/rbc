@@ -541,8 +541,8 @@ main .default-content-wrapper :is(a, button) > .icon svg [stroke]:not([stroke="n
   stroke: currentcolor;
 }
 
-a > .icon-external,
-main .default-content-wrapper a > .icon-external {
+a > :is(.icon-external, .icon-pdf),
+main .default-content-wrapper a > :is(.icon-external, .icon-pdf) {
   width: 0.8em;
   height: 0.8em;
   margin-inline: 0.3em 0;
@@ -551,6 +551,12 @@ main .default-content-wrapper a > .icon-external {
 
 a > .icon-external svg path {
   fill: currentcolor;
+}
+
+a > .icon-pdf,
+main .default-content-wrapper a > .icon-pdf {
+  width: 1.1em;
+  height: 1.1em;
 }
 
 /* sections */

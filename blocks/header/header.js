@@ -35,7 +35,7 @@ const LANGUAGES = [
 async function loadNavFragment(path) {
   const fragment = await loadFragment(path);
   // Navigation keeps external links opening in a new tab, but without the icon.
-  fragment?.querySelectorAll('.icon-external').forEach((icon) => icon.remove());
+  fragment?.querySelectorAll('.icon-external, .icon-pdf').forEach((icon) => icon.remove());
   return fragment;
 }
 
