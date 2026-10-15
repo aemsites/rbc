@@ -188,8 +188,12 @@ async function renderProductRows(block) {
     if (!product) { row.remove(); return; }
     records.set(row, { product });
     const extras = rowExtras(row.firstElementChild, link);
+    // the highlight-keys cell can also hold no-offer, hiding this card's offer only
+    const cellWords = keyList(row.children[1]);
+    const keys = cellWords.filter((word) => word !== 'no-offer');
+    const offer = options.offer && !cellWords.includes('no-offer');
     if (featured) {
-      const highlights = pickHighlights(product, keyList(row.children[1]))
+      const highlights = pickHighlights(product, keys)
         .map((h) => ({ icon: h.icon, html: claim(h.text, h.url, product.productPage) }));
       const label = options.label === 'none' ? '' : product.categoryLabel;
       const {
@@ -203,7 +207,7 @@ async function renderProductRows(block) {
         heading,
         ctaText: options.cta,
         banded,
-        offer: options.offer,
+        offer,
         button: !block.classList.contains('no-cta'),
       });
       const art = banded ? null : featured.featuredArt(product, label, picture);
@@ -211,8 +215,7 @@ async function renderProductRows(block) {
       return;
     }
     const body = document.createElement('div');
-    const keys = keyList(row.children[1]);
-    body.innerHTML = productBody(product, ph, variant, keys, { ...options, extras });
+    body.innerHTML = productBody(product, ph, variant, keys, { ...options, offer, extras });
     records.set(row, { product, badge: body.querySelector('p.cards-product-badge') });
     if (variant !== 'compact') body.dataset.category = product.category;
     row.replaceChildren(body);
