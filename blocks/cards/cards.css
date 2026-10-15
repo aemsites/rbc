@@ -867,6 +867,13 @@ main > .section .cards.product a.cards-product-calculator::after {
 }
 
 /* compact cross-sell tile: name left, fee label over value right, link under a rule */
+.cards.product.compact > ul > li {
+  @media (width < 768px) {
+    width: 100%;
+    max-width: none;
+  }
+}
+
 .cards.product > ul > li:not(:has(ul)) .cards-card-body {
   display: grid;
   grid-template-columns: 1fr auto;
