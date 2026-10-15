@@ -38,7 +38,7 @@ and `account-comparison`. Insert into the intended product-reference cell:
 
 | Block | Product-reference placement |
 | --- | --- |
-| `product-summary` | First row |
+| `product-summary` | First row; an optional second cell holds a `/modals/` link for "View More Account Benefits" |
 | `cards (product)` | First cell of each product row; one product per row |
 | `product-rail` | A block containing only the product reference |
 | `product-picker` | First cell of each product row; one product per row |

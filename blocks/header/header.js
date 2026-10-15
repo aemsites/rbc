@@ -32,6 +32,13 @@ const LANGUAGES = [
   { key: 'alternate-us', label: 'U.S. - EN', lang: 'en-US' },
 ];
 
+async function loadNavFragment(path) {
+  const fragment = await loadFragment(path);
+  // Navigation keeps external links opening in a new tab, but without the icon.
+  fragment?.querySelectorAll('.icon-external, .icon-pdf').forEach((icon) => icon.remove());
+  return fragment;
+}
+
 function closeAll(root) {
   root.querySelectorAll('[aria-expanded="true"]').forEach((btn) => {
     btn.setAttribute('aria-expanded', 'false');
@@ -518,7 +525,7 @@ export default async function decorate(block) {
   const placeholders = fetchLocalPlaceholders();
 
   const navMeta = getMetadata('nav');
-  const fragment = await loadFragment(navMeta ? new URL(navMeta, window.location).pathname : '/nav');
+  const fragment = await loadNavFragment(navMeta ? new URL(navMeta, window.location).pathname : '/nav');
   if (!fragment) return;
 
   Object.assign(ph, await placeholders);
@@ -538,7 +545,7 @@ export default async function decorate(block) {
     if (language) main.append(language);
     nav.append(main);
     nav.classList.add('nav-campaign');
-    block.replaceChildren(...[nav, buildBreadcrumbs()].filter(Boolean));
+    block.replaceChildren(nav);
     return;
   }
 
@@ -618,7 +625,7 @@ export default async function decorate(block) {
   nav.append(main, drawer);
 
   if (sectionPath) {
-    const sectionFragment = await loadFragment(new URL(sectionPath, window.location).pathname);
+    const sectionFragment = await loadNavFragment(new URL(sectionPath, window.location).pathname);
     const sectionNav = sectionFragment && buildSectionNav(sectionFragment);
     if (sectionNav) drawer.append(sectionNav);
     const mobileNav = buildMobileNav(sectionFragment?.querySelector('.mobile'), ph.megaLabel);

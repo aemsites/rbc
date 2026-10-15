@@ -130,6 +130,25 @@ body.appear {
   display: block;
 }
 
+/* held here, not in alert-banner.css, so the page never shows before the space is reserved;
+   only while loading, then the banner sizes to its text. Tuned for a one-or-two-sentence notice, one line on desktop. */
+.alert-banner.alert-banner-loading {
+  box-sizing: border-box;
+  min-height: 170px;
+}
+
+@media (width >= 600px) {
+  .alert-banner.alert-banner-loading {
+    min-height: 98px;
+  }
+}
+
+@media (width >= 900px) {
+  .alert-banner.alert-banner-loading {
+    min-height: 50px;
+  }
+}
+
 header {
   --header-nav: var(--nav-height);
   --header-section: 0px;
@@ -522,8 +541,8 @@ main .default-content-wrapper :is(a, button) > .icon svg [stroke]:not([stroke="n
   stroke: currentcolor;
 }
 
-a > .icon-external,
-main .default-content-wrapper a > .icon-external {
+a > :is(.icon-external, .icon-pdf),
+main .default-content-wrapper a > :is(.icon-external, .icon-pdf) {
   width: 0.8em;
   height: 0.8em;
   margin-inline: 0.3em 0;
@@ -532,6 +551,12 @@ main .default-content-wrapper a > .icon-external {
 
 a > .icon-external svg path {
   fill: currentcolor;
+}
+
+a > .icon-pdf,
+main .default-content-wrapper a > .icon-pdf {
+  width: 1.1em;
+  height: 1.1em;
 }
 
 /* sections */
@@ -573,7 +598,8 @@ main > .section :is(p.link-wrapper a, a.link) {
   }
 }
 
-main > .section :is(p.link-wrapper a, a.link)::after {
+main > .section :is(p.link-wrapper a, a.link):not([data-external], [data-modal])::after,
+main a[data-modal]:not(.button, :has(img, svg, .icon))::after {
   content: "";
   mask: url("/icons/chevron-down.svg") no-repeat center;
   position: relative;
@@ -583,6 +609,13 @@ main > .section :is(p.link-wrapper a, a.link)::after {
   background-color: currentcolor;
   transform: rotate(270deg);
   vertical-align: middle;
+}
+
+main a[data-modal]:not(.button, :has(img, svg, .icon))::after {
+  mask: url("/icons/modal.svg") no-repeat center / contain;
+  height: 12px;
+  margin-left: var(--space-3xs);
+  transform: none;
 }
 
 /* section metadata */
@@ -610,7 +643,7 @@ main > .section.colored-background :is(h1, h2, h3, h4, h5, h6):first-child {
 main > .section.dark-background {
   --text-color: var(--rbc-white);
   --link-color: var(--rbc-white);
-  --link-hover-color: var(--rbc-yellow);
+  --link-hover-color: var(--rbc-white);
   --icon-color: var(--rbc-white);
 
   color: var(--text-color);
@@ -632,7 +665,8 @@ main > .section.dark-background a.button.secondary:focus-visible {
   color: var(--rbc-blue);
 }
 
-main > .section.dark-background .icon svg * {
+main > .section.dark-background .icon svg:not([fill="none"]) *:not([fill="none"]),
+main > .section.dark-background .icon svg[fill="none"] [fill]:not([fill="none"]) {
   fill: var(--icon-color);
 }
 

@@ -2,7 +2,8 @@ import { createOptimizedPicture } from '../../scripts/aem.js';
 import { decorateIcons } from '../../scripts/scripts.js';
 import { createElement, fragment, safeUrl } from '../../utils/dom.js';
 import {
-  cardStats, getProduct, isCreditCard, monthlyFees, offerCells, pickHighlights,
+  calculatorLink, cardStats, getProduct, isCreditCard, modalUrl, monthlyFees, offerCells,
+  pickHighlights,
 } from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, isProductDetail } from '../../scripts/ecommerce-analytics.js';
@@ -14,14 +15,17 @@ function featureList(rows) {
   return createElement('ul', { class: 'product-summary-features' }, rows.map((row) => createElement('li', {}, [...row.firstElementChild.childNodes])));
 }
 
-function accountSummary(product, ph, features) {
+function accountSummary(product, ph, features, moreUrl) {
   const {
     regular, rebate, regularFootnotes, rebateFootnotes,
   } = monthlyFees(product);
   const per = ph.perMonth || '/mo';
   const sup = (value) => fragment(footnoteSup(value, product.productPage));
+  const valueProgram = ph.withTheValueProgram || 'with the Value Program';
   const rebateLine = rebate ? createElement('p', { class: 'product-summary-rebate' }, [
-    `${ph.or || 'or'} ${rebate}${per} ${ph.withTheValueProgram || 'with the Value Program'}`, sup(rebateFootnotes),
+    `${ph.or || 'or'} ${rebate}${per} `,
+    calculatorLink(product, valueProgram) || valueProgram,
+    sup(rebateFootnotes),
   ]) : null;
   return [
     createElement('div', { class: 'product-summary-head' }, [
@@ -33,7 +37,7 @@ function accountSummary(product, ph, features) {
     ]),
     featureList(features),
     button(ph.openAccount || 'Open Account', product.applyUrl),
-    createElement('p', { class: 'product-summary-more link-wrapper' }, createElement('a', { href: safeUrl(product.productPage) }, ph.viewMoreAccountBenefits || 'View More Account Benefits')),
+    createElement('p', { class: 'product-summary-more link-wrapper' }, createElement('a', { href: moreUrl || safeUrl(product.productPage) }, ph.viewMoreAccountBenefits || 'View More Account Benefits')),
   ];
 }
 
@@ -74,8 +78,8 @@ function cardSummary(product, ph, features, background) {
   return [body, art];
 }
 
-// first row links a /products/ record; a row holding only a picture sits behind the card art,
-// and the remaining rows are the authored features
+// first row links a /products/ record, optionally beside a /modals/ link for the benefits link;
+// a row holding only a picture sits behind the card art, and the remaining rows are the features
 export default async function decorate(block) {
   const [first, ...rows] = [...block.children];
   const link = first?.querySelector('a[href*="/products/"]');
@@ -88,8 +92,10 @@ export default async function decorate(block) {
   const features = rows.filter((row) => !isBackground(row));
   const card = isCreditCard(product);
   block.classList.toggle('credit-card', card);
+  const moreUrl = modalUrl(first.querySelector('a[href*="/modals/"]')?.getAttribute('href'));
   block.replaceChildren(...(card
-    ? cardSummary(product, ph, features, background) : accountSummary(product, ph, features)));
+    ? cardSummary(product, ph, features, background)
+    : accountSummary(product, ph, features, moreUrl)));
   await resolveRefLinks(block);
   trackProduct(block, product, {
     detail: isProductDetail() && !document.querySelector('main .product-rail'),

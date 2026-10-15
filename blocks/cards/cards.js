@@ -1,12 +1,15 @@
 import {
   createOptimizedPicture, readBlockConfig, toCamelCase, toClassName,
 } from '../../scripts/aem.js';
-import { escapeHtml, labelKind, safeUrl } from '../../utils/dom.js';
+import {
+  escapeHtml, labelKind, safeUrl,
+} from '../../utils/dom.js';
 import {
   footnoteSup, expandRefs, stripRefs, refIds, resolveRefLinks,
 } from '../../utils/footnotes.js';
 import {
   getProduct, getProducts, monthlyFees, pickHighlights, keyList, offerLegalPage, isPrice, zeroPrice,
+  calculatorLink,
 } from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
@@ -31,7 +34,8 @@ function offerLink(product, text) {
   return product.offerDetailsUrl ? `<a href="${safeUrl(product.offerDetailsUrl)}" target="_blank" rel="noopener">${escapeHtml(text)}</a>` : escapeHtml(text);
 }
 
-function priceLine(product, ph) {
+// unit 'label' spells out the fee under the amount ("monthly fee") instead of "/mo" beside it
+function priceLine(product, ph, unit) {
   const {
     regular, rebate, regularFootnotes, rebateFootnotes,
   } = monthlyFees(product);
@@ -39,7 +43,9 @@ function priceLine(product, ph) {
   const per = (value) => (isPrice(value) ? escapeHtml(ph.perMonth || '/mo') : '');
   const sup = (value) => footnoteSup(value, product.productPage);
   const price = product.fees[0]?.amount === 0 && !isPrice(regular) ? zeroPrice() : regular;
-  const amount = (value, footnotes) => `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong>${per(value)}${sup(footnotes)}</span>`;
+  const amount = (value, footnotes) => (unit === 'label'
+    ? `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong><span class="cards-product-unit">${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${sup(footnotes)}</span></span>`
+    : `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong>${per(value)}${sup(footnotes)}</span>`);
   if (!rebate) return `<p class="cards-product-price">${amount(price, regularFootnotes)}</p>`;
   return `<p class="cards-product-price cards-product-price-split">${amount(price, regularFootnotes)}
     <em class="cards-product-or">${escapeHtml(ph.or || 'or')}</em>
@@ -48,7 +54,7 @@ function priceLine(product, ph) {
 }
 
 function waiverLines(product, ph, all) {
-  if (product.variantOf) return '';
+  if (product.variantOf || !product.productCode) return '';
   const variants = all.filter((p) => p.variantOf === product.productCode
     && p.productPage !== product.productPage && p.fees.length);
   if (!variants.length) return '';
@@ -69,38 +75,70 @@ function cardLabel(product, ph, label) {
   return `<p>${escapeHtml(ph[toCamelCase(`category-${product.category}`)] || product.categoryLabel)}</p>`;
 }
 
+// what an author writes in a product row replaces that part of the record's card: a heading the
+// name, text above the link the eyebrow, text below it the tagline and note, a list the
+// highlights, a picture the image and lone links the card's links
+function rowExtras(cell, link) {
+  const extras = [...cell.children];
+  const at = extras.findIndex((el) => el.contains(link));
+  const picture = extras.find((el) => el.querySelector('picture, img'));
+  const list = extras.find((el) => el.matches('ul, ol'));
+  const heading = extras.find((el) => el.matches('h1, h2, h3, h4, h5, h6'));
+  const isLink = (el) => el.querySelector('a') && el.textContent.trim() === el.querySelector('a').textContent.trim();
+  const links = extras.filter((el, i) => i !== at && el !== picture && isLink(el));
+  const text = (el, i) => i !== at && ![picture, list, heading].includes(el) && !links.includes(el);
+  return {
+    picture: picture?.querySelector('picture, img'),
+    list,
+    heading,
+    links,
+    cta: links[0]?.querySelector('a'),
+    eyebrow: extras.filter((el, i) => i < at && text(el, i)),
+    lines: extras.filter((el, i) => i > at && text(el, i)),
+  };
+}
+
+const outer = (els) => els.map((el) => el.outerHTML).join('');
+
 function productBody(product, ph, variant, keys = [], options = {}) {
+  const {
+    eyebrow = [], lines = [], list, links = [], heading,
+  } = options.extras || {};
   const page = product.productPage;
   const cta = options.cta || ph.openAccount || 'Open Account';
   const sup = (value) => footnoteSup(value, page);
   const showRate = product.rateFallbackValue && (!keys.length || keys.includes('rate'));
+  const colon = document.documentElement.lang.startsWith('fr') ? '\u00a0:' : ':';
   const rate = showRate
-    ? `<li>${expandRefs(escapeHtml(product.rateLabel), page)}: ${product.rateRateCode ? rateSpan(product.rateRateCode, product.rateFallbackValue) : escapeHtml(product.rateFallbackValue)}</li>` : '';
+    ? `<li>${expandRefs(escapeHtml(product.rateLabel), page)}${colon} ${product.rateRateCode ? rateSpan(product.rateRateCode, product.rateFallbackValue) : escapeHtml(product.rateFallbackValue)}</li>` : '';
   const highlights = pickHighlights(product, keys.filter((k) => k !== 'rate'))
     .map((h) => `<li>${claim(h.text, h.url, page)}</li>`).join('') + rate;
-  const note = product.note ? `<p class="cards-product-note">${expandRefs(escapeHtml(product.note), page)}</p>` : '';
+  const note = product.note && !lines.length ? `<p class="cards-product-note">${expandRefs(escapeHtml(product.note), page)}</p>` : '';
   const [fee] = product.fees;
   const feeSup = sup(fee?.footnotes);
-  const name = escapeHtml(product.name);
+  const name = heading ? heading.innerHTML : escapeHtml(product.name);
   const productLink = safeUrl(product.productPage);
   if (variant === 'compact') {
     return `<h3>${name}</h3><p class="cards-product-price">${escapeHtml(fee?.label)} <span class="cards-product-amount"><strong>${escapeHtml(fee?.displayValue)}</strong>${feeSup}</span></p>
       <p class="link-wrapper"><a href="${productLink}">${escapeHtml(ph.viewAccount || 'View Account')}</a></p>`;
   }
   if (variant === 'picture') {
+    const pricing = monthlyFees(product).rebate ? priceLine(product, ph)
+      : `<p>${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${colon} ${escapeHtml(fee?.displayValue)}${feeSup}</p>`;
     return `${cardLabel(product, ph, options.label)}<h3><a href="${productLink}">${name}</a></h3>
-      <p>${escapeHtml(ph.monthlyFee || 'Monthly Fee')}: ${escapeHtml(fee?.displayValue)}${feeSup}</p>${note}<ul>${highlights}</ul>
+      ${pricing}${note}<ul>${highlights}</ul>
       <p class="button-wrapper"><a class="button primary" href="${productLink}">${escapeHtml(ph.learnMore || 'Learn More')}</a>${product.applyUrl ? ` <a class="button secondary" href="${safeUrl(product.applyUrl)}">${escapeHtml(cta)}</a>` : ''}</p>`;
   }
   const offerPage = offerLegalPage(product);
-  const badge = product.offerBadge
+  const badge = product.offerBadge && options.offer !== false
     ? `<p class="cards-product-badge"><em>${offerLink(product, stripRefs(product.offerBadge))}${footnoteSup(refIds(product.offerBadge), offerPage)}</em></p>` : '';
   const caption = product.offerBadge && product.offerCaption
     ? `<p class="cards-product-caption"><em>${expandRefs(escapeHtml(product.offerCaption), offerPage)}</em></p>` : '';
-  return `${cardLabel(product, ph, options.label)}<h3>${name}</h3><p>${escapeHtml(product.tagline)}</p><ul>${highlights}</ul>
-    ${waiverLines(product, ph, options.all || [])}${badge}${caption}${priceLine(product, ph)}${note}
-    ${product.applyUrl ? button(cta, product.applyUrl, 'primary') : ''}
+  const actions = links.length ? `<div class="cards-product-actions">${outer(links)}</div>` : `${product.applyUrl ? button(cta, product.applyUrl, 'primary') : ''}
     <p class="link-wrapper"><a href="${productLink}">${escapeHtml(ph.viewMoreAccountBenefits || 'View More Account Benefits')}</a></p>`;
+  return `${eyebrow.length ? outer(eyebrow) : cardLabel(product, ph, options.label)}<h3>${name}</h3>
+    ${lines.length ? outer(lines) : `<p>${escapeHtml(product.tagline)}</p>`}${list ? list.outerHTML : `<ul>${highlights}</ul>`}
+    ${waiverLines(product, ph, options.all || [])}${badge}${caption}${priceLine(product, ph, options.unit)}${note}${actions}`;
 }
 
 const CONFIG_KEYS = ['category', 'persona', 'cta'];
@@ -130,10 +168,13 @@ async function renderProductRows(block) {
   const options = {
     cta: config.cta,
     label: block.classList.contains('no-label') ? 'none' : undefined,
+    offer: !block.classList.contains('no-offer'),
+    unit: block.classList.contains('yellow-eyebrow') ? 'label' : undefined,
     all: await getProducts(),
   };
+  const productLink = (row) => row.firstElementChild?.querySelector('a[href*="/products/"]');
   const rows = [...block.children].filter((row) => {
-    const a = row.firstElementChild?.querySelector('a[href*="/products/"]');
+    const a = productLink(row);
     const alone = a?.parentElement.textContent.trim() === a?.textContent.trim();
     return a && alone && row.children.length <= 2;
   });
@@ -142,22 +183,27 @@ async function renderProductRows(block) {
   const variant = ['compact', 'picture', 'featured'].find((word) => block.classList.contains(word));
   const featured = variant === 'featured' && await import('./featured.js');
   await Promise.all(rows.map(async (row) => {
-    const link = row.querySelector('a');
+    const link = productLink(row);
     const product = await getProduct(link.getAttribute('href'));
     if (!product) { row.remove(); return; }
     records.set(row, { product });
+    const extras = rowExtras(row.firstElementChild, link);
     if (featured) {
       const highlights = pickHighlights(product, keyList(row.children[1]))
         .map((h) => ({ icon: h.icon, html: claim(h.text, h.url, product.productPage) }));
       const label = options.label === 'none' ? '' : product.categoryLabel;
-      const { picture, cta, lines } = featured.rowExtras(row.firstElementChild, link);
+      const {
+        picture, cta, eyebrow, lines, list, heading,
+      } = extras;
       const banded = block.classList.contains('banded');
       const body = featured.default(product, ph, highlights, {
         cta,
-        lines,
+        lines: [...eyebrow, ...lines],
+        list,
+        heading,
         ctaText: options.cta,
         banded,
-        offer: !block.classList.contains('no-offer'),
+        offer: options.offer,
         button: !block.classList.contains('no-cta'),
       });
       const art = banded ? null : featured.featuredArt(product, label, picture);
@@ -165,14 +211,18 @@ async function renderProductRows(block) {
       return;
     }
     const body = document.createElement('div');
-    body.innerHTML = productBody(product, ph, variant, keyList(row.children[1]), options);
+    const keys = keyList(row.children[1]);
+    body.innerHTML = productBody(product, ph, variant, keys, { ...options, extras });
     records.set(row, { product, badge: body.querySelector('p.cards-product-badge') });
     if (variant !== 'compact') body.dataset.category = product.category;
     row.replaceChildren(body);
-    if (variant === 'picture' && product.image) {
+    const picture = extras.picture || (variant === 'picture' && product.image
+      && createOptimizedPicture(product.image, product.imageAlt));
+    if (picture) {
       const image = document.createElement('div');
-      image.append(createOptimizedPicture(product.image, product.imageAlt));
-      row.append(image);
+      image.append(picture);
+      if (variant === 'picture') row.append(image);
+      else row.prepend(image);
     }
   }));
   await resolveRefLinks(block);
@@ -207,6 +257,19 @@ function decorateProduct(li) {
     if (strong && (/\d/.test(p.textContent) || endsInValue)) p.classList.add('cards-product-price');
     else if (p.children.length === 1 && p.firstElementChild.tagName === 'EM' && !p.className) p.classList.add('cards-product-badge');
   });
+}
+
+function linkCalculator(li, product) {
+  const label = li.querySelector('.cards-product-rebate-label');
+  if (!label) return;
+  if (!product.calculatorUrl?.trim()) return;
+  const link = calculatorLink(product, label.textContent);
+  if (!link) {
+    // eslint-disable-next-line no-console
+    console.warn(`cards: invalid calculatorUrl on ${product.path}`);
+    return;
+  }
+  label.replaceChildren(link);
 }
 
 // a third cell holding only a colour paints the image cell with it
@@ -277,8 +340,8 @@ export default async function decorate(block) {
     const optimized = createOptimizedPicture(img.src, img.alt, false, [{ width: '750' }]);
     (img.closest('picture') || img).replaceWith(optimized);
   });
-  if (!block.classList.contains('product')) {
-    const yellow = block.classList.contains('yellow-eyebrow');
+  const yellow = block.classList.contains('yellow-eyebrow');
+  if (yellow || !block.classList.contains('product')) {
     ul.querySelectorAll(':scope > li').forEach((li) => {
       const eyebrow = li.querySelector('.cards-card-body > p:first-child:not(:has(a:not(.footnote), picture))');
       if (!eyebrow?.nextElementSibling?.matches('h2, h3, h4, h5, h6')) return;
@@ -302,6 +365,9 @@ export default async function decorate(block) {
 
   if (block.classList.contains('product') && !block.classList.contains('featured')) {
     ul.querySelectorAll(':scope > li').forEach(decorateProduct);
+  }
+  if (!block.classList.contains('compact') && !block.classList.contains('no-calculator')) {
+    products.forEach(({ product }, li) => linkCalculator(li, product));
   }
   products.forEach(({ product, badge }, li) => {
     trackProduct(li, product, { list: block, index: [...ul.children].indexOf(li) });
