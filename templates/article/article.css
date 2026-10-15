@@ -15,6 +15,9 @@
   --article-rule: #73b0e3;
   --article-stripe: #e3f4ff;
 
+  /* production articles sit in a 1170px container, 15px narrower each side than the site's */
+  --content-width: 1170px;
+
   /* production renders type with greyscale smoothing, which reads lighter */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -36,10 +39,16 @@
 
 /* newcomer articles read wider, with a narrower rail */
 .article.newcomer-article main {
-  --article-width: 840px;
-  --rail-width: 300px;
-  --rail-gap: var(--space-xl);
+  --article-width: 870px;
+  --rail-width: 270px;
+  --rail-gap: 30px;
   --article-inset: 0px;
+}
+
+/* sections space their own content here; the site-wide 40px above and below every
+   wrapper would pad the TLDR card and open gaps between blocks */
+.article main > .section:is(.article-header, .article-body, .article-rail) > div {
+  margin-block: 0;
 }
 
 /* articles read left to right, unlike the centred landing pages */
@@ -74,8 +83,10 @@ body.article main > .section > .default-content-wrapper p.article-formula,
   text-align: center;
 }
 
-.article main > .section.article-body h2 {
-  margin-top: var(--space-2xl);
+/* body copy follows production's rhythm: 45px above headings, 15px below headings,
+   paragraphs and lists; articles are exempt from the site's 800px paragraph cap */
+body.article main > .section.article-body :is(h2, h3) {
+  margin: 45px 0 15px;
 }
 
 .article main > .section.article-body .default-content-wrapper > :first-child {
@@ -197,6 +208,7 @@ body.article main > .section > .default-content-wrapper p.article-formula,
 
 .article .article-header h1 {
   margin: var(--space-s) 0;
+  font-size: var(--heading-font-size-xl);
 }
 
 .article .article-category,
@@ -381,6 +393,11 @@ body.article main > .section > .default-content-wrapper p.article-image {
   color: var(--rbc-blue);
 }
 
+/* newcomer articles colour every contents link, as on production */
+.article.newcomer-article .article-toc a {
+  color: var(--link-color);
+}
+
 .article .article-toc details[open] ul {
   margin-top: var(--space-s);
 }
@@ -444,8 +461,22 @@ body.article main > .section > .default-content-wrapper p.article-image {
   padding-left: 20px;
 }
 
+body.article main > .section.article-body > .default-content-wrapper > p {
+  max-width: none;
+  margin: 0 0 15px;
+}
+
+body.article main > .section.article-body > .default-content-wrapper > :is(ul, ol) {
+  margin: 0 0 15px;
+}
+
 .article main > .section.article-body .default-content-wrapper li + li {
-  margin-top: var(--space-2xs);
+  margin-top: 10px;
+}
+
+/* newcomer articles indent their lists further, as on production */
+.article.newcomer-article main > .section.article-body > .default-content-wrapper > :is(ul, ol) {
+  margin-left: 30px;
 }
 
 @media (width >= 900px) {
@@ -569,5 +600,110 @@ body.article.newcomer-article main > .section > .default-content-wrapper p.artic
     gap: var(--space-m);
     border-right: 1px solid var(--rbc-grey-300);
     padding-right: var(--space-m);
+  }
+}
+
+/* TLDR card (a callout without "center"): production's tighter padding and 24px heading */
+.article main > .section.article-body.callout:not(.center) {
+  margin-bottom: 15px;
+  padding-block: 20px;
+}
+
+.article main > .section.article-body.callout:not(.center) > div {
+  padding-inline: 20px;
+}
+
+/* newcomer TLDR cards are roomier: 50px in from every edge */
+.article.newcomer-article main > .section.article-body.callout:not(.center) {
+  padding-block: 50px;
+}
+
+.article.newcomer-article main > .section.article-body.callout:not(.center) > div {
+  padding-inline: 50px;
+}
+
+body.article main > .section.callout:not(.center) li + li {
+  margin-top: 15px;
+}
+
+/* the copy starts just below the TLDR card, as on production */
+
+.article main > .section.article-body.callout:not(.center) + .section {
+  margin-top: 0;
+}
+
+@media (width >= 900px) {
+  .article main.article-has-rail > .section.article-body.callout:not(.center) {
+    margin-bottom: 15px;
+  }
+}
+
+body.article main > .section.callout:not(.center) > .default-content-wrapper > :is(h2, h3, h4):first-child {
+  margin-bottom: 15px;
+  font-size: var(--heading-font-size-m);
+}
+
+/* FAQ panel: centred heading and production's padding and item spacing */
+.article main > .section.article-body.accordion-container.colored-background {
+  padding: 30px 15px 60px;
+}
+
+body.article main > .section.accordion-container > .default-content-wrapper :is(h2, h3) {
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+.article .accordion .accordion-item-label {
+  padding: 16px 0;
+}
+
+/* article data tables keep their first column at the body weight, as on production */
+.article main > .section.article-body .table.striped:not(.stack) tbody td:first-child {
+  font-weight: inherit;
+}
+
+/* phones: production's 15px gutters and tighter heading spacing; savings-article copy and
+   cards sit a further 15px in; newcomer titles keep a short image and a compact TLDR */
+@media (width < 768px) {
+  .article main > .section:is(.article-header, .article-body, .article-rail) > div {
+    padding-inline: 15px;
+  }
+
+  .article main > .section.article-body:not(.callout, .colored-background) > div {
+    padding-inline: calc(15px + var(--article-inset));
+  }
+
+  .article main > .section.article-body:is(.callout, .colored-background) {
+    margin-inline: calc(15px + var(--article-inset));
+  }
+
+  body.article main > .section.article-body :is(h2, h3) {
+    margin-top: 25px;
+  }
+
+  .article main.article-single > .section.article-body.callout {
+    margin-inline: 15px;
+  }
+
+  .article.newcomer-article main > .section.article-body.callout:not(.center) {
+    padding-block: 20px;
+  }
+
+  .article.newcomer-article main > .section.article-body.callout:not(.center) > div {
+    padding-inline: 20px;
+  }
+
+  /* the bordered title box keeps its edges: margin outside it, no padding inside */
+  body.article.newcomer-article main > .section.article-header > .default-content-wrapper {
+    margin-inline: 15px;
+    padding: 0;
+  }
+
+  .article.newcomer-article .article-header .article-header-text {
+    padding: 15px;
+  }
+
+  .article.newcomer-article .article-image img {
+    height: 150px;
   }
 }
