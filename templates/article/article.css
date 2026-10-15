@@ -474,8 +474,9 @@ body.article main > .section.article-body > .default-content-wrapper > :is(ul, o
   margin-top: 10px;
 }
 
-/* newcomer articles indent their lists further, as on production */
-.article.newcomer-article main > .section.article-body > .default-content-wrapper > :is(ul, ol) {
+/* newcomer articles indent their body lists further, as on production; the TLDR card's
+   list stays under its heading */
+.article.newcomer-article main > .section.article-body:not(.callout) > .default-content-wrapper > :is(ul, ol) {
   margin-left: 30px;
 }
 
@@ -623,7 +624,12 @@ body.article.newcomer-article main > .section > .default-content-wrapper p.artic
 }
 
 body.article main > .section.callout:not(.center) li + li {
-  margin-top: 15px;
+  margin-top: 10px;
+}
+
+/* the card's padding alone sits below its last line, as on production */
+body.article main > .section.callout:not(.center) > .default-content-wrapper > :last-child {
+  margin-bottom: 0;
 }
 
 /* the copy starts just below the TLDR card, as on production */
@@ -686,11 +692,11 @@ body.article main > .section.accordion-container > .default-content-wrapper :is(
   }
 
   .article.newcomer-article main > .section.article-body.callout:not(.center) {
-    padding-block: 20px;
+    padding-block: 30px;
   }
 
   .article.newcomer-article main > .section.article-body.callout:not(.center) > div {
-    padding-inline: 20px;
+    padding-inline: 30px;
   }
 
   /* the bordered title box keeps its edges: margin outside it, no padding inside */
