@@ -44,11 +44,30 @@ function applyButton(product, ph, cta, ctaText) {
   return createElement('p', { class: 'button-wrapper' }, createElement('a', { class: 'button primary', href: safeUrl(href) }, text));
 }
 
+// an authored offer: its italic underlined label becomes the box's label, the rest its copy
+function offerBox([label, ...lines]) {
+  const tag = createElement('p', { class: 'offer-label' }, label.textContent.trim());
+  return createElement('div', { class: 'cards-featured-offer offer-box' }, [tag, ...lines]);
+}
+
+// an authored list takes the record's layout: a leading :icon: token, then the copy
+function iconList(list) {
+  list.querySelectorAll(':scope > li').forEach((li) => {
+    const only = li.children.length === 1 && li.firstElementChild.tagName === 'P' ? li.firstElementChild : li;
+    const icon = only.querySelector(':scope > .icon:first-child');
+    icon?.remove();
+    li.replaceChildren(...[icon, createElement('span', {}, [...only.childNodes])].filter(Boolean));
+  });
+  return list;
+}
+
 export default function featuredBody(product, ph, highlights, {
   cta, lines = [], list, heading, ctaText, banded = false, offer: showOffer = true, button = true,
+  authoredOffer = [], tagline: showTagline = true,
 } = {}) {
-  const offer = showOffer && offerCells(product, ph);
-  const tagline = lines.length ? lines : [product.tagline && createElement('p', {}, product.tagline)];
+  const offer = !authoredOffer.length && showOffer && offerCells(product, ph);
+  const recordTagline = showTagline && product.tagline ? [createElement('p', {}, product.tagline)] : [];
+  const tagline = lines.length ? lines : recordTagline;
   const name = createElement('h3', {}, heading ? fragment(heading.innerHTML) : product.name);
   const external = /^https?:/.test(product.productPage) ? { target: '_blank', rel: 'noopener' } : {};
   const more = isCreditCard(product)
@@ -63,7 +82,8 @@ export default function featuredBody(product, ph, highlights, {
   const body = createElement('div', { class: 'cards-card-body' }, [
     ...head,
     offer ? createElement('div', { class: 'cards-featured-offer offer-box' }, fragment(offer.join(''))) : null,
-    list || createElement('ul', {}, highlights.map(({ icon, html }) => createElement('li', {}, [
+    authoredOffer.length ? offerBox(authoredOffer) : null,
+    list ? iconList(list) : createElement('ul', {}, highlights.map(({ icon, html }) => createElement('li', {}, [
       icon ? createElement('span', { class: `icon icon-${icon}` }) : null,
       createElement('span', {}, fragment(html)),
     ]))),
