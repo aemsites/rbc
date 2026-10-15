@@ -26,19 +26,6 @@ function feeBox(product, ph) {
   ]);
 }
 
-// extra content in a product row: a picture replaces the card art, a lone link the button,
-// and the rest the tagline
-export function rowExtras(cell, link) {
-  const extras = [...cell.children].filter((el) => !el.contains(link));
-  const picture = extras.find((el) => el.querySelector('picture, img'));
-  const cta = extras.find((el) => el.textContent.trim() === el.querySelector('a')?.textContent.trim());
-  return {
-    picture: picture?.querySelector('picture, img'),
-    cta: cta?.querySelector('a'),
-    lines: extras.filter((el) => el !== cta && el !== picture),
-  };
-}
-
 export function featuredArt(product, label, picture) {
   const art = picture || (product.cardImage
     && createOptimizedPicture(product.cardImage, product.cardImageAlt, false, [{ width: '600' }]));
@@ -58,24 +45,25 @@ function applyButton(product, ph, cta, ctaText) {
 }
 
 export default function featuredBody(product, ph, highlights, {
-  cta, lines = [], ctaText, banded = false, offer: showOffer = true, button = true,
+  cta, lines = [], list, heading, ctaText, banded = false, offer: showOffer = true, button = true,
 } = {}) {
   const offer = showOffer && offerCells(product, ph);
   const tagline = lines.length ? lines : [product.tagline && createElement('p', {}, product.tagline)];
+  const name = createElement('h3', {}, heading ? fragment(heading.innerHTML) : product.name);
   const external = /^https?:/.test(product.productPage) ? { target: '_blank', rel: 'noopener' } : {};
   const more = isCreditCard(product)
     ? ph.seeAllCardDetails || 'See All Card Details' : ph.viewAccountBenefits || 'View Account Benefits';
   // banded: tagline and name in a coloured band across the top, the fee under it
   const head = banded
-    ? [createElement('div', { class: 'cards-featured-band' }, [...tagline, createElement('h3', {}, product.name)]), feeBox(product, ph)]
+    ? [createElement('div', { class: 'cards-featured-band' }, [...tagline, name]), feeBox(product, ph)]
     : [
-      createElement('div', { class: 'cards-featured-head' }, [createElement('h3', {}, product.name), feeBox(product, ph)]),
+      createElement('div', { class: 'cards-featured-head' }, [name, feeBox(product, ph)]),
       createElement('div', { class: 'cards-featured-tagline' }, tagline),
     ];
   const body = createElement('div', { class: 'cards-card-body' }, [
     ...head,
     offer ? createElement('div', { class: 'cards-featured-offer offer-box' }, fragment(offer.join(''))) : null,
-    createElement('ul', {}, highlights.map(({ icon, html }) => createElement('li', {}, [
+    list || createElement('ul', {}, highlights.map(({ icon, html }) => createElement('li', {}, [
       icon ? createElement('span', { class: `icon icon-${icon}` }) : null,
       createElement('span', {}, fragment(html)),
     ]))),

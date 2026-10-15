@@ -1,5 +1,7 @@
 import { createOptimizedPicture } from '../../scripts/aem.js';
-import { getProduct, offerCells } from '../../utils/products.js';
+import {
+  getProduct, isRebateFee, modalUrl, offerCells,
+} from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion, isProductDetail } from '../../scripts/ecommerce-analytics.js';
 import { rateSpan } from '../../utils/rates.js';
@@ -39,8 +41,10 @@ function railRows(product, ph) {
   }
   // the regular fee's marker points at the fee note below, not the legal list
   const note = product.feeDisclaimer ? `<sup>${noteMarker()}</sup>` : '';
+  const calculator = modalUrl(product.calculatorUrl);
   product.fees.forEach((fee, i) => {
-    const label = fee.detailUrl ? `<a href="${safeUrl(fee.detailUrl)}">${escapeHtml(fee.label)}</a>` : escapeHtml(fee.label);
+    const href = (isRebateFee(fee) && calculator) || fee.detailUrl;
+    const label = href ? `<a href="${safeUrl(href)}">${escapeHtml(fee.label)}</a>` : escapeHtml(fee.label);
     rows.push(row(`<p>${label}${i ? '' : note}</p>`, `<p>${escapeHtml(fee.displayValue)}${footnoteSup(fee.footnotes, product.productPage)}</p>`));
   });
   if (product.feeDisclaimer) {

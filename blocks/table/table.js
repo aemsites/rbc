@@ -31,7 +31,7 @@ export default async function decorate(block) {
       const valign = col.getAttribute('data-valign');
       if (align) cell.style.textAlign = align;
       if (valign) cell.style.verticalAlign = valign;
-      cell.innerHTML = col.innerHTML;
+      cell.append(...col.childNodes);
       row.append(cell);
     });
   });

@@ -545,7 +545,7 @@ export default async function decorate(block) {
     if (language) main.append(language);
     nav.append(main);
     nav.classList.add('nav-campaign');
-    block.replaceChildren(...[nav, buildBreadcrumbs()].filter(Boolean));
+    block.replaceChildren(nav);
     return;
   }
 
