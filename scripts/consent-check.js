@@ -1,12 +1,14 @@
 import { loadScript } from './aem.js';
 
 const OT_DOMAIN_ID = '051ec25d-8edf-4043-a57e-af9e3a458709';
+const OT_PRODUCTION_HOST = /(^|\.)rbcroyalbank\.com$/;
+const HANDOFF_MAX_AGE_MS = 15000;
 
 // The production domain script is bound to rbcroyalbank.com and writes its consent cookies with
 // domain=.rbcroyalbank.com, which browsers reject on any other host (aem.page, aem.live,
 // localhost). There consent never persists and the banner returns on every page. OneTrust's
 // -test variant writes host-only cookies, so it is used everywhere except the production domain.
-const OT_DOMAIN_SCRIPT = /(^|\.)rbcroyalbank\.com$/.test(window.location.hostname)
+const OT_DOMAIN_SCRIPT = OT_PRODUCTION_HOST.test(window.location.hostname)
   ? OT_DOMAIN_ID
   : `${OT_DOMAIN_ID}-test`;
 
@@ -50,10 +52,48 @@ export function groupsFromCookie() {
   }
 }
 
-// ?_ot=<groups> lets QA/testing simulate a real OneTrust groups cookie value
-// (e.g. ?_ot=3:1) without needing the actual cookie set.
-export function resolveGroups() {
-  return new URLSearchParams(window.location.search).get('_ot') || groupsFromCookie();
+function validGroups(value) {
+  if (!value) return null;
+  const groups = value.split(',').map((group) => group.trim());
+  if (!groups.every((group) => /^[1-4]:[01]$/.test(group))) return null;
+  const categories = groups.map((group) => group.split(':')[0]);
+  return new Set(categories).size === groups.length ? groups.join(',') : null;
+}
+
+function readHandoff(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.warn('Ignoring an invalid OneTrust consent handoff URL');
+    return null;
+  }
+  const value = parsed.searchParams.get('_ot');
+  // Raw groups remain a local QA override, never a persisted cross-domain handoff.
+  if (!value || validGroups(value)) return null;
+  const match = value.match(/^(\d+)-([^;]+)(?:;.*)?$/);
+  const timestamp = match ? Number(match[1]) : NaN;
+  const age = Date.now() - timestamp;
+  const groups = match && validGroups(match[2]);
+  if (!Number.isSafeInteger(timestamp) || age < 0 || age >= HANDOFF_MAX_AGE_MS || !groups) {
+    // eslint-disable-next-line no-console
+    console.warn('Ignoring an invalid or expired OneTrust consent handoff');
+    return null;
+  }
+  return groups;
+}
+
+function referrerHandoff() {
+  if (!document.referrer) return null;
+  const referrer = new URL(document.referrer);
+  if (!['http:', 'https:'].includes(referrer.protocol)) return null;
+  const host = window.location.hostname;
+  // EDS hosts share a public suffix, not a consent boundary.
+  const trusted = OT_PRODUCTION_HOST.test(host)
+    ? OT_PRODUCTION_HOST.test(referrer.hostname)
+    : referrer.hostname === host;
+  return trusted ? readHandoff(referrer.href) : null;
 }
 
 // ?consent=accept/decline lets QA/testing force a consent state without a real OneTrust
@@ -67,10 +107,54 @@ export function consentOverride() {
 let resolveOneTrustReady;
 const oneTrustReady = new Promise((resolve) => { resolveOneTrustReady = resolve; });
 
-window.OptanonWrapper = () => {
-  resolveOneTrustReady();
-  const active = window.OnetrustActiveGroups || '';
-  onConsentUpdate(active.split(',').includes(CONSENT_GROUPS.personalization));
+const override = consentOverride();
+const qaGroups = validGroups(new URLSearchParams(window.location.search).get('_ot'));
+const carriedGroups = override === null && !qaGroups
+  ? readHandoff(window.location.href) || referrerHandoff()
+  : null;
+let handoffApplied = false;
+
+// Keep legacy QA groups separate from validated, timestamped v6 transport values.
+export function resolveGroups() {
+  return qaGroups || (!handoffApplied && carriedGroups) || groupsFromCookie();
+}
+
+if (carriedGroups) {
+  const now = Date.now();
+  const expires = new Date(now + 365 * 24 * 60 * 60 * 1000).toUTCString();
+  document.cookie = `OptanonAlertBoxClosed=${new Date(now).toISOString()}; expires=${expires}; path=/`;
+}
+
+const existingWrapper = window.OptanonWrapper;
+let handlingConsent = false;
+window.OptanonWrapper = function optanonWrapper(...args) {
+  if (handlingConsent) return;
+  handlingConsent = true;
+  try {
+    if (carriedGroups && !handoffApplied) {
+      if (typeof window.OneTrust?.UpdateConsent === 'function') {
+        handoffApplied = true;
+        try {
+          window.OneTrust.UpdateConsent('Category', carriedGroups);
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error('OneTrust consent handoff failed', error);
+        }
+      } else {
+        // eslint-disable-next-line no-console
+        console.warn('OneTrust.UpdateConsent is unavailable for the consent handoff');
+      }
+    }
+    resolveOneTrustReady();
+    const active = window.OnetrustActiveGroups || '';
+    const consented = override ?? (qaGroups
+      ? hasConsentGroup(qaGroups)
+      : active.split(',').includes(CONSENT_GROUPS.personalization));
+    onConsentUpdate(consented);
+    if (typeof existingWrapper === 'function') existingWrapper.apply(this, args);
+  } finally {
+    handlingConsent = false;
+  }
 };
 
 // Authors can't add OneTrust's .ot-sdk-show-settings class in DA, so a link to
@@ -87,7 +171,6 @@ document.addEventListener('click', (event) => {
   });
 });
 
-const override = consentOverride();
 if (override !== null) {
   onConsentUpdate(override);
 } else {
@@ -101,5 +184,6 @@ if (override !== null) {
 // stub still loads for them, since OneTrust also serves the preference center.
 loadScript('https://cdn.cookielaw.org/scripttemplates/otSDKStub.js', {
   async: '',
+  'data-document-language': 'true',
   'data-domain-script': OT_DOMAIN_SCRIPT,
 });

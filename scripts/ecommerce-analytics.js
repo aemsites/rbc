@@ -58,11 +58,21 @@ function listName(block, listTitle) {
   return fallback ? { name: fallback.textContent.trim(), fallback: true } : undefined;
 }
 
-function push(event, key, value) {
+function push(event, data, iabCompliant = false) {
   window.dataLayer = window.dataLayer || [];
   // GTM merges object values; clear the previous interaction before sending the next one.
-  window.dataLayer.push({ product: null, product_list: null, promotion: null });
-  window.dataLayer.push({ event, [key]: value });
+  window.dataLayer.push({ promotion: null, products: null, product_list_name: null });
+  window.dataLayer.push({ event, iab_compliant: iabCompliant, ...data });
+}
+
+function pushProductSelection(registration, event = 'product_selected') {
+  const group = registrations.get(registration.listTarget)
+    ?.find((item) => item.kind === 'product_list');
+  const title = registration.list && listName(registration.list, group?.listTitle);
+  push(event, {
+    products: [registration.payload],
+    ...(title ? { product_list_name: title.name } : {}),
+  });
 }
 
 function visibleRatio(element) {
@@ -122,12 +132,12 @@ function impression(registration) {
         `Product list name "${title.name}" uses a preceding-section heading.`,
       );
     }
-    push('product_list_viewed', 'product_list', { name: title.name, products });
+    push('product_list_viewed', { product_list_name: title.name, products }, true);
   } else if (registration.kind === 'promotion') {
-    push('promotion_viewed', 'promotion', registration.payload);
+    push('promotion_viewed', { promotion: registration.payload }, true);
     viewedPromotions.add(registration.target);
   } else {
-    push('product_viewed', 'product', registration.payload);
+    push('product_viewed', { products: [registration.payload] }, !registration.detail);
   }
   return true;
 }
@@ -152,11 +162,11 @@ function update(element, registration) {
   registration.since = performance.now();
   registration.timer = setTimeout(() => {
     registration.timer = undefined;
-    if (qualifies(element, registration) && performance.now() - registration.since > 1000) {
+    if (qualifies(element, registration) && performance.now() - registration.since >= 1000) {
       registration.viewed = impression(registration);
     }
     registration.since = undefined;
-  }, 1001);
+  }, 1000);
 }
 
 function register(element, registration) {
@@ -219,7 +229,7 @@ export function trackPromotion(element, identity, link, content = element) {
     target: element,
     content,
     link,
-    payload: { ...offer, context: { placement: slot } },
+    payload: { ...offer, category: 'html', context: { section: slot } },
     impressions: true,
     viewed: viewedPromotions.has(element),
   });
@@ -294,10 +304,12 @@ export function trackProduct(element, record, {
     id: id.trim(),
     name: name.trim(),
     category: category.trim(),
-    context: { index, placement: slot },
+    context: { index: list ? index : 0, section: slot },
   };
-  const urls = [record.productPage, record.applyUrl].filter(Boolean)
-    .map((url) => resolveUrl(url, element)).filter(Boolean);
+  const urls = {
+    detail: record.productPage ? resolveUrl(record.productPage, element) : undefined,
+    funnel: record.applyUrl ? resolveUrl(record.applyUrl, element) : undefined,
+  };
   const previous = registrations.get(element)?.find((item) => item.kind === 'product');
   if (previous && previous.listTarget !== listTarget) removeListProduct(element, previous);
   register(element, {
@@ -333,7 +345,7 @@ export function isProductDetail() {
 export function selectProduct(element) {
   const registration = registrations.get(element)?.find((item) => item.kind === 'product');
   if (started && registration && exposed(element)) {
-    push('product_selected', 'product', registration.payload);
+    pushProductSelection(registration);
   }
 }
 
@@ -369,7 +381,7 @@ function select(event) {
   for (let element = link; element; element = element.parentElement) {
     const promotion = registrations.get(element)?.find((item) => item.kind === 'promotion');
     if (promotion?.link === link) {
-      push('promotion_selected', 'promotion', promotion.payload);
+      push('promotion_selected', { promotion: promotion.payload });
       return;
     }
   }
@@ -379,8 +391,12 @@ function select(event) {
     if (registration) {
       const url = resolveUrl(link.getAttribute('href'), link);
       if (!url) return;
-      if (registration.urls.includes(url)) {
-        push('product_selected', 'product', registration.payload);
+      if (url === registration.urls.funnel) {
+        pushProductSelection(registration, 'product_funnel_selected');
+        return;
+      }
+      if (url === registration.urls.detail) {
+        pushProductSelection(registration);
         return;
       }
     }
