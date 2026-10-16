@@ -62,3 +62,31 @@
   outline: 2px solid var(--rbc-blue);
   outline-offset: 2px;
 }
+
+.account-filter:has(.account-filter-count) {
+  display: grid;
+  gap: var(--space-l);
+  align-items: center;
+
+  @media (width >= 900px) {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.account-filter .account-filter-count {
+  border: 1px solid var(--rbc-grey-300);
+  padding: var(--space-l) var(--space-xl);
+  background-color: var(--rbc-white);
+  text-align: center;
+
+  > p {
+    max-width: 14em;
+    margin: 0 auto;
+    font-weight: 500;
+  }
+}
+
+.account-filter .account-filter-count-value {
+  margin-top: var(--space-s);
+  font-size: var(--heading-font-size-l);
+}
