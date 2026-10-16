@@ -11,6 +11,24 @@ const OFF = ['off', 'false', 'no', 'none'];
 
 const list = (value) => value.split(',').map((v) => v.trim()).filter(Boolean);
 
+// French labels for when the placeholders sheet has none; the sheet always wins
+const FRENCH = {
+  published: 'Publié le',
+  minRead: 'min de lecture',
+  by: 'Par',
+  shareThisArticle: 'Partager cet article',
+  topics: 'Sujets :',
+  onThisPage: 'Sur cette page',
+  shareOn: 'Partager sur',
+  opensInNewWindow: 's’ouvre dans une nouvelle fenêtre',
+  shareEmailBody: 'Cet article de RBC pourrait vous intéresser :',
+  email: 'Courriel',
+  copyUrl: 'Copier l’URL',
+  copied: 'Copié',
+  linkCopied: 'Lien copié dans le presse-papiers',
+};
+const labelDefaults = () => ((document.documentElement.lang || '').startsWith('fr') ? FRENCH : {});
+
 // topics are tagger keys resolved against the taxonomy sheet. Unknown values keep the old
 // derived link on English pages, where the label slug matches the topic page
 function topicLink(taxonomy, value, cls) {
@@ -60,8 +78,10 @@ function buildShare(ph) {
     ['x', 'X', `https://x.com/intent/tweet?text=${t}&url=${u}`],
     ['facebook', 'Facebook', `https://www.facebook.com/sharer.php?u=${u}`],
     ['linkedin', 'LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
+  // data-external: these already open a new window and say so, so the site's external
+  // link decoration (which appends an icon) leaves them alone
   ].map(([key, label, href]) => createElement('li', {}, createElement('a', {
-    class: `article-share-${key}`, href, target: '_blank', rel: 'noopener', 'aria-label': `${ph.shareOn || 'Share on'} ${label} (${newWindow})`,
+    class: `article-share-${key}`, href, target: '_blank', rel: 'noopener', 'data-external': '', 'aria-label': `${ph.shareOn || 'Share on'} ${label} (${newWindow})`,
   }, label)));
 
   const body = `${ph.shareEmailBody || 'I thought you might be interested in this article from RBC:'} ${url}`;
@@ -208,10 +228,11 @@ export async function decorateArticle(main, options = {}) {
     category: true, byline: true, endShare: true, shareInRail: true, ...options,
   };
   const tagged = getMetadata('topics') || (opts.category && getMetadata('category'));
-  const [ph, taxonomy] = await Promise.all([
+  const [placeholders, taxonomy] = await Promise.all([
     fetchLocalPlaceholders(),
     tagged ? fetchTaxonomy() : [],
   ]);
+  const ph = { ...labelDefaults(), ...placeholders };
   const all = [...main.querySelectorAll(':scope > .section')];
   const header = all.find((s) => s.querySelector('h1'));
   if (!header) return;
