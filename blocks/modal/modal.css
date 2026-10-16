@@ -83,3 +83,34 @@ body.modal-open {
 .modal dialog .section {
   padding: var(--space-m);
 }
+
+.modal dialog:has(.icon[class*="icon-num"]) {
+  max-width: 970px;
+}
+
+.modal dialog:has(.icon[class*="icon-num"]) .default-content-wrapper {
+  margin-inline: auto;
+}
+
+.modal dialog:has(.icon[class*="icon-num"]) .default-content-wrapper h2 {
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+.modal dialog:has(.icon[class*="icon-num"]) .default-content-wrapper > p:not(:has(> .icon[class*="icon-num"])) {
+  text-align: center;
+}
+
+.modal dialog:has(.icon[class*="icon-num"]) .default-content-wrapper > p:has(> .icon[class*="icon-num"]) {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-s);
+  max-width: 640px;
+  margin: 32px auto;
+}
+
+.modal dialog:has(.icon[class*="icon-num"]) .icon[class*="icon-num"] {
+  width: 20px;
+  height: 20px;
+}
