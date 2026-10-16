@@ -62,7 +62,6 @@
 }
 
 .account-comparison .account-comparison-products a.button {
-  border-radius: 999px;
   padding-block: var(--space-xs);
 }
 

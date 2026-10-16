@@ -12,7 +12,9 @@ function feeBox(product, ph) {
   const [fee] = product.fees;
   if (!fee) return null;
   const sup = (ids) => fragment(footnoteSup(ids, product.productPage));
-  const { rebate, rebateFootnotes } = monthlyFees(product);
+  const { rebate, rebateFootnotes, after } = monthlyFees(product);
+  const afterLine = after && !isCreditCard(product)
+    ? createElement('span', {}, [after.displayValue, sup(after.footnotes), ' ', after.label]) : null;
   const rebateLine = rebate && !isCreditCard(product)
     ? createElement('span', {}, [
       `${ph.or || 'or'} ${rebate}`, sup(rebateFootnotes), ' ',
@@ -22,6 +24,7 @@ function feeBox(product, ph) {
   return createElement('p', { class: 'cards-featured-fee' }, [
     createElement('span', {}, fee.label),
     createElement('strong', {}, [fee.displayValue, sup(fee.footnotes)]),
+    afterLine,
     rebateLine,
   ]);
 }

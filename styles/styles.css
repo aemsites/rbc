@@ -816,13 +816,48 @@ main > .section.contained:is([data-width="s"], [data-width="m"], [data-width="l"
   max-width: var(--section-width);
 }
 
-main > .section.contained[data-width="s"] { --section-width: var(--width-s); }
-main > .section.contained[data-width="m"] { --section-width: var(--width-m); }
-main > .section.contained[data-width="l"] { --section-width: var(--width-l); }
+main > .section[data-width="s"] { --section-width: var(--width-s); }
+main > .section[data-width="m"] { --section-width: var(--width-m); }
+main > .section[data-width="l"] { --section-width: var(--width-l); }
 
 main > .section.contained.colored-background,
-main > .section.contained-l.colored-background {
+main > .section.contained-l.colored-background,
+main > .section.shadow.colored-background {
   border-radius: var(--radius-m);
+}
+
+main > .section:is(.contained, .shadow).colored-background:has(+ .section:is(.contained, .shadow).colored-background) {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+main > .section:is(.contained, .shadow).colored-background + .section:is(.contained, .shadow).colored-background {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+main > .section.shadow.colored-background {
+  position: relative;
+  isolation: isolate;
+  box-shadow: none;
+}
+
+main > .section.shadow.colored-background > div:first-child {
+  margin-top: 0;
+}
+
+main > .section.shadow.colored-background::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--space-2xl) max(0px, calc((100% - var(--section-width, var(--content-width))) / 2 - var(--space-l))) 0;
+  border-radius: var(--radius-s);
+  background: var(--rbc-white);
+  box-shadow: 0 3.591px 7.847px 0 rgb(37 37 37 / 8%);
+}
+
+main > .section.shadow.colored-background > div:first-child > .columns:is(.orange, .light-blue):first-child {
+  margin-inline: calc(var(--space-l) * -1);
 }
 
 main > .section.overlap {

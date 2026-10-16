@@ -70,6 +70,16 @@ footer .footer-col a::before {
   transform: rotate(-90deg);
 }
 
+/* links inside a sentence stay inline; only a link that is a whole list item gets the chevron */
+footer .footer-col :is(p, li:has(> a + a)) > a {
+  display: inline;
+  text-decoration: underline;
+
+  &::before {
+    content: none;
+  }
+}
+
 footer .footer-col a:hover,
 footer .footer-col a:focus-visible {
   text-decoration: underline;
@@ -77,6 +87,7 @@ footer .footer-col a:focus-visible {
 
 footer .footer-col p {
   margin: var(--space-m) 0 0;
+  font-size: var(--body-font-size-xs);
 }
 
 footer .footer-col .icon-cdic-sadc {

@@ -125,7 +125,11 @@ export const isRebateFee = (fee) => /value program|programme valeur/i.test(fee.l
 export function monthlyFees(product) {
   const [regular] = product.fees;
   const rebate = product.fees.find(isRebateFee);
+  // a $0 first fee that a later, higher fee replaces is a waiver period, e.g. newcomers' first year
+  const after = regular?.amount === 0
+    ? product.fees.slice(1).find((fee) => !isRebateFee(fee) && fee.amount > 0) : undefined;
   return {
+    after,
     regular: regular?.displayValue || '',
     rebate: rebate?.displayValue.replace(/^(as low as|aussi peu que)\s+/i, '') || '',
     regularFootnotes: regular?.footnotes || '',

@@ -46,7 +46,7 @@ function priceLine(product, ph, unit) {
   const amount = (value, footnotes) => (unit === 'label'
     ? `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong><span class="cards-product-unit">${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${sup(footnotes)}</span></span>`
     : `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong>${per(value)}${sup(footnotes)}</span>`);
-  if (!rebate) return `<p class="cards-product-price">${amount(price, regularFootnotes)}</p>`;
+  if (!rebate || rebate === regular) return `<p class="cards-product-price">${amount(price, regularFootnotes)}</p>`;
   return `<p class="cards-product-price cards-product-price-split">${amount(price, regularFootnotes)}
     <em class="cards-product-or">${escapeHtml(ph.or || 'or')}</em>
     <span class="cards-product-rebate">${amount(rebate, rebateFootnotes)}
