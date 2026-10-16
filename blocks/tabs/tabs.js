@@ -5,30 +5,58 @@ let count = 0;
 let sectionsWired = false;
 let clickedTop = null;
 
-function sectionItems() {
-  return [...document.querySelectorAll('.tabs.sections [data-opens]')].map((el) => ({
+const groups = new Map();
+
+function sectionItems(block) {
+  return [...block.querySelectorAll('[data-opens]')].map((el) => ({
     el,
     tab: el.dataset.opens,
     activatedBy: el.dataset.activatedBy.split(',').map((t) => t.trim()).filter(Boolean),
   }));
 }
 
-function currentTab(all) {
-  const hash = decodeURIComponent(window.location.hash.slice(1));
-  const key = hash || document.body.dataset.preselect;
+// the tab a key selects within one strip; null when the key belongs to another strip
+function resolve(items, key) {
   if (!key) return 'default';
-  if (all.some((i) => i.tab === key)) return key;
-  const claimed = all.find((i) => i.activatedBy.includes(key));
-  return claimed ? claimed.tab : 'default';
+  if (items.some((i) => i.tab === key)) return key;
+  return items.find((i) => i.activatedBy.includes(key))?.tab ?? null;
 }
 
+// strips sharing keys (a nested strip and its parent) act as one; others keep their own selection
+function linkedGroups() {
+  const sets = [...groups.keys()].map((block) => {
+    const items = sectionItems(block);
+    const keys = items.flatMap((i) => [i.tab, ...i.activatedBy]).filter((k) => k !== 'default');
+    return { blocks: [block], items, keys: new Set(keys) };
+  });
+  for (let i = 0; i < sets.length; i += 1) {
+    for (let j = sets.length - 1; j > i; j -= 1) {
+      if ([...sets[j].keys].some((k) => sets[i].keys.has(k))) {
+        const [merged] = sets.splice(j, 1);
+        sets[i].blocks.push(...merged.blocks);
+        sets[i].items.push(...merged.items);
+        merged.keys.forEach((k) => sets[i].keys.add(k));
+        j = sets.length;
+      }
+    }
+  }
+  return sets;
+}
+
+// each set of strips governs only the sections tagged with its keys, so several can share a page
 function updateSections() {
-  const all = sectionItems();
-  const tab = currentTab(all);
+  const key = decodeURIComponent(window.location.hash.slice(1)) || document.body.dataset.preselect;
+  const sets = linkedGroups();
+  sets.forEach((set) => {
+    const previous = set.blocks.map((b) => groups.get(b).current).find(Boolean);
+    set.current = resolve(set.items, key) ?? previous ?? 'default';
+    set.blocks.forEach((b) => { groups.get(b).current = set.current; });
+  });
   const revealed = [];
   document.querySelectorAll('[data-tab]').forEach((section) => {
     const allowed = section.dataset.tab.split(',').map((t) => t.trim()).filter(Boolean);
-    const hidden = !allowed.includes(tab);
+    const owner = sets.find((g) => allowed.some((t) => g.keys.has(t)));
+    const hidden = !allowed.includes(owner ? owner.current : 'default');
     if (!hidden && section.classList.contains('tab-hidden')) revealed.push(section);
     section.classList.toggle('tab-hidden', hidden);
   });
@@ -37,10 +65,9 @@ function updateSections() {
     revealed.find((s) => s.getBoundingClientRect().bottom <= clickedTop)?.scrollIntoView({ behavior: 'smooth' });
     clickedTop = null;
   }
-  all.forEach(({ el, tab: own, activatedBy }) => {
-    const selected = own === tab || activatedBy.includes(tab);
-    el.setAttribute('aria-selected', String(selected));
-  });
+  sets.forEach(({ items, current }) => items.forEach(({ el, tab: own, activatedBy }) => {
+    el.setAttribute('aria-selected', String(own === current || activatedBy.includes(current)));
+  }));
   document.querySelectorAll('.tabs.sections.nested').forEach((nested) => {
     nested.hidden = !nested.querySelector('[aria-selected="true"]');
   });
@@ -73,6 +100,7 @@ function decorateSectionTabs(block, tablist) {
     tablist.append(link);
   });
   block.replaceChildren(tablist);
+  groups.set(block, { block });
   document.documentElement.classList.add('tab-js');
   if (block.classList.contains('sticky')) stickStrip(block);
   if (!sectionsWired) {

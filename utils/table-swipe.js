@@ -40,7 +40,8 @@ export default function swipeTable(table, labels = {}) {
     rows.forEach((row) => [...row.cells].forEach((cell) => { cell.hidden = false; }));
     const columnWidths = (mode) => {
       wrapper.classList.add(mode);
-      const width = (i) => Math.max(0, ...rows.map((row) => row.cells[i]?.offsetWidth || 0));
+      const cellWidth = (cell) => cell?.getBoundingClientRect().width || 0;
+      const width = (i) => Math.max(0, ...rows.map((row) => cellWidth(row.cells[i])));
       const result = Array.from({ length: count }, (_, i) => width(i));
       wrapper.classList.remove(mode);
       return result;
@@ -52,9 +53,12 @@ export default function swipeTable(table, labels = {}) {
   };
 
   const fit = () => {
-    const available = wrapper.clientWidth;
-    if (!available) return;
+    if (!wrapper.clientWidth) return;
     measure();
+    // a shrink-to-fit container only reports its full width while the table is at max-content
+    wrapper.classList.add('table-swipe-measure');
+    const available = wrapper.getBoundingClientRect().width;
+    wrapper.classList.remove('table-swipe-measure');
     // the widest run of neighbouring columns that fits decides how many show at once
     const runFits = (span) => widths.some((_, i) => i + span <= count
       && widths.slice(i, i + span).reduce((sum, w) => sum + w, 0) <= available);

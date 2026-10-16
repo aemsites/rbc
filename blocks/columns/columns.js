@@ -33,7 +33,8 @@ export default function decorate(block) {
   });
 
   // a label above a heading or link line; a promotional one followed by copy heads an offer box,
-  // up to the next heading or button
+  // up to the next heading, button or icon line
+  const ends = 'h2, h3, h4, h5, h6, .button-wrapper, p:has(> .icon:first-child)';
   block.querySelectorAll('p').forEach((p) => {
     const kind = labelKind(p);
     if (!kind) return;
@@ -42,12 +43,12 @@ export default function decorate(block) {
     const aboveLink = link && next.textContent.trim() === link.textContent.trim();
     if (next?.matches('h2, h3, h4, h5, h6') || aboveLink) {
       p.classList.add('label', `label-${kind}`);
-    } else if (kind === 'promo' && next && !next.matches('.button-wrapper')) {
+    } else if (kind === 'promo' && next && !next.matches(ends)) {
       const box = createElement('div', { class: 'offer-box' });
       p.before(box);
       p.className = 'offer-label';
       let sibling = p;
-      while (sibling && !sibling.matches('h2, h3, h4, h5, h6, .button-wrapper')) {
+      while (sibling && (sibling === p || !sibling.matches(ends))) {
         const following = sibling.nextElementSibling;
         box.append(sibling);
         sibling = following;

@@ -48,7 +48,7 @@ main > .section > .cards-wrapper + .default-content-wrapper {
   }
 }
 
-.cards > ul:has(> li:only-child) {
+.cards:not(.product, .compact) > ul:has(> li:only-child) {
   grid-template-columns: 1fr;
 }
 
@@ -540,6 +540,7 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
 .cards.icons.horizontal > ul > li > .cards-card-image {
   flex: none;
   align-self: center;
+  min-width: 64px;
   margin: 0;
 }
 
@@ -926,16 +927,16 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
 }
 
 .cards.product.picture > ul > li:has(> .cards-card-image) > .cards-card-image {
+  position: relative;
   grid-area: image;
-}
-
-.cards.product.picture > ul > li:has(> .cards-card-image) > .cards-card-image :is(p, picture) {
-  display: block;
-  height: 100%;
+  min-height: 220px;
 }
 
 .cards.product.picture > ul > li:has(> .cards-card-image) > .cards-card-image img {
+  position: absolute;
+  inset: 0;
   height: 100%;
+  max-height: none;
   aspect-ratio: auto;
 }
 
@@ -973,6 +974,10 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
 .cards.product.picture > ul > li:has(> .cards-card-image) .cards-card-body > :not(.cards-product-head, .cards-product-category) {
   grid-column: 1 / -1;
   margin-inline: var(--space-l);
+}
+
+.cards.product.picture > ul > li:has(> .cards-card-image) .cards-product-note {
+  margin-top: var(--space-m);
 }
 
 .cards.product.picture > ul > li:has(> .cards-card-image) .cards-card-body > ul {
