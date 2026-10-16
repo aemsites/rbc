@@ -1,16 +1,149 @@
 import { getMetadata, loadScript } from './aem.js';
 import { initEcommerce } from './ecommerce-analytics.js';
-import {
-  CONSENT_GROUPS, hasConsentGroup, resolveGroups, consentOverride,
-} from './consent-check.js';
+import { SHEETS } from '../utils/placeholders.js';
 
 // GTM owns child-container routing; page.lob is pushed before loading the root container.
 const GTM_ID = 'GTM-KPSBBC6';
 const PROD_HOSTS = ['main--rbc--aemsites.aem.live', 'www.rbcroyalbank.com'];
-const SITE_SECTION = 'public';
+const SECURITY_TYPE = 'public';
 const CMS_TYPE = 'aem';
 // Manually maintained DataLayer change date (MMDDYYYY); see AGENTS.md.
-const LAST_UPDATED = '10072026';
+const LAST_UPDATED = '10152026';
+// V6's exact domain list is for analytics classification, not navigation or security.
+const RBC_MANAGED_HOSTS = new Set([
+  'www.rbcroyalbank.com',
+  'www1.royalbank.com',
+  'secure.royalbank.com',
+  'omni.royalbank.com',
+  'www.rbc.com',
+  'decouverte.rbcbanqueroyale.com',
+  'www.avionrewards.com',
+  'www.rbcdirectinvesting.com',
+  'booktravel.avionrewards.com',
+  'public.rbcroyalbank.com',
+  'jobs.rbc.com',
+  'catalog.rbcrewards.com',
+  'www6.rbc.com',
+  'apps.royalbank.com',
+  'maps.rbcroyalbank.com',
+  'avionrewards.com',
+  'ppl-reader.fg.rbc.com',
+  'caribbean.rbcroyalbank.com',
+  'isso01.fg.rbc.com',
+  'rbcpcb.lightning.force.com',
+  'rbcroyalbank.com',
+  'www.rbcplacementsendirect.com',
+  'www.rbcinvestease.com',
+  'www.rbcroyalbank.comhttps',
+  'sso03.rbcroyalbank.com',
+  'www.rbcbanqueroyale.com',
+  'auth.avionrewards.com',
+  'discover.rbcroyalbank.com',
+  'app2.rbcpayedge.com',
+  'ssoa.rbc.com',
+  'mcgillpersonalfinance.com',
+  'mcgillfinancespersonnelles.com',
+  'mortgage.rbc.com',
+  'wwwx3.royalbank.com',
+  'www.mcgillpersonalfinance.com',
+  'www.rbcfinancialplanning.com',
+  'www.guelphagriculturalmanagement.com',
+  'advisor.rbcfinancialplanning.com',
+  'business.rbc.com',
+  'www6.royalbank.com',
+  'groupadvantage.rbc.com',
+  'apply.payplanbyrbc.rbcroyalbank.com',
+  'www.rbcbank.com',
+  'diversite.rbc.com',
+  'learn.mcgillpersonalfinance.com',
+  'credit-compass-ui-0ap0.apps.ocp.fg.rbc.com',
+  'agentassist.apps.cloud.fg.rbc.com',
+  'www.mcgillfinancespersonnelles.com',
+  'services.rbc.com',
+  'locator.rbcfinancialplanning.com',
+  'www.gestionagricoleguelph.com',
+  'ppl-so.fg.rbc.com',
+  'contact.rbc.com',
+  'homeportal.rbc.com',
+  'commercial.rbcroyalbank.com',
+  'apply.rbcbank.com',
+  'contact.rbc.comhttps',
+  'diversity.rbc.com',
+  'hypotheque.rbc.com',
+  'guelphagriculturalmanagement.com',
+  'www.rcapleasing.com',
+  'online.royalbank.com',
+  'insights4.fg.rbc.com',
+  'www1.rbcdirectinvesting.com',
+  'auth.steavionrewards.com',
+  'ppl-publisher.fg.rbc.com',
+  'www.thefoundersjourney.ca',
+  'learn.guelphagriculturalmanagement.com',
+  'forms.rbc.com',
+  'thoughtleadership.rbc.com',
+  'www1.rbcinvestease.com',
+  'isso01.fg.rbc.comsgw1',
+  'learn.thefoundersjourney.ca',
+  'www.leparcoursdufondateur.ca',
+  'thefoundersjourney.ca',
+  'www.sterbcplacementsendirect.com',
+  'rbc-stg.phenompro.com',
+  'rbc-ikea-ca.uat.rbc.jifiti.com',
+  'crossborder.rbc.com',
+  'gestionagricoleguelph.com',
+  'cloud.e.usbank.rbcbank.com',
+  'leadershipavise.rbc.com',
+  'www-rbcroyalbank-com.translate.goog',
+  'www-rbc-com.translate.goog',
+  'leparcoursdufondateur.ca',
+  'rbcinvestease.com',
+  'rbc-commercial.cment.net',
+  'climate-ui.apps.ocp.fg.rbc.com',
+  'rbc.com',
+  'bat2rbcexpressenligne.com',
+  'unlockportal-mobilewebonline.com',
+  'sign-online-unlockportal.com',
+  'mobile-viewunlockportal-online.com',
+  'mobile-portalonline-session.com',
+  'rbc-services.cment.net',
+  'www.bat2rbcexpressenligne.ca',
+  'bat2rbcexpressenligne.ca',
+  'bat2rbcexpressonline.ca',
+  'bat2rbcexpressonline.com',
+  'rbcdirectinvesting.com',
+  'www.bat2rbcexpressenligne.com',
+  'www.bat2rbcexpressonline.com',
+  'jobs-rbc-com.translate.goog',
+  'rbc-forms.cment.net',
+  'www.royalbank.com',
+  'rbc-hypotheques.cment.net',
+  'search-parse-result-1258344701.cos-internal.ap-guangzhou.tencentcos.cn',
+  'silver.rbcfinancialplanning.com',
+  'test-rbc-ca.pantheonsite.io',
+  'web.archive.org',
+  '10.104.141.25',
+  '3b56ca87-2720-4f71-a23c-f58750976403-agent.getwriter.app',
+  'ad-instantpage-sg.tiktokv.com',
+  'brokerchooser.com',
+  'clientconnect-ui.apps.ocp.fg.rbc.com',
+  'clientconnect-ui.apps.pcf.fg.rbc.com',
+  'feed.dm-offers.com',
+  'getting-started-easy-apply.rbcbank.com',
+  'inspiredinvestor.rbcdirectinvesting.com',
+  'llllooo.xyz',
+  'main--crw0--rbc.preview.da.live',
+  'main--crw0-training--rbc.preview.da.live',
+  'public.rbcwcm.fg.rbc.com',
+  'rbc3.litmos.com',
+  'rbccontact.cment.net',
+  'rbcmarketingexport.local',
+  'richmediawireless.com',
+  'sod-1162-v4-rbc-ca.pantheonsite.io',
+  'unlockportalweb-online.com',
+  'urlm.com.br',
+  'www-rbcplacementsendirect-com.translate.goog',
+  'www.bat2rbcexpressonline.ca',
+]);
 
 const defined = (obj) => Object.fromEntries(
   Object.entries(obj).filter(([, value]) => value !== undefined && value !== null && value !== ''),
@@ -23,19 +156,19 @@ function environment() {
   return 'dev';
 }
 
-// Nested page keys follow the canonical v3 reference table.
+// Nested page keys follow the v6 reference table.
 // lob / page-type / content-group / business-segment are page metadata that must be authored
-// per-page or bulk-applied via the metadata sheet (not yet populated - see PR description for
-// the proposed column additions).
+// per-page or bulk-applied via the metadata sheet.
 function initialPushData() {
   return {
     page: defined({
       lob: getMetadata('lob'),
       page_type: getMetadata('page-type'),
       content_group: getMetadata('content-group'),
-      site_section: SITE_SECTION,
+      security_type: SECURITY_TYPE,
       cms_type: CMS_TYPE,
-      page_language: (document.documentElement.lang || 'en').split('-')[0],
+      page_language: SHEETS[document.documentElement.lang]
+        || (document.documentElement.lang || 'en').split('-')[0],
       business_segment: getMetadata('business-segment'),
       environment: environment(),
       last_updated: LAST_UPDATED,
@@ -44,73 +177,36 @@ function initialPushData() {
   };
 }
 
-function marketingData() {
+function queryData() {
   const params = new URLSearchParams(window.location.search);
-  const marketing = defined({
-    utm_source: params.get('utm_source'),
-    utm_medium: params.get('utm_medium'),
-    utm_campaign: params.get('utm_campaign'),
-    utm_content: params.get('utm_content'),
-    utm_term: params.get('utm_term'),
-    campaign_id: params.get('campaign_id'),
-  });
-  const clickIds = { gclid: params.get('gclid'), fbclid: params.get('fbclid') };
-  const [type, id] = Object.entries(clickIds).find(([, value]) => value) || [];
-  if (id) {
-    marketing.click_id = id;
-    marketing.click_id_type = type.toUpperCase();
-  }
-  return Object.keys(marketing).length ? { marketing } : undefined;
-}
-
-// Group ids confirmed against RBC's live OneTrust config (see consent-check.js):
-// analytics_consent -> group 2 (Performance), marketing_consent -> group 4 (Advertising).
-// consent_status (overall gate for martech load) still reflects the personalization group,
-// since that's what actually controls whether Conductrics/consented.js loads.
-function consentData() {
-  const override = consentOverride();
-  if (override !== null) {
-    const status = override ? 'granted' : 'denied';
-    return {
-      consent: {
-        consent_status: status,
-        analytics_consent: status,
-        marketing_consent: status,
-      },
-    };
-  }
-  const groups = resolveGroups();
-  if (!groups) return { consent: { consent_status: 'pending' } };
-  const personalizationGranted = hasConsentGroup(groups, CONSENT_GROUPS.personalization);
-  const analyticsGranted = hasConsentGroup(groups, CONSENT_GROUPS.analytics);
-  const marketingGranted = hasConsentGroup(groups, CONSENT_GROUPS.marketing);
+  const clickIds = ['dclid', 'msclkid', 'fbclid', 'fcclickid'];
+  const marketingKeys = [...params.keys()]
+    .filter((key) => key.startsWith('utm_') || clickIds.includes(key));
+  const marketing = defined(Object.fromEntries(
+    marketingKeys.map((key) => [key, params.get(key)]),
+  ));
+  const queryParams = Object.fromEntries([...params.keys()]
+    .filter((key) => !marketingKeys.includes(key) && !['_ga', '_ot'].includes(key))
+    .map((key) => [key, params.get(key)]));
   return {
-    consent: {
-      consent_status: personalizationGranted ? 'granted' : 'denied',
-      analytics_consent: analyticsGranted ? 'granted' : 'denied',
-      marketing_consent: marketingGranted ? 'granted' : 'denied',
-    },
+    ...(Object.keys(marketing).length ? { marketing } : {}),
+    ...(Object.keys(queryParams).length ? { query_params: queryParams } : {}),
   };
 }
 
-function experimentationData() {
-  const ssr = window.serverSideRulesEngineResponse;
-  const sels = ssr?.conductrics?.result_content?.sels;
-  if (!sels) return undefined;
-  const experiments = Object.entries(sels).map(([agent, arm]) => defined({
-    experiment_id: agent,
-    experiment_name: ssr.variant,
-    variant_id: String(arm),
-    variant_name: ssr.variant || 'default',
-    is_control: arm === 'A',
-    experiment_type: 'personalization',
-  }));
-  return { experimentation: { experiments } };
+function cleanUrl() {
+  const url = new URL(window.location.href);
+  url.search = '';
+  if (url.hash.includes('?')) [url.hash] = url.hash.split('?');
+  return url.href;
 }
 
 function isOutbound(url) {
   try {
-    return new URL(url, window.location.href).hostname !== window.location.hostname;
+    const target = new URL(url, window.location.href);
+    return ['http:', 'https:'].includes(target.protocol)
+      && target.hostname !== window.location.hostname
+      && !RBC_MANAGED_HOSTS.has(target.hostname);
   } catch (e) {
     return false;
   }
@@ -133,10 +229,10 @@ function trackClick(event) {
   const url = clickable.getAttribute('href');
   if (!url) return;
   window.dataLayer.push({
-    event: 'element_click',
-    element_url: url,
-    element_text: (clickable.textContent || '').trim(),
-    element_section: clickSection(clickable),
+    event: 'click',
+    click_url: url,
+    click_text: (clickable.textContent || '').trim(),
+    click_section: clickSection(clickable),
     outbound: isOutbound(url),
   });
 }
@@ -148,6 +244,24 @@ function initClickTracking() {
   document.addEventListener('auxclick', (event) => {
     if (event.button === 1) trackClick(event);
   }, true);
+}
+
+function trackPageView() {
+  window.dataLayer.push({
+    event: 'page_view',
+    page_title: document.title,
+    page_location: window.location.href,
+    page_referrer: document.referrer,
+    clean_url: cleanUrl(),
+  });
+}
+
+function initBfcacheTracking() {
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      trackPageView();
+    }
+  });
 }
 
 function pushGlobalParameters() {
@@ -162,21 +276,14 @@ function pushGlobalParameters() {
       user_id: null,
       user_id_primary: null,
       user_type: null,
-      login_status: 'guest',
     },
-    ...marketingData(),
-    ...consentData(),
-    ...experimentationData(),
+    ...queryData(),
   });
 
-  window.dataLayer.push({
-    event: 'page_view',
-    page_title: document.title,
-    page_location: window.location.href,
-    page_referrer: document.referrer,
-  });
+  trackPageView();
 
   initClickTracking();
+  initBfcacheTracking();
   initEcommerce();
 }
 
