@@ -224,7 +224,7 @@ main > .section.hero-container:has(
   max-width: 640px;
 }
 
-.hero.lines::before {
+.hero:is(.lines, .lines-left)::before {
   @media (width >= 768px) {
     content: "";
     position: absolute;
@@ -236,7 +236,14 @@ main > .section.hero-container:has(
   }
 }
 
-.hero.lines > div {
+.hero.lines-left::before {
+  @media (width >= 768px) {
+    inset: 0 auto 0 0;
+    background: url("lines-left.png") no-repeat 0 100%;
+  }
+}
+
+.hero:is(.lines, .lines-left) > div {
   z-index: 2;
 }
 
@@ -532,4 +539,8 @@ main > .section.hero-container:has(
   .hero.hero-backdrop.dark :is(h1, h2, h3) em {
     color: var(--rbc-yellow);
   }
+}
+
+.hero .hero-copy :is(p, p > a) > .icon:first-child {
+  margin-inline-end: var(--space-xs);
 }
