@@ -319,7 +319,6 @@
 }
 
 .columns .label-tag + :is(h3, h4) {
-  margin-top: 0;
   font-family: var(--body-font-family);
   font-size: var(--body-font-size-l);
   font-weight: 700;

@@ -14,6 +14,15 @@ export default function decorate(block) {
     }
   }
 
+  // random: a column of images shows one of them, picked per page load
+  if (block.classList.contains('random')) {
+    block.querySelectorAll(':scope > div > div').forEach((col) => {
+      const imgs = [...col.querySelectorAll('img')];
+      const keep = imgs[Math.floor(Math.random() * imgs.length)];
+      imgs.filter((img) => img !== keep).forEach((img) => (img.closest('p, picture') || img).remove());
+    });
+  }
+
   // setup image columns
   [...block.children].forEach((row) => {
     [...row.children].forEach((col) => {
