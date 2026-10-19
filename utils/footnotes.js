@@ -116,7 +116,7 @@ export async function resolveRefLinks(root) {
     const links = [...sup.querySelectorAll('a')]
       .filter((a, i, all) => all.findIndex((b) => b.getAttribute('href') === a.getAttribute('href')) === i);
     // plain symbols only: leave them as text
-    if (!links.length && sup.textContent.trim()) return;
+    if (!links.length && sup.textContent.replace(/[\s,]/g, '')) return;
     // labels are numbered per page, so a record's ref order can come out as "3,2"
     if (links.every((a) => /^\d+$/.test(a.textContent))) links.sort((a, b) => a.textContent - b.textContent);
     if (!links.length) sup.remove();
