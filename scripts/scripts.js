@@ -393,6 +393,11 @@ async function loadTemplate(main) {
   }
 }
 
+// ?martech=off keeps OneTrust, Conductrics and GTM off the page, for performance testing.
+// Skipping consent-check.js is what removes the first two: it loads the OneTrust stub, and
+// Conductrics only ever loads from its consent callback.
+const MARTECH_OFF = new URLSearchParams(window.location.search).get('martech') === 'off';
+
 /**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
@@ -405,6 +410,10 @@ async function loadEager(doc) {
   const main = doc.querySelector('main');
   if (main) {
     decorateMain(main);
+    // slots wait behind a spinner for their Conductrics decision, so the default never flashes
+    if (!MARTECH_OFF) {
+      main.querySelectorAll('.section[data-pzn-slot]').forEach((s) => s.classList.add('pzn-loading'));
+    }
     await loadTemplate(main);
     document.body.classList.add('appear');
     await loadSection(main.querySelector('.section'), waitForFirstImage);
@@ -472,11 +481,6 @@ async function loadLazy(doc) {
 
 // GTM is the last thing the page needs; it stays out of the way of consent and personalization
 const MARTECH_DELAY_MS = 3000;
-
-// ?martech=off keeps OneTrust, Conductrics and GTM off the page, for performance testing.
-// Skipping consent-check.js is what removes the first two: it loads the OneTrust stub, and
-// Conductrics only ever loads from its consent callback.
-const MARTECH_OFF = new URLSearchParams(window.location.search).get('martech') === 'off';
 
 /**
  * Loads everything that happens a lot later,
