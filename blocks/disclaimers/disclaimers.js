@@ -29,7 +29,9 @@ export default async function decorate(block) {
     const li = document.createElement('li');
     li.id = legalId(label, tab);
     li.dataset.label = label;
-    if (idCell?.textContent.trim()) li.dataset.id = idCell.textContent.trim();
+    // one row can serve several ids, e.g. a combined standard-fee note: 'a-id, b-id'
+    const ids = idCell?.textContent.split(',').map((id) => id.trim()).filter(Boolean) || [];
+    if (ids.length) li.dataset.id = ids.join(' ');
     li.tabIndex = -1;
     const marker = document.createElement('span');
     marker.className = 'disclaimers-label';

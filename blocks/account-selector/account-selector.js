@@ -4,7 +4,7 @@ import { getMetadata } from '../../scripts/aem.js';
 import { trackProduct } from '../../scripts/ecommerce-analytics.js';
 import { escapeHtml, safeUrl } from '../../utils/dom.js';
 import {
-  getProduct, getProducts, pickHighlights, isPrice,
+  getProduct, getProducts, pickHighlights, isPrice, cardFootnotes,
 } from '../../utils/products.js';
 import { footnoteSup, expandRefs, resolveRefLinks } from '../../utils/footnotes.js';
 
@@ -168,7 +168,7 @@ function productCard(product, text) {
   li.innerHTML = `<p class="account-selector-badge">${text('badge')}</p>
     <div class="account-selector-head"><h3>${escapeHtml(product.name)}</h3><p>${escapeHtml(product.tagline)}</p></div>
     <div class="account-selector-body">
-      <p>${escapeHtml(product.fees[0]?.displayValue || '')}${isPrice(product.fees[0]?.displayValue) ? text('per-month') : ''}${sup(product.fees[0]?.footnotes)}</p>
+      <p>${escapeHtml(product.fees[0]?.displayValue || '')}${isPrice(product.fees[0]?.displayValue) ? text('per-month') : ''}${sup(cardFootnotes(product.fees[0], product))}</p>
       <ul>${pickHighlights(product).slice(0, 3).map((h) => `<li>${expandRefs(escapeHtml(h.text), product.productPage)}</li>`).join('')}</ul>
       ${product.applyUrl ? `<p class="button-wrapper"><a class="button primary" href="${safeUrl(product.applyUrl)}">${text('open-this-account')}</a></p>` : ''}
       <p><a href="${safeUrl(product.productPage)}">${text('view-account-details')}</a></p>

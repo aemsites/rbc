@@ -51,8 +51,8 @@ function localLabel(id, tabs) {
     const own = tabsOf(list);
     return !tabs.length || !own.length || own.some((t) => tabs.includes(t));
   });
-  const row = lists.map((list) => list.querySelector(`li[data-id="${CSS.escape(id)}"]`)
-    || [...list.children].find((r) => r.children[2]?.textContent.trim() === id)).find(Boolean);
+  const row = lists.map((list) => list.querySelector(`li[data-id~="${CSS.escape(id)}"]`)
+    || [...list.children].find((r) => splitIds(r.children[2]?.textContent).includes(id))).find(Boolean);
   if (!row) return '';
   return row.dataset.label || normalizeLabel(row.firstElementChild.textContent);
 }
@@ -67,9 +67,8 @@ function remoteLabels(page) {
       .then((html) => {
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const rows = [...doc.querySelectorAll('.disclaimers > div')].filter((r) => r.children[2]);
-        return new Map(rows.map((r) => [
-          r.children[2].textContent.trim(), normalizeLabel(r.firstElementChild.textContent),
-        ]));
+        return new Map(rows.flatMap((r) => splitIds(r.children[2].textContent)
+          .map((id) => [id, normalizeLabel(r.firstElementChild.textContent)])));
       })
       .catch(() => new Map()));
   }
