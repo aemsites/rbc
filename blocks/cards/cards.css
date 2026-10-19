@@ -1293,11 +1293,11 @@ main > .section.left .cards.product > ul {
     scroll-padding-inline: var(--space-l);
     scroll-snap-type: x mandatory;
     overflow: auto hidden;
-    scrollbar-width: none;
-  }
 
-  .cards.swipe > ul::-webkit-scrollbar {
-    display: none;
+    /* live shows a thin scrollbar under the row so it reads as scrollable */
+    padding-bottom: var(--space-s);
+    scrollbar-width: thin;
+    scrollbar-color: var(--rbc-grey-600) var(--rbc-grey-100);
   }
 
   .cards.swipe > ul > li {

@@ -100,6 +100,17 @@ header .nav-utility-band .icon {
   padding-right: var(--space-3xs);
 }
 
+/* live marks AdChoices with its blue triangle after the text, on desktop and in the drawer */
+header .nav-utility-adchoices::after {
+  content: "";
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-left: 5px;
+  background: url('../../icons/adchoices.svg') center / contain no-repeat;
+}
+
 header .nav-lob-list>li>a[aria-current="page"] {
   box-shadow: inset 0 -2px 0 var(--rbc-yellow);
 }
@@ -874,7 +885,8 @@ header .nav-drawer button.nav-action {
     content: none;
   }
 
-  header .nav-drawer .nav-language {
+  header .nav-drawer .nav-language,
+  header .nav-drawer .nav-item-language {
     display: none;
   }
 
@@ -1282,6 +1294,18 @@ header .nav-drawer a.nav-action:focus-visible {
 }
 
 @media (width >=769px) {
+  /* same chevron as link-wrapper links (styles.css): chevron-down turned to point right */
+  header .nav-utility-band .nav-utility-contact::after {
+    content: "";
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    background-color: currentcolor;
+    mask: var(--nav-chevron) no-repeat center;
+    transform: rotate(270deg);
+  }
+
   header .nav-tabs,
   header .nav-mobile {
     display: none;

@@ -572,7 +572,16 @@ export default async function decorate(block) {
   utility?.querySelectorAll('li').forEach((item) => item.classList.add('nav-item'));
   utility?.querySelectorAll('a').forEach((link) => link.classList.add('nav-action'));
   if (utility) utilityBand.append(utility);
-  if (language) utilityBand.append(language);
+  // Live order: AdChoices, Promotions, language, Contact Us.
+  const utilityItems = utility?.querySelectorAll('ul > li') || [];
+  const contactItem = utilityItems.length > 1 ? utilityItems[utilityItems.length - 1] : null;
+  contactItem?.querySelector('a')?.classList.add('nav-utility-contact');
+  utilityItems[0]?.querySelector('a')?.classList.add('nav-utility-adchoices');
+  if (language && contactItem) {
+    contactItem.before(el('li', { class: 'nav-item nav-item-language' }, language));
+  } else if (language) {
+    utilityBand.append(language);
+  }
 
   const main = el('div', { class: 'nav-main' });
   if (brand) main.append(brand);
