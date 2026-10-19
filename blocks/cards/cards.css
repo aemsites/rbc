@@ -909,6 +909,15 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   font-weight: 400;
 }
 
+/* footnote refs sit tight against the fee amount and are sized to it, not to the fee label (as on live) */
+.cards.product > ul > li:not(:has(ul)) .cards-product-amount strong:has(+ sup) {
+  margin-right: 0;
+}
+
+.cards.product > ul > li:not(:has(ul)) .cards-product-amount > sup {
+  font-size: calc(var(--heading-font-size-s) * 0.6);
+}
+
 .cards.product > ul > li:not(:has(ul)) .cards-card-body > p:last-child {
   grid-column: 1 / -1;
   margin-top: var(--space-s);
