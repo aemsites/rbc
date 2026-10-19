@@ -275,8 +275,8 @@ export function decorateIcons(element) {
   element.querySelectorAll('span.icon').forEach(decorateIcon);
 }
 
-// hosts (and their subdomains) that count as the same site, even when served from another origin
-const INTERNAL_DOMAINS = ['rbcroyalbank.com'];
+// exact hosts that count as the same site; subdomains not listed here are external
+const INTERNAL_DOMAINS = ['rbcroyalbank.com', 'www.rbcroyalbank.com'];
 
 function isPdfLink(a) {
   return /^https?:$/.test(a.protocol) && /\.pdf$/i.test(a.pathname);
@@ -298,7 +298,7 @@ function isExternalLink(a) {
   if (isModalLink(a)) return false;
   const host = url.hostname;
   if (host === window.location.hostname) return false;
-  return !INTERNAL_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+  return !INTERNAL_DOMAINS.includes(host);
 }
 
 /**
