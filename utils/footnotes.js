@@ -169,7 +169,22 @@ function visibleRow(link) {
   return (dialog && visible(dialog)) || visible(document);
 }
 
+// "View legal disclaimers" (product rail) links to #legal-disclaimers: open the list the
+// visitor can see and bring it into view
+function revealList() {
+  const details = [...document.querySelectorAll('.disclaimers details')]
+    .find((d) => !d.closest('.tab-hidden'));
+  if (!details) return false;
+  details.open = true;
+  details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return true;
+}
+
 document.addEventListener('click', (e) => {
+  if (e.target.closest('a[href="#legal-disclaimers"]') && revealList()) {
+    e.preventDefault();
+    return;
+  }
   const link = e.target.closest('a.footnote');
   const li = link && visibleRow(link);
   if (!li) return;

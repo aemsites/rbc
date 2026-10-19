@@ -9,7 +9,7 @@ import {
 } from '../../utils/footnotes.js';
 import {
   getProduct, getProducts, monthlyFees, pickHighlights, keyList, offerLegalPage, isPrice, zeroPrice,
-  calculatorLink, cardFootnotes, standardFeeNote,
+  calculatorLink, cardFootnotes, rebateFootnotes as rebateNote,
 } from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
@@ -47,10 +47,9 @@ function priceLine(product, ph, unit) {
     ? `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong><span class="cards-product-unit">${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${sup(footnotes)}</span></span>`
     : `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong>${per(value)}${sup(footnotes)}</span>`);
   if (!rebate || rebate === regular) return `<p class="cards-product-price">${amount(price, regularFootnotes)}</p>`;
-  const note = standardFeeNote(product);
   return `<p class="cards-product-price cards-product-price-split">${amount(price, regularFootnotes)}
     <em class="cards-product-or">${escapeHtml(ph.or || 'or')}</em>
-    <span class="cards-product-rebate">${amount(rebate, note || rebateFootnotes)}
+    <span class="cards-product-rebate">${amount(rebate, rebateNote(product, rebateFootnotes))}
     <span class="cards-product-rebate-label">${escapeHtml(ph.withTheValueProgram || 'with the Value Program')}</span></span></p>`;
 }
 
