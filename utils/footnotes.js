@@ -51,8 +51,9 @@ function localLabel(id, tabs) {
     const own = tabsOf(list);
     return !tabs.length || !own.length || own.some((t) => tabs.includes(t));
   });
+  const listed = (r) => splitIds(r.children[2]?.textContent).includes(id);
   const row = lists.map((list) => list.querySelector(`li[data-id~="${CSS.escape(id)}"]`)
-    || [...list.children].find((r) => splitIds(r.children[2]?.textContent).includes(id))).find(Boolean);
+    || [...list.children].find(listed)).find(Boolean);
   if (!row) return '';
   return row.dataset.label || normalizeLabel(row.firstElementChild.textContent);
 }

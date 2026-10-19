@@ -132,6 +132,13 @@ const onOwnPage = (product) => {
 export const cardFootnotes = (fee, product) => (fee?.cardFootnotes && !onOwnPage(product)
   && pageLists(fee.cardFootnotes) ? fee.cardFootnotes : fee?.footnotes || '');
 
+// on another product's page a full card's Value Program price cites that standard-fee note
+// (as live's listings do) instead of the rebate's own notes; empty when the page doesn't list it
+export const standardFeeNote = (product) => {
+  const note = product.fees[0]?.cardFootnotes;
+  return note && !onOwnPage(product) && pageLists(note) ? note : '';
+};
+
 // the regular monthly fee, and the price with the Value Program rebate when the record has one
 export function monthlyFees(product) {
   const [regular] = product.fees;
