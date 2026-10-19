@@ -822,6 +822,11 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   position: relative;
 }
 
+/* an unlinked symbol (as on live): clicks reach the badge link underneath */
+.cards.product .cards-product-badge sup.footnote-plain {
+  pointer-events: none;
+}
+
 .cards.product > ul > li .cards-product-badge a:any-link {
   color: inherit;
   font-weight: inherit;

@@ -9,7 +9,7 @@ import {
 } from '../../utils/footnotes.js';
 import {
   getProduct, getProducts, monthlyFees, pickHighlights, keyList, offerLegalPage, isPrice, zeroPrice,
-  calculatorLink,
+  calculatorLink, cardFootnotes,
 } from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
@@ -63,7 +63,7 @@ function waiverLines(product, ph, all) {
     const { fees: [fee], productPage, persona } = variant;
     const label = ph[toCamelCase(`waiver-${persona}`)] || fee.label;
     const badge = variant.offerBadge
-      ? `<p class="cards-product-waiver-offer">${offerLink(variant, stripRefs(variant.offerBadge))}${footnoteSup(refIds(variant.offerBadge), offerLegalPage(variant))}</p>` : '';
+      ? `<p class="cards-product-waiver-offer">${offerLink(variant, stripRefs(variant.offerBadge))}${footnoteSup(refIds(variant.offerBadge), offerLegalPage(variant), { plain: true })}</p>` : '';
     return `<li>
       <p class="cards-product-waiver-name"><a href="${safeUrl(productPage)}">${escapeHtml(label)}</a>${footnoteSup(fee.footnotes, productPage)}</p>
       ${badge}<p class="cards-product-amount"><strong>${escapeHtml(fee.displayValue)}</strong>${per(fee.displayValue)}</p></li>`;
@@ -125,7 +125,7 @@ function productBody(product, ph, variant, keys = [], options = {}) {
     .map((h) => `<li>${claim(h.text, h.url, page)}</li>`).join('') + rate;
   const note = product.note && !lines.length ? `<p class="cards-product-note">${expandRefs(escapeHtml(product.note), page)}</p>` : '';
   const [fee] = product.fees;
-  const feeSup = sup(fee?.footnotes);
+  const feeSup = sup(variant === 'compact' ? cardFootnotes(fee, product) : fee?.footnotes);
   const name = heading ? heading.innerHTML : escapeHtml(product.name);
   const productLink = safeUrl(product.productPage);
   if (variant === 'compact') {
@@ -141,7 +141,7 @@ function productBody(product, ph, variant, keys = [], options = {}) {
   }
   const offerPage = offerLegalPage(product);
   const badge = product.offerBadge && options.offer !== false
-    ? `<p class="cards-product-badge"><em>${offerLink(product, stripRefs(product.offerBadge))}${footnoteSup(refIds(product.offerBadge), offerPage)}</em></p>` : '';
+    ? `<p class="cards-product-badge"><em>${offerLink(product, stripRefs(product.offerBadge))}${footnoteSup(refIds(product.offerBadge), offerPage, { plain: true })}</em></p>` : '';
   const caption = product.offerBadge && product.offerCaption
     ? `<p class="cards-product-caption"><em>${expandRefs(escapeHtml(product.offerCaption), offerPage)}</em></p>` : '';
   const actions = links.length ? `<div class="cards-product-actions">${outer(links)}</div>` : `${product.applyUrl ? button(cta, product.applyUrl, 'primary') : ''}
