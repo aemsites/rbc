@@ -629,6 +629,15 @@ main > .section[data-pzn-slot]:empty {
   display: none;
 }
 
+main > .section.pzn-loading {
+  min-height: 300px;
+  background: var(--background-color) url("/icons/spinner.svg") no-repeat center / 128px;
+}
+
+main > .section.pzn-loading > * {
+  display: none;
+}
+
 @media (width < 768px) {
   main .hide-mobile,
   main .default-content-wrapper:has(+ * > .hide-mobile):not(:has(p, ul, ol, table)) {
