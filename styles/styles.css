@@ -127,7 +127,13 @@ body {
 }
 
 body.appear {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+body.appear > main {
+  flex-grow: 1;
 }
 
 /* held here, not in alert-banner.css, so the page never shows before the space is reserved;
@@ -1039,6 +1045,10 @@ body:not(.style-guide) main > .section.left > .default-content-wrapper > p.label
   font-size: var(--body-font-size-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
+}
+
+:is(.label-tag, .label-promo) + :is(h2, h3, h4) {
+  margin-top: 0;
 }
 
 /* an offer: a cream box with its label notched into the top border */
