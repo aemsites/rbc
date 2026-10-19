@@ -1,5 +1,5 @@
 import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
-import { expandRefs, footnoteSup } from './footnotes.js';
+import { expandRefs, footnoteSup, pageLists } from './footnotes.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
@@ -120,6 +120,24 @@ export const zeroPrice = () => new Intl.NumberFormat(getMetadata('lang') || 'en-
 }).format(0);
 
 export const isRebateFee = (fee) => /value program|programme valeur/i.test(fee.label);
+
+const onOwnPage = (product) => {
+  const path = (value) => String(value || '').replace(/(\.html|\/)$/, '');
+  return path(product?.productPage) === path(window.location.pathname);
+};
+
+// on another product's page a compact card can cite a different note than the product's own
+// fee table (e.g. "the standard Monthly Fee for ... is $16.95"): a fee's cardFootnotes win there
+// when that page lists them all, otherwise its footnotes apply
+export const cardFootnotes = (fee, product) => (fee?.cardFootnotes && !onOwnPage(product)
+  && pageLists(fee.cardFootnotes) ? fee.cardFootnotes : fee?.footnotes || '');
+
+// on another product's page a full card's Value Program price cites that standard-fee note
+// (as live's listings do) instead of the rebate's own notes; empty when the page doesn't list it
+export const standardFeeNote = (product) => {
+  const note = product.fees[0]?.cardFootnotes;
+  return note && !onOwnPage(product) && pageLists(note) ? note : '';
+};
 
 // the regular monthly fee, and the price with the Value Program rebate when the record has one
 export function monthlyFees(product) {

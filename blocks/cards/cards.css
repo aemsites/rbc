@@ -822,6 +822,11 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   position: relative;
 }
 
+/* an unlinked symbol (as on live): clicks reach the badge link underneath */
+.cards.product .cards-product-badge sup.footnote-plain {
+  pointer-events: none;
+}
+
 .cards.product > ul > li .cards-product-badge a:any-link {
   color: inherit;
   font-weight: inherit;
@@ -902,6 +907,15 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
 .cards.product > ul > li:not(:has(ul)) .cards-product-price strong {
   font-size: var(--heading-font-size-s);
   font-weight: 400;
+}
+
+/* footnote refs sit tight against the fee amount and are sized to it, not to the fee label (as on live) */
+.cards.product > ul > li:not(:has(ul)) .cards-product-amount strong:has(+ sup) {
+  margin-right: 0;
+}
+
+.cards.product > ul > li:not(:has(ul)) .cards-product-amount > sup {
+  font-size: calc(var(--heading-font-size-s) * 0.6);
 }
 
 .cards.product > ul > li:not(:has(ul)) .cards-card-body > p:last-child {

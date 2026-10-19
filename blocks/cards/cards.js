@@ -9,7 +9,7 @@ import {
 } from '../../utils/footnotes.js';
 import {
   getProduct, getProducts, monthlyFees, pickHighlights, keyList, offerLegalPage, isPrice, zeroPrice,
-  calculatorLink,
+  calculatorLink, cardFootnotes, standardFeeNote,
 } from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
@@ -47,9 +47,10 @@ function priceLine(product, ph, unit) {
     ? `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong><span class="cards-product-unit">${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${sup(footnotes)}</span></span>`
     : `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong>${per(value)}${sup(footnotes)}</span>`);
   if (!rebate || rebate === regular) return `<p class="cards-product-price">${amount(price, regularFootnotes)}</p>`;
+  const note = standardFeeNote(product);
   return `<p class="cards-product-price cards-product-price-split">${amount(price, regularFootnotes)}
     <em class="cards-product-or">${escapeHtml(ph.or || 'or')}</em>
-    <span class="cards-product-rebate">${amount(rebate, rebateFootnotes)}
+    <span class="cards-product-rebate">${amount(rebate, note || rebateFootnotes)}
     <span class="cards-product-rebate-label">${escapeHtml(ph.withTheValueProgram || 'with the Value Program')}</span></span></p>`;
 }
 
@@ -63,7 +64,7 @@ function waiverLines(product, ph, all) {
     const { fees: [fee], productPage, persona } = variant;
     const label = ph[toCamelCase(`waiver-${persona}`)] || fee.label;
     const badge = variant.offerBadge
-      ? `<p class="cards-product-waiver-offer">${offerLink(variant, stripRefs(variant.offerBadge))}${footnoteSup(refIds(variant.offerBadge), offerLegalPage(variant))}</p>` : '';
+      ? `<p class="cards-product-waiver-offer">${offerLink(variant, stripRefs(variant.offerBadge))}${footnoteSup(refIds(variant.offerBadge), offerLegalPage(variant), { plain: true })}</p>` : '';
     return `<li>
       <p class="cards-product-waiver-name"><a href="${safeUrl(productPage)}">${escapeHtml(label)}</a>${footnoteSup(fee.footnotes, productPage)}</p>
       ${badge}<p class="cards-product-amount"><strong>${escapeHtml(fee.displayValue)}</strong>${per(fee.displayValue)}</p></li>`;
@@ -125,7 +126,7 @@ function productBody(product, ph, variant, keys = [], options = {}) {
     .map((h) => `<li>${claim(h.text, h.url, page)}</li>`).join('') + rate;
   const note = product.note && !lines.length ? `<p class="cards-product-note">${expandRefs(escapeHtml(product.note), page)}</p>` : '';
   const [fee] = product.fees;
-  const feeSup = sup(fee?.footnotes);
+  const feeSup = sup(variant === 'compact' ? cardFootnotes(fee, product) : fee?.footnotes);
   const name = heading ? heading.innerHTML : escapeHtml(product.name);
   const productLink = safeUrl(product.productPage);
   if (variant === 'compact') {
@@ -141,7 +142,7 @@ function productBody(product, ph, variant, keys = [], options = {}) {
   }
   const offerPage = offerLegalPage(product);
   const badge = product.offerBadge && options.offer !== false
-    ? `<p class="cards-product-badge"><em>${offerLink(product, stripRefs(product.offerBadge))}${footnoteSup(refIds(product.offerBadge), offerPage)}</em></p>` : '';
+    ? `<p class="cards-product-badge"><em>${offerLink(product, stripRefs(product.offerBadge))}${footnoteSup(refIds(product.offerBadge), offerPage, { plain: true })}</em></p>` : '';
   const caption = product.offerBadge && product.offerCaption
     ? `<p class="cards-product-caption"><em>${expandRefs(escapeHtml(product.offerCaption), offerPage)}</em></p>` : '';
   const actions = links.length ? `<div class="cards-product-actions">${outer(links)}</div>` : `${product.applyUrl ? button(cta, product.applyUrl, 'primary') : ''}

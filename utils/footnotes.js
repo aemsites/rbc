@@ -24,15 +24,16 @@ export function legalId(label, tab = 'default') {
   return tab === 'default' ? `legal-${name}` : `legal-${tab}-${name}`;
 }
 
-const samePath = (a, b) => a.replace(/(\.html|\/)$/, '') === b.replace(/(\.html|\/)$/, '');
 const REF = /\[\[([^\]]+)\]\]/g;
 const splitIds = (value) => String(value || '').split(',').map((id) => id.trim()).filter(Boolean);
 
 // a disclaimer's number differs per page (and per tab), so records name it by id and
 // resolveRefLinks numbers it from the list the marker's own tab shows
-export function footnoteSup(value, page) {
+// plain: when this page doesn't list the id, show the offer page's symbol unlinked (as live does
+// on offer badges, whose pill already links to the offer page)
+export function footnoteSup(value, page, { plain = false } = {}) {
   const links = splitIds(value)
-    .map((id) => `<a data-ref="${escapeHtml(id)}"${page ? ` data-page="${escapeHtml(page)}"` : ''}></a>`);
+    .map((id) => `<a data-ref="${escapeHtml(id)}"${page ? ` data-page="${escapeHtml(page)}"` : ''}${plain ? ' data-plain' : ''}></a>`);
   return links.length ? `<sup>${links.join(',')}</sup>` : '';
 }
 
@@ -50,14 +51,16 @@ function localLabel(id, tabs) {
     const own = tabsOf(list);
     return !tabs.length || !own.length || own.some((t) => tabs.includes(t));
   });
-  const row = lists.map((list) => list.querySelector(`li[data-id="${CSS.escape(id)}"]`)
-    || [...list.children].find((r) => r.children[2]?.textContent.trim() === id)).find(Boolean);
+  const listed = (r) => splitIds(r.children[2]?.textContent).includes(id);
+  const row = lists.map((list) => list.querySelector(`li[data-id~="${CSS.escape(id)}"]`)
+    || [...list.children].find(listed)).find(Boolean);
   if (!row) return '';
   return row.dataset.label || normalizeLabel(row.firstElementChild.textContent);
 }
 
 const remote = new Map();
 
+// id -> label of another page's legal list
 function remoteLabels(page) {
   if (!remote.has(page)) {
     remote.set(page, fetch(`${page}.plain.html`)
@@ -65,17 +68,23 @@ function remoteLabels(page) {
       .then((html) => {
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const rows = [...doc.querySelectorAll('.disclaimers > div')].filter((r) => r.children[2]);
-        return new Map(rows.map((r) => [
-          r.children[2].textContent.trim(), normalizeLabel(r.firstElementChild.textContent),
-        ]));
+        return new Map(rows.flatMap((r) => splitIds(r.children[2].textContent)
+          .map((id) => [id, normalizeLabel(r.firstElementChild.textContent)])));
       })
       .catch(() => new Map()));
   }
   return remote.get(page);
 }
 
-// numbers each placeholder from its tab's list; ids this page doesn't list link to the row
-// on the record's own page (when it is on this site), in a new tab, with that page's number
+// true when this page's legal list carries every id in a comma-separated list
+export const pageLists = (value, tabs = []) => {
+  const ids = splitIds(value);
+  return ids.length > 0 && ids.every((id) => localLabel(id, tabs));
+};
+
+// numbers each placeholder from its tab's list. An id this page doesn't list renders no
+// footnote: live never links a record's claim to another page's legal list. A plain ref shows
+// its page's symbol as text instead
 export async function resolveRefLinks(root) {
   const pending = [...root.querySelectorAll('a[data-ref]')];
   const sups = new Set(pending.map((a) => a.closest('sup')).filter(Boolean));
@@ -88,24 +97,26 @@ export async function resolveRefLinks(root) {
       a.href = `#${legalId(local)}`;
       a.textContent = local;
     } else {
-      const remoteLabel = page?.startsWith('/') && !samePath(page, window.location.pathname)
-        ? (await remoteLabels(page)).get(id) : '';
-      if (!remoteLabel) {
+      const label = 'plain' in a.dataset && page?.startsWith('/') ? (await remoteLabels(page)).get(id) : '';
+      if (label) {
+        a.closest('sup')?.classList.add('footnote-plain');
+        a.replaceWith(label);
+      } else {
         // eslint-disable-next-line no-console
-        console.warn(`disclaimer "${id}" is not listed on ${page || 'this page'}`);
+        console.warn(`disclaimer "${id}" is not listed on this page${page ? ` (record ${page})` : ''}`);
         a.remove();
-        return;
       }
-      a.href = `${page}#${legalId(remoteLabel)}`;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = remoteLabel;
+      return;
     }
     delete a.dataset.ref;
     delete a.dataset.page;
   }));
   sups.forEach((sup) => {
-    const links = [...sup.querySelectorAll('a')];
+    // two ids can share one row; show its number once
+    const links = [...sup.querySelectorAll('a')]
+      .filter((a, i, all) => all.findIndex((b) => b.getAttribute('href') === a.getAttribute('href')) === i);
+    // plain symbols only: leave them as text
+    if (!links.length && sup.textContent.replace(/[\s,]/g, '')) return;
     // labels are numbered per page, so a record's ref order can come out as "3,2"
     if (links.every((a) => /^\d+$/.test(a.textContent))) links.sort((a, b) => a.textContent - b.textContent);
     if (!links.length) sup.remove();
@@ -207,7 +218,7 @@ export default function linkFootnotes(root) {
     .map((el) => el.dataset.label || normalizeLabel(el.textContent)));
   if (!labels.size) return;
   root.querySelectorAll('sup').forEach((sup) => {
-    if (sup.closest('.disclaimers, a') || sup.querySelector('a') || isNote(sup)) return;
+    if (sup.closest('.disclaimers, a') || sup.querySelector('a') || sup.matches('.footnote-plain') || isNote(sup)) return;
     linkSup(sup, labels, localNotes(sup.closest('.block > div > div, .default-content-wrapper')));
   });
 }
