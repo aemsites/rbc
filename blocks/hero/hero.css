@@ -95,6 +95,19 @@ main > .section.hero-container:has(
   }
 }
 
+/* a badge after the headings (the offers page): live spaces heading, badge, note and button evenly */
+.hero.hero-badge-after .hero-eyebrow {
+  margin: var(--space-l) 0 0;
+}
+
+.hero.hero-badge-after .hero-note {
+  margin-top: var(--space-xl);
+}
+
+.hero.hero-badge-after .hero-note + .button-wrapper {
+  margin-top: var(--space-xl);
+}
+
 .hero .hero-note {
   display: flex;
   align-items: center;
@@ -307,6 +320,10 @@ main > .section.hero-container:has(
     align-content: center;
     min-height: 400px;
   }
+
+  .hero.hero-backdrop.hero-badge-after {
+    min-height: 36.5rem;
+  }
 }
 
 .hero.hero-backdrop.content-right .hero-copy {
@@ -512,14 +529,13 @@ main > .section.hero-container:has(
     color: var(--text-color);
   }
 
-  .hero.hero-backdrop.dark a.button.secondary,
   .hero.hero-backdrop.dark .hero-video-play {
     box-shadow: inset 0 0 0 1px var(--rbc-white);
     background-color: transparent;
     color: var(--rbc-white);
   }
 
-  .hero.hero-backdrop.dark :is(a.button.secondary, .hero-video-play):is(:hover, :focus-visible) {
+  .hero.hero-backdrop.dark .hero-video-play:is(:hover, :focus-visible) {
     background-color: var(--rbc-white);
     color: var(--rbc-blue);
   }

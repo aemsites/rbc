@@ -159,6 +159,17 @@ export default function decorate(block) {
     if (em.textContent.trim() === em.parentElement.textContent.trim()) em.parentElement.classList.add('hero-note');
   });
 
+  // rbcroyalbank.com can put the offer badge after the headings, just above the offer note
+  if (!block.querySelector('.hero-eyebrow')) {
+    const headings = block.querySelectorAll('.hero-copy > :is(h1, h2, h3, h4, h5, h6)');
+    const badge = headings[headings.length - 1]?.nextElementSibling;
+    if (badge?.tagName === 'P' && !badge.querySelector('a, picture, img, em')
+      && badge.textContent.trim().length <= 40 && badge.nextElementSibling?.classList.contains('hero-note')) {
+      badge.classList.add('hero-eyebrow');
+      block.classList.add('hero-badge-after');
+    }
+  }
+
   block.querySelectorAll('p:has(> em):not(.hero-note, .hero-eyebrow, .button-wrapper)').forEach((p) => {
     if (!p.querySelector('a')) p.classList.add('hero-tagline');
   });
