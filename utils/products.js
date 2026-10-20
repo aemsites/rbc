@@ -87,6 +87,15 @@ function longDate(iso) {
     .format(new Date(`${iso}T12:00:00`));
 }
 
+// the rail only links offer pages in the banking section, as rbcroyalbank.com does: the HISA
+// offer's investments page (/investments/psi/hisa.html) gets no link there, but listings keep it
+const BANKING_PATH = /^\/(bank-accounts|fr\/comptes-bancaires)\//;
+function isBankingOffer(url) {
+  const { hostname, pathname } = new URL(url, window.location.href);
+  const ours = hostname === window.location.hostname || /(^|\.)rbcroyalbank\.com$/.test(hostname);
+  return ours && BANKING_PATH.test(pathname);
+}
+
 // label and body cells of a product's current offer, as the rail and featured cards show it
 export function offerCells(product, ph, { disclose = false } = {}) {
   if (!product.offerHeadline) return null;
@@ -101,7 +110,7 @@ export function offerCells(product, ph, { disclose = false } = {}) {
   if (disclose) {
     const url = product.offerDetailsUrl;
     const here = url && new URL(url, window.location.href).pathname === window.location.pathname;
-    const more = url && !here ? `<p class="link-wrapper"><a href="${safeUrl(url)}" target="_blank" rel="noopener">${escapeHtml(ph.learnMore || 'Learn More')}</a></p>` : '';
+    const more = url && !here && isBankingOffer(url) ? `<p class="link-wrapper"><a href="${safeUrl(url)}" target="_blank" rel="noopener">${escapeHtml(ph.learnMore || 'Learn More')}</a></p>` : '';
     return [
       label,
       `${image}${headline}<details class="disclosure"><summary>${escapeHtml(ph.viewOfferDetails || 'View Offer Details')}</summary>${conditions}${more}</details>`,
