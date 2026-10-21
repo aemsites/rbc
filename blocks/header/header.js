@@ -571,8 +571,6 @@ export default async function decorate(block) {
   utility?.querySelectorAll('ul').forEach((list) => list.classList.add('nav-list'));
   utility?.querySelectorAll('li').forEach((item) => item.classList.add('nav-item'));
   utility?.querySelectorAll('a').forEach((link) => link.classList.add('nav-action'));
-  const adChoicesLink = [...(utility?.querySelectorAll('a[href]') || [])]
-    .find((link) => link.pathname.endsWith('/privacy-security/interest-based-advertising/index.html'));
   if (utility) utilityBand.append(utility);
   if (language) utilityBand.append(language);
 
@@ -607,24 +605,6 @@ export default async function decorate(block) {
   drawer.append(utilityBand);
   if (tabs) drawer.append(tabs);
 
-  const adChoices = adChoicesLink?.closest('li');
-  if (adChoices) {
-    const utilityList = adChoices.parentElement;
-    const nextItem = adChoices.nextSibling;
-    const adLast = el('div', { class: 'utility nav-utility-last' }, el('ul', { class: 'nav-list' }));
-    const narrow = window.matchMedia('(width < 769px)');
-    const placeAdChoices = () => {
-      if (narrow.matches) {
-        adLast.firstElementChild.append(adChoices);
-        drawer.append(adLast);
-      } else {
-        utilityList.insertBefore(adChoices, nextItem);
-        adLast.remove();
-      }
-    };
-    narrow.addEventListener('change', placeAdChoices);
-    placeAdChoices();
-  }
   nav.append(main, drawer);
 
   if (sectionPath) {

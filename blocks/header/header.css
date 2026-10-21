@@ -1051,16 +1051,6 @@ header .nav-drawer button.nav-action {
     flex-direction: column;
   }
 
-  header .nav-drawer .nav-utility-last {
-    order: 6;
-    border-top: 0;
-  }
-
-  header .nav-drawer .nav-utility-last li {
-    border-bottom: 0;
-    background-color: #000;
-  }
-
 header .nav-drawer a.nav-action:hover,
 header .nav-drawer a.nav-action:focus-visible {
     text-decoration: none;
