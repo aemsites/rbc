@@ -573,7 +573,6 @@ export default async function decorate(block) {
   utility?.querySelectorAll('a').forEach((link) => link.classList.add('nav-action'));
   const adChoicesLink = [...(utility?.querySelectorAll('a[href]') || [])]
     .find((link) => link.pathname.endsWith('/privacy-security/interest-based-advertising/index.html'));
-  adChoicesLink?.classList.add('nav-utility-adchoices');
   if (utility) utilityBand.append(utility);
   if (language) utilityBand.append(language);
 
