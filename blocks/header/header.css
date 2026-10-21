@@ -101,7 +101,9 @@ header .nav-utility-band .icon {
 }
 
 header .utility .icon-adchoices {
+  display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
   width: 9px;
   height: 9px;
   margin-inline-start: 5px;
