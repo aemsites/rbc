@@ -874,7 +874,8 @@ header .nav-drawer button.nav-action {
     content: none;
   }
 
-  header .nav-drawer .nav-language {
+  header .nav-drawer .nav-language,
+  header .nav-drawer .nav-item-language {
     display: none;
   }
 
@@ -1049,6 +1050,16 @@ header .nav-drawer button.nav-action {
   header .nav-drawer .utility ul {
     display: flex;
     flex-direction: column;
+  }
+
+  header .nav-drawer .nav-utility-last {
+    order: 6;
+    border-top: 0;
+  }
+
+  header .nav-drawer .nav-utility-last li {
+    border-bottom: 0;
+    background-color: #000;
   }
 
 header .nav-drawer a.nav-action:hover,
@@ -1272,6 +1283,18 @@ header .nav-drawer a.nav-action:focus-visible {
 }
 
 @media (width >=769px) {
+  /* same chevron as link-wrapper links (styles.css): chevron-down turned to point right */
+  header .nav-utility-band .nav-utility-contact::after {
+    content: "";
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    background-color: currentcolor;
+    mask: var(--nav-chevron) no-repeat center;
+    transform: rotate(270deg);
+  }
+
   header .nav-tabs,
   header .nav-mobile {
     display: none;

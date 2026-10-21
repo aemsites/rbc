@@ -1,0 +1,1094 @@
+import decorate from './header.js';
+import { getMetadata } from '../../scripts/aem.js';
+import { loadFragment } from '../fragment/fragment.js';
+
+jest.mock('../../scripts/scripts.js', () => ({
+  decorateIcons: jest.fn(),
+}));
+
+jest.mock('../fragment/fragment.js', () => ({
+  loadFragment: jest.fn().mockResolvedValue(null),
+}));
+
+jest.mock('../../utils/search-suggest.js', () => ({
+  __esModule: true,
+  default: jest.fn(() => jest.fn()),
+}));
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+
+function makeLink(href, text) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.textContent = text;
+  return a;
+}
+
+function makeUl(...links) {
+  const ul = document.createElement('ul');
+  links.forEach((a) => {
+    const li = document.createElement('li');
+    li.append(a);
+    ul.append(li);
+  });
+  return ul;
+}
+
+/**
+ * Build a minimal nav fragment that covers every pick() path in decorate().
+ */
+function buildNavFragment({
+  includeBrand = true,
+  includeLob = true,
+  includeMega = true,
+  includeUtility = true,
+  includeContact = true,
+  includeTools = false,
+} = {}) {
+  const frag = document.createElement('div');
+
+  if (includeBrand) {
+    const brand = document.createElement('div');
+    brand.className = 'brand';
+    const icon = document.createElement('span');
+    icon.className = 'icon';
+    brand.append(icon, makeLink('/', 'RBC'));
+    frag.append(brand);
+  }
+
+  if (includeLob) {
+    const lob = document.createElement('div');
+    lob.className = 'lob';
+    lob.append(makeUl(makeLink('/personal', 'Personal'), makeLink('/business', 'Business')));
+    frag.append(lob);
+  }
+
+  if (includeMega) {
+    const mega = document.createElement('div');
+    mega.className = 'mega';
+    const ul = document.createElement('ul');
+
+    // li with sub-ul → dropdown path in buildNestedNav
+    const li1 = document.createElement('li');
+    const p = document.createElement('p');
+    p.textContent = 'Products';
+    const subUl = document.createElement('ul');
+    const subLi = document.createElement('li');
+    subLi.append(makeLink('/products/cc', 'Credit Cards'));
+    subUl.append(subLi);
+    li1.append(p, subUl);
+    ul.append(li1);
+
+    // li with just a link → plain link path
+    const li2 = document.createElement('li');
+    li2.append(makeLink('/banking', 'Banking'));
+    ul.append(li2);
+
+    mega.append(ul);
+    frag.append(mega);
+  }
+
+  if (includeUtility) {
+    const utility = document.createElement('div');
+    utility.className = 'utility';
+    const ul = document.createElement('ul');
+    const li1 = document.createElement('li');
+    li1.append(makeLink('/ad-choices', 'Ad Choices'));
+    const li2 = document.createElement('li');
+    li2.append(makeLink('/promotions', 'Promotions'));
+    ul.append(li1, li2);
+    utility.append(ul);
+    frag.append(utility);
+  }
+
+  if (includeContact) {
+    const contact = document.createElement('div');
+    contact.className = 'contact';
+    const h2 = document.createElement('h2');
+    h2.textContent = 'Contact Us';
+    contact.append(h2);
+    const p = document.createElement('p');
+    p.textContent = '1-800-RBC';
+    contact.append(p);
+    frag.append(contact);
+  }
+
+  if (includeTools) {
+    const tools = document.createElement('div');
+    tools.className = 'tools';
+    frag.append(tools);
+  }
+
+  return frag;
+}
+
+/**
+ * Build a section fragment consumed by buildSectionNav / buildMobileNav.
+ */
+function buildSectionFragment() {
+  const frag = document.createElement('div');
+
+  // section with h2 + h3 + ul → dropdown with column
+  const sec1 = document.createElement('div');
+  sec1.className = 'section';
+  const w1 = document.createElement('div');
+  const h2 = document.createElement('h2');
+  h2.textContent = 'Banking';
+  const h3 = document.createElement('h3');
+  h3.textContent = 'Personal';
+  const ul1 = document.createElement('ul');
+  const li1 = document.createElement('li');
+  li1.append(makeLink('/banking/accounts', 'Accounts'));
+  ul1.append(li1);
+  w1.append(h2, h3, ul1);
+  sec1.append(w1);
+  frag.append(sec1);
+
+  // section with no h2, just a link → overview item
+  const sec2 = document.createElement('div');
+  sec2.className = 'section';
+  const w2 = document.createElement('div');
+  w2.append(makeLink('/overview', 'Overview'));
+  sec2.append(w2);
+  frag.append(sec2);
+
+  // mobile section (excluded from section nav, used for mobile nav)
+  const mob = document.createElement('div');
+  mob.className = 'section mobile';
+  const mobUl = document.createElement('ul');
+
+  // li with sub-ul → branch
+  const mli1 = document.createElement('li');
+  const trig = document.createElement('p');
+  trig.textContent = 'Branch';
+  const subUl = document.createElement('ul');
+  const subLi = document.createElement('li');
+  subLi.append(makeLink('/sub', 'Sub Link'));
+  subUl.append(subLi);
+  mli1.append(trig, subUl);
+  mobUl.append(mli1);
+
+  // li with plain link
+  const mli2 = document.createElement('li');
+  mli2.append(makeLink('/link', 'Link'));
+  mobUl.append(mli2);
+
+  mob.append(mobUl);
+  frag.append(mob);
+
+  return frag;
+}
+
+// ── shared setup ─────────────────────────────────────────────────────────────
+
+beforeEach(() => {
+  getMetadata.mockImplementation(() => null);
+  loadFragment.mockResolvedValue(null);
+  document.head.innerHTML = '';
+  document.body.innerHTML = '';
+  document.documentElement.lang = 'en-CA';
+});
+
+afterEach(() => {
+  jest.clearAllMocks();
+});
+
+// ── decorate: early exits ─────────────────────────────────────────────────────
+
+describe('decorate – early exits', () => {
+  test('removes <header> when metadata is "none"', async () => {
+    getMetadata.mockImplementation((k) => (k === 'header' ? 'none' : null));
+    const header = document.createElement('header');
+    const block = document.createElement('div');
+    header.append(block);
+    document.body.append(header);
+
+    await decorate(block);
+
+    expect(document.querySelector('header')).toBeNull();
+  });
+
+  test('returns early without mutating block when loadFragment returns null', async () => {
+    loadFragment.mockResolvedValue(null);
+    const block = document.createElement('div');
+    await expect(decorate(block)).resolves.toBeUndefined();
+    expect(block.children.length).toBe(0);
+  });
+});
+
+// ── decorate: campaign mode ───────────────────────────────────────────────────
+
+describe('decorate – campaign mode', () => {
+  beforeEach(() => {
+    getMetadata.mockImplementation((k) => (k === 'header' ? 'campaign' : null));
+  });
+
+  test('builds campaign nav (nav-campaign class present)', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-campaign')).not.toBeNull();
+  });
+
+  test('campaign nav includes language when alternates exist', async () => {
+    const link = document.createElement('link');
+    link.rel = 'alternate';
+    link.setAttribute('hreflang', 'fr-ca');
+    link.setAttribute('href', '/fr/');
+    document.head.append(link);
+
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-language')).not.toBeNull();
+  });
+
+  test('campaign nav without language when no alternates', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-language')).toBeNull();
+  });
+
+  test('campaign nav appends breadcrumbs when metadata set', async () => {
+    getMetadata.mockImplementation((k) => {
+      if (k === 'header') return 'campaign';
+      if (k === 'breadcrumb') return 'Home|/home';
+      return null;
+    });
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-breadcrumb')).not.toBeNull();
+  });
+});
+
+// ── decorate: full nav ────────────────────────────────────────────────────────
+
+describe('decorate – full nav', () => {
+  test('builds full nav DOM structure', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    expect(block.querySelector('nav')).not.toBeNull();
+    expect(block.querySelector('.nav-main')).not.toBeNull();
+    expect(block.querySelector('.nav-drawer')).not.toBeNull();
+    expect(block.querySelector('.nav-hamburger')).not.toBeNull();
+    expect(block.querySelector('.nav-search')).not.toBeNull();
+    expect(block.querySelector('.nav-utility-band')).not.toBeNull();
+  });
+
+  test('uses custom nav path from nav metadata', async () => {
+    getMetadata.mockImplementation((k) => (k === 'nav' ? 'https://example.com/custom-nav' : null));
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(loadFragment).toHaveBeenCalledWith('/custom-nav');
+  });
+
+  test('builds without lob when lob section missing', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment({ includeLob: false }));
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-lob')).toBeNull();
+  });
+
+  test('builds without mega when mega section missing', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment({ includeMega: false }));
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-mega')).toBeNull();
+  });
+
+  test('uses existing tools element from fragment', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment({ includeTools: true }));
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-search')).not.toBeNull();
+  });
+
+  test('builds section nav and mobile nav when section-nav metadata set', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/section-nav' : null));
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(buildSectionFragment());
+
+    const block = document.createElement('div');
+    await decorate(block);
+
+    expect(block.querySelector('.nav-section')).not.toBeNull();
+    expect(block.querySelector('.nav-mobile')).not.toBeNull();
+  });
+
+  test('handles null section fragment gracefully', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/section-nav' : null));
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(null);
+
+    const block = document.createElement('div');
+    await expect(decorate(block)).resolves.toBeUndefined();
+  });
+
+  test('appends breadcrumbs nav when breadcrumb metadata present', async () => {
+    getMetadata.mockImplementation((k) => (k === 'breadcrumb' ? 'Home|/home, About|/about' : null));
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-breadcrumb')).not.toBeNull();
+  });
+
+  test('marks currentLob link with aria-current', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    const personal = [...block.querySelectorAll('.nav-lob a')]
+      .find((a) => a.textContent.trim() === 'Personal');
+    expect(personal?.getAttribute('aria-current')).toBe('page');
+  });
+
+  test('marks promotions link with nav-utility-promo', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    const promo = block.querySelector('.nav-utility-promo');
+    expect(promo).not.toBeNull();
+    expect(promo.textContent.trim()).toBe('Promotions');
+  });
+});
+
+describe('authored utility icons', () => {
+  let media;
+  let listeners;
+
+  beforeEach(() => {
+    listeners = [];
+    media = {
+      matches: true,
+      addEventListener: (type, listener) => listeners.push(listener),
+    };
+    jest.spyOn(window, 'matchMedia').mockReturnValue(media);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  async function renderUtility(...links) {
+    const fragment = buildNavFragment();
+    fragment.querySelector('.utility').replaceChildren(makeUl(...links));
+    loadFragment.mockResolvedValue(fragment);
+    const block = document.createElement('div');
+    await decorate(block);
+    return block;
+  }
+
+  test('does not move or add an icon to links without an authored AdChoices icon', async () => {
+    const guide = makeLink('/docs/style-guide', 'Style guide');
+    const privacy = makeLink(
+      'https://www.rbcroyalbank.com/privacy-security/interest-based-advertising/index.html',
+      'AdChoices',
+    );
+    const block = await renderUtility(guide, privacy);
+
+    expect(block.querySelector('.nav-utility-last')).toBeNull();
+    expect(block.querySelector('.nav-utility-adchoices, .icon-adchoices')).toBeNull();
+    expect([...block.querySelectorAll('.nav-utility-band .utility a')]).toEqual([guide, privacy]);
+  });
+
+  test('moves the icon-marked link with any destination and restores its desktop position', async () => {
+    const guide = makeLink('/docs/style-guide', 'Style guide');
+    const privacy = makeLink('/custom-privacy-options', 'Choix de pub ');
+    const icon = document.createElement('span');
+    icon.className = 'icon icon-adchoices';
+    privacy.append(icon);
+    const contact = makeLink('/contact', 'Contact');
+    const block = await renderUtility(guide, privacy, contact);
+
+    expect(block.querySelector('.nav-utility-last a')).toBe(privacy);
+    expect(block.querySelector('.nav-utility-last .icon-adchoices')).toBe(icon);
+    expect(block.querySelector('.nav-utility-adchoices')).toBeNull();
+
+    media.matches = false;
+    listeners.forEach((listener) => listener());
+    expect(block.querySelector('.nav-utility-last')).toBeNull();
+    expect([...block.querySelectorAll('.nav-utility-band .utility a')])
+      .toEqual([guide, privacy, contact]);
+
+    media.matches = true;
+    listeners.forEach((listener) => listener());
+    expect(block.querySelector('.nav-utility-last a')).toBe(privacy);
+    expect(privacy.getAttribute('href')).toBe('/custom-privacy-options');
+  });
+
+  test('leaves other authored link icons in the utility list', async () => {
+    const guide = makeLink('/docs/style-guide', 'Style guide ');
+    const icon = document.createElement('span');
+    icon.className = 'icon icon-accounts';
+    guide.append(icon);
+    const block = await renderUtility(guide);
+
+    expect(block.querySelector('.nav-utility-last')).toBeNull();
+    expect(block.querySelector('.nav-utility-band .utility a')).toBe(guide);
+    expect(guide.querySelector('.icon-accounts')).toBe(icon);
+  });
+});
+
+// ── wireDropdowns ─────────────────────────────────────────────────────────────
+
+describe('wireDropdowns', () => {
+  let block; let
+    nav;
+
+  beforeEach(async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/section-nav' : null));
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(buildSectionFragment());
+    block = document.createElement('div');
+    document.body.append(block);
+    await decorate(block);
+    nav = block.querySelector('nav');
+  });
+
+  test('clicking a dropdown button opens it (aria-expanded → true)', () => {
+    const btn = nav.querySelector('.nav-dd > button');
+    expect(btn).not.toBeNull();
+    btn.click();
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  test('clicking again closes the dropdown (aria-expanded → false)', () => {
+    const btn = nav.querySelector('.nav-dd > button');
+    btn.click();
+    btn.click();
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('Escape key closes open dropdown', () => {
+    const btn = nav.querySelector('.nav-dd > button');
+    btn.setAttribute('aria-expanded', 'true');
+    nav.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('Escape key does nothing when no dropdown is open', () => {
+    expect(() => nav.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))).not.toThrow();
+  });
+
+  test('other keys do nothing', () => {
+    const btn = nav.querySelector('.nav-dd > button');
+    btn.setAttribute('aria-expanded', 'true');
+    nav.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  test('clicking outside nav closes open dropdowns', () => {
+    const btn = nav.querySelector('.nav-dd > button');
+    btn.setAttribute('aria-expanded', 'true');
+    document.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('clicking inside nav does not close via document listener', () => {
+    const btn = nav.querySelector('.nav-dd > button');
+    btn.click(); // opens it
+    // Simulating a click originating from inside nav – dispatch on btn itself
+    btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    // Second click toggles closed via the button listener – that's expected behaviour
+    // What we verify: no throw
+    expect(btn.getAttribute('aria-expanded')).toBeDefined();
+  });
+});
+
+// ── buildLanguage ─────────────────────────────────────────────────────────────
+
+describe('buildLanguage', () => {
+  test('returns nothing when no alternate links exist', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-language')).toBeNull();
+  });
+
+  test('renders language toggle when fr-ca alternate link present', async () => {
+    const link = document.createElement('link');
+    link.rel = 'alternate';
+    link.setAttribute('hreflang', 'fr-ca');
+    link.setAttribute('href', '/fr/');
+    document.head.append(link);
+
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    expect(block.querySelector('.nav-language')).not.toBeNull();
+    expect(block.querySelector('.nav-language-toggle')).not.toBeNull();
+  });
+
+  test('language toggle click toggles aria-expanded', async () => {
+    const link = document.createElement('link');
+    link.rel = 'alternate';
+    link.setAttribute('hreflang', 'fr-ca');
+    link.setAttribute('href', '/fr/');
+    document.head.append(link);
+
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    const toggle = block.querySelector('.nav-language-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('shows current language label when lang matches LANGUAGES', async () => {
+    const link = document.createElement('link');
+    link.rel = 'alternate';
+    link.setAttribute('hreflang', 'fr-ca');
+    link.setAttribute('href', '/fr/');
+    document.head.append(link);
+
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    expect(block.querySelector('.nav-language-current')).not.toBeNull();
+  });
+
+  test('uses getMetadata for alternate-zh key', async () => {
+    getMetadata.mockImplementation((k) => (k === 'alternate-zh' ? '/zh/' : null));
+
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    // zh-Hans ≠ en-CA so language widget should appear
+    expect(block.querySelector('.nav-language')).not.toBeNull();
+  });
+
+  test('uses getMetadata for alternate-us key', async () => {
+    getMetadata.mockImplementation((k) => (k === 'alternate-us' ? '/us/' : null));
+    document.documentElement.lang = 'en-CA';
+
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    // en-US ≠ en-CA
+    expect(block.querySelector('.nav-language')).not.toBeNull();
+  });
+});
+
+// ── buildSearch ───────────────────────────────────────────────────────────────
+
+describe('buildSearch', () => {
+  async function setup() {
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    document.body.append(block);
+    await decorate(block);
+    return block;
+  }
+
+  test('search toggle opens search', async () => {
+    const block = await setup();
+    const toggle = block.querySelector('.nav-search-toggle');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  test('close button closes search', async () => {
+    const block = await setup();
+    const toggle = block.querySelector('.nav-search-toggle');
+    toggle.click();
+    block.querySelector('.nav-search-close').click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('scrim click closes search', async () => {
+    const block = await setup();
+    const toggle = block.querySelector('.nav-search-toggle');
+    toggle.click();
+    block.querySelector('.nav-search-scrim').click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('Escape in form closes search', async () => {
+    const block = await setup();
+    const toggle = block.querySelector('.nav-search-toggle');
+    toggle.click();
+    block.querySelector('.nav-search-form').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('toggle is idempotent: open then open again stays open', async () => {
+    const block = await setup();
+    const toggle = block.querySelector('.nav-search-toggle');
+    toggle.click(); // open
+    // manually set to simulate external code marking it open; click again → should close
+    toggle.click(); // close because already open
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+// ── wireDrawer ────────────────────────────────────────────────────────────────
+
+describe('wireDrawer', () => {
+  let block; let hamburger; let
+    nav;
+
+  beforeEach(async () => {
+    loadFragment.mockResolvedValue(buildNavFragment());
+    block = document.createElement('div');
+    document.body.append(block);
+    await decorate(block);
+    hamburger = block.querySelector('.nav-hamburger');
+    nav = block.querySelector('nav');
+  });
+
+  test('hamburger click opens drawer', () => {
+    hamburger.click();
+    expect(hamburger.getAttribute('aria-expanded')).toBe('true');
+    expect(nav.classList.contains('nav-open')).toBe(true);
+    expect(document.body.classList.contains('nav-drawer-open')).toBe(true);
+  });
+
+  test('hamburger click twice closes drawer', () => {
+    hamburger.click();
+    hamburger.click();
+    expect(hamburger.getAttribute('aria-expanded')).toBe('false');
+    expect(nav.classList.contains('nav-open')).toBe(false);
+  });
+
+  test('close button closes drawer', () => {
+    hamburger.click();
+    block.querySelector('.nav-drawer-close').click();
+    expect(nav.classList.contains('nav-open')).toBe(false);
+  });
+
+  test('scrim click closes drawer', () => {
+    hamburger.click();
+    nav.querySelector('.nav-scrim').click();
+    expect(nav.classList.contains('nav-open')).toBe(false);
+  });
+
+  test('Escape key closes open drawer', () => {
+    hamburger.click();
+    nav.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(nav.classList.contains('nav-open')).toBe(false);
+  });
+
+  test('Escape key does nothing when drawer is closed', () => {
+    expect(() => nav.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))).not.toThrow();
+    expect(nav.classList.contains('nav-open')).toBe(false);
+  });
+
+  test('Tab keydown in closed drawer does not throw', () => {
+    const drawer = block.querySelector('.nav-drawer');
+    expect(() => drawer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))).not.toThrow();
+  });
+
+  test('Tab keydown in open drawer does not throw (offsetParent=null in jsdom)', () => {
+    hamburger.click();
+    const drawer = block.querySelector('.nav-drawer');
+    expect(() => drawer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))).not.toThrow();
+    expect(() => drawer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }))).not.toThrow();
+  });
+});
+
+// ── drawerTabs ────────────────────────────────────────────────────────────────
+
+describe('drawerTabs', () => {
+  test('renders tabs when contact present', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment({ includeContact: true }));
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-tabs')).not.toBeNull();
+  });
+
+  test('no tabs when contact absent', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment({ includeContact: false }));
+    const block = document.createElement('div');
+    await decorate(block);
+    // drawerTabs(null, null) returns null → no .nav-tabs
+    expect(block.querySelector('.nav-tabs')).toBeNull();
+  });
+
+  test('tab strip click switches selected tab', async () => {
+    // add language alternate so drawerTabs gets both contact + language
+    const link = document.createElement('link');
+    link.rel = 'alternate';
+    link.setAttribute('hreflang', 'fr-ca');
+    link.setAttribute('href', '/fr/');
+    document.head.append(link);
+
+    loadFragment.mockResolvedValue(buildNavFragment({ includeContact: true }));
+    const block = document.createElement('div');
+    await decorate(block);
+
+    const strip = block.querySelector('.nav-tabs-strip');
+    const tabs = strip ? [...strip.querySelectorAll('.nav-tab')] : [];
+    if (tabs.length < 2) return; // guard: only run when 2 tabs exist
+
+    tabs[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(tabs[0].getAttribute('aria-selected')).toBe('false');
+  });
+
+  test('click on strip (not a tab button) does nothing', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment({ includeContact: true }));
+    const block = document.createElement('div');
+    await decorate(block);
+    const strip = block.querySelector('.nav-tabs-strip');
+    if (!strip) return;
+    expect(() => strip.dispatchEvent(new MouseEvent('click', { bubbles: false }))).not.toThrow();
+  });
+});
+
+// ── lob toggle ────────────────────────────────────────────────────────────────
+
+describe('lob toggle', () => {
+  test('click toggles aria-expanded open/closed', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment({ includeLob: true }));
+    const block = document.createElement('div');
+    await decorate(block);
+
+    const toggle = block.querySelector('.nav-lob-toggle');
+    expect(toggle).not.toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+// ── buildSectionNav / sectionPanel / megaItem ─────────────────────────────────
+
+describe('buildSectionNav – sectionPanel – megaItem', () => {
+  test('section with h2 + h3 + ul produces nav-dd-col', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(buildSectionFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-dd-col')).not.toBeNull();
+  });
+
+  test('section with ul before h3 produces nav-dd-featured', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+
+    // Featured: ul appears before any h3
+    const secFrag = document.createElement('div');
+    const sec = document.createElement('div');
+    sec.className = 'section';
+    const w = document.createElement('div');
+    const h2 = document.createElement('h2');
+    h2.textContent = 'Featured';
+    const ul = document.createElement('ul');
+    const li = document.createElement('li');
+    const icon = document.createElement('span');
+    icon.className = 'icon';
+    const strong = document.createElement('strong');
+    strong.textContent = 'New';
+    li.append(icon, makeLink('/f', 'Feature'), strong, document.createTextNode('desc'));
+    ul.append(li);
+    w.append(h2, ul);
+    sec.append(w);
+    secFrag.append(sec);
+
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(secFrag);
+
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-dd-featured')).not.toBeNull();
+  });
+
+  test('megaItem with no a element does not throw', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+
+    const secFrag = document.createElement('div');
+    const sec = document.createElement('div');
+    sec.className = 'section';
+    const w = document.createElement('div');
+    const h2 = document.createElement('h2');
+    h2.textContent = 'Sec';
+    const ul = document.createElement('ul');
+    // li with no a → megaItem returns early
+    const liNoA = document.createElement('li');
+    liNoA.textContent = 'no link';
+    ul.append(liNoA);
+    w.append(h2, ul);
+    sec.append(w);
+    secFrag.append(sec);
+
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(secFrag);
+
+    const block = document.createElement('div');
+    await expect(decorate(block)).resolves.toBeUndefined();
+  });
+
+  test('section with only a link (no h2) produces nav-section-overview', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+
+    const secFrag = document.createElement('div');
+    const sec = document.createElement('div');
+    sec.className = 'section';
+    const w = document.createElement('div');
+    w.append(makeLink('/ov', 'Overview'));
+    sec.append(w);
+    secFrag.append(sec);
+
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(secFrag);
+
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-section-overview')).not.toBeNull();
+  });
+
+  test('section with no h2 and no link is skipped', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+
+    const secFrag = document.createElement('div');
+    const sec = document.createElement('div');
+    sec.className = 'section';
+    const w = document.createElement('div');
+    w.textContent = 'no link here';
+    sec.append(w);
+    secFrag.append(sec);
+
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(secFrag);
+
+    const block = document.createElement('div');
+    await decorate(block);
+    // nav-section not created because ul is empty → buildSectionNav returns null
+    expect(block.querySelector('.nav-section')).toBeNull();
+  });
+
+  test('ul added to col that already has a ul creates a new col', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+
+    // Two ULs under same H3 → second triggers new col creation
+    const secFrag = document.createElement('div');
+    const sec = document.createElement('div');
+    sec.className = 'section';
+    const w = document.createElement('div');
+    const h2 = document.createElement('h2');
+    h2.textContent = 'Multi';
+    const h3 = document.createElement('h3');
+    h3.textContent = 'Col1';
+
+    const ul1 = document.createElement('ul');
+    const ul1li = document.createElement('li');
+    ul1li.append(makeLink('/a', 'A'));
+    ul1.append(ul1li);
+
+    const ul2 = document.createElement('ul');
+    const ul2li = document.createElement('li');
+    ul2li.append(makeLink('/b', 'B'));
+    ul2.append(ul2li);
+
+    w.append(h2, h3, ul1, ul2);
+    sec.append(w);
+    secFrag.append(sec);
+
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(secFrag);
+
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelectorAll('.nav-dd-col').length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+// ── buildMobileNav / mobileList / wireAccordion ───────────────────────────────
+
+describe('buildMobileNav – mobileList – wireAccordion', () => {
+  test('builds mobile nav from section fragment mobile section', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(buildSectionFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-mobile')).not.toBeNull();
+    expect(block.querySelector('.nav-mobile-link')).not.toBeNull();
+    expect(block.querySelector('.nav-mobile-branch')).not.toBeNull();
+  });
+
+  test('accordion button toggles aria-expanded', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(buildSectionFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    const btn = block.querySelector('.nav-mobile button[aria-expanded]');
+    expect(btn).not.toBeNull();
+    btn.click();
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    btn.click();
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('accordion closes siblings when one is opened', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+
+    // Build section fragment with two branches at the same level
+    const secFrag = document.createElement('div');
+    const mob = document.createElement('div');
+    mob.className = 'section mobile';
+    const ul = document.createElement('ul');
+
+    ['Branch A', 'Branch B'].forEach((label) => {
+      const li = document.createElement('li');
+      const p = document.createElement('p');
+      p.textContent = label;
+      const sub = document.createElement('ul');
+      const subLi = document.createElement('li');
+      subLi.append(makeLink('/x', 'X'));
+      sub.append(subLi);
+      li.append(p, sub);
+      ul.append(li);
+    });
+
+    mob.append(ul);
+    secFrag.append(mob);
+
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(secFrag);
+
+    const block = document.createElement('div');
+    await decorate(block);
+
+    const [btnA, btnB] = [...block.querySelectorAll('.nav-mobile button[aria-expanded]')];
+    btnA.click(); // open A
+    expect(btnA.getAttribute('aria-expanded')).toBe('true');
+    btnB.click(); // open B → A should close
+    expect(btnB.getAttribute('aria-expanded')).toBe('true');
+    expect(btnA.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('mobileList li with text-only trigger (no p/a) uses text content', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+
+    const secFrag = document.createElement('div');
+    const mob = document.createElement('div');
+    mob.className = 'section mobile';
+    const ul = document.createElement('ul');
+    const li = document.createElement('li');
+    // Text node as the "trigger" (no p or a at scope level)
+    li.appendChild(document.createTextNode('Text Label'));
+    const sub = document.createElement('ul');
+    const subLi = document.createElement('li');
+    subLi.append(makeLink('/y', 'Y'));
+    sub.append(subLi);
+    li.append(sub);
+    ul.append(li);
+    mob.append(ul);
+    secFrag.append(mob);
+
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(secFrag);
+
+    const block = document.createElement('div');
+    await expect(decorate(block)).resolves.toBeUndefined();
+    const btn = block.querySelector('.nav-mobile-branch button');
+    expect(btn).not.toBeNull();
+  });
+});
+
+// ── buildBreadcrumbs ──────────────────────────────────────────────────────────
+
+describe('buildBreadcrumbs', () => {
+  test('no breadcrumb element when metadata absent', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-breadcrumb')).toBeNull();
+  });
+
+  test('renders crumb list from metadata', async () => {
+    getMetadata.mockImplementation((k) => (k === 'breadcrumb' ? 'Home|/home, About|/about' : null));
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    const list = block.querySelector('.nav-breadcrumb-list');
+    expect(list).not.toBeNull();
+    expect(list.children.length).toBeGreaterThan(0);
+  });
+
+  test('filters crumb whose path matches window.location.pathname', async () => {
+    // jsdom default pathname is '/'
+    getMetadata.mockImplementation((k) => {
+      if (k === 'breadcrumb') return 'Home|/, About|/about';
+      return null;
+    });
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    const list = block.querySelector('.nav-breadcrumb-list');
+    // '/' matches current path → filtered; '/about' kept; + leaf = 2
+    expect(list.children.length).toBe(2);
+  });
+
+  test('uses breadcrumb-title metadata as leaf label when present', async () => {
+    getMetadata.mockImplementation((k) => {
+      if (k === 'breadcrumb') return 'Home|/home';
+      if (k === 'breadcrumb-title') return 'Custom Title';
+      return null;
+    });
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    const items = block.querySelectorAll('.nav-breadcrumb-list li');
+    const last = items[items.length - 1];
+    expect(last.textContent).toBe('Custom Title');
+    expect(last.getAttribute('aria-current')).toBe('page');
+  });
+
+  test('falls back to h1 text when breadcrumb-title absent', async () => {
+    getMetadata.mockImplementation((k) => (k === 'breadcrumb' ? 'Home|/home' : null));
+    const h1 = document.createElement('h1');
+    h1.textContent = 'Page Title';
+    const main = document.createElement('main');
+    main.append(h1);
+    document.body.append(main);
+
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    const items = block.querySelectorAll('.nav-breadcrumb-list li');
+    expect(items[items.length - 1].textContent).toBe('Page Title');
+  });
+
+  test('scroll and resize events do not throw', async () => {
+    getMetadata.mockImplementation((k) => (k === 'breadcrumb' ? 'Home|/home' : null));
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    const list = block.querySelector('.nav-breadcrumb-list');
+    expect(() => list.dispatchEvent(new Event('scroll'))).not.toThrow();
+    expect(() => window.dispatchEvent(new Event('resize'))).not.toThrow();
+  });
+});

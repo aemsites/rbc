@@ -572,7 +572,15 @@ export default async function decorate(block) {
   utility?.querySelectorAll('li').forEach((item) => item.classList.add('nav-item'));
   utility?.querySelectorAll('a').forEach((link) => link.classList.add('nav-action'));
   if (utility) utilityBand.append(utility);
-  if (language) utilityBand.append(language);
+  // Live order: AdChoices, Promotions, language, Contact Us.
+  const utilityItems = utility?.querySelectorAll('ul > li') || [];
+  const contactItem = utilityItems.length > 1 ? utilityItems[utilityItems.length - 1] : null;
+  contactItem?.querySelector('a')?.classList.add('nav-utility-contact');
+  if (language && contactItem) {
+    contactItem.before(el('li', { class: 'nav-item nav-item-language' }, language));
+  } else if (language) {
+    utilityBand.append(language);
+  }
 
   const main = el('div', { class: 'nav-main' });
   if (brand) main.append(brand);
@@ -605,6 +613,24 @@ export default async function decorate(block) {
   drawer.append(utilityBand);
   if (tabs) drawer.append(tabs);
 
+  const adChoices = utility?.querySelector('a .icon-adchoices')?.closest('li');
+  if (adChoices) {
+    const utilityList = adChoices.parentElement;
+    const nextItem = adChoices.nextSibling;
+    const adLast = el('div', { class: 'utility nav-utility-last' }, el('ul', { class: 'nav-list' }));
+    const narrow = window.matchMedia('(width < 769px)');
+    const placeAdChoices = () => {
+      if (narrow.matches) {
+        adLast.firstElementChild.append(adChoices);
+        drawer.append(adLast);
+      } else {
+        utilityList.insertBefore(adChoices, nextItem);
+        adLast.remove();
+      }
+    };
+    narrow.addEventListener('change', placeAdChoices);
+    placeAdChoices();
+  }
   nav.append(main, drawer);
 
   if (sectionPath) {

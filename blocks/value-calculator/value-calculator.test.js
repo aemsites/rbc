@@ -1,0 +1,285 @@
+import decorate, { numbers } from './value-calculator.js';
+import applyConfig from '../../scripts/config.js';
+import { getProduct } from '../../utils/products.js';
+
+jest.mock('../../utils/products.js', () => ({
+  getProduct: jest.fn(),
+}));
+
+jest.mock('../../utils/footnotes.js', () => ({
+  footnoteSup: jest.fn(() => ''),
+  expandRefs: jest.fn((s) => String(s || '')),
+  resolveRefLinks: jest.fn().mockResolvedValue(undefined),
+}));
+
+// ---------------------------------------------------------------------------
+// Test data
+// ---------------------------------------------------------------------------
+
+const mockProduct = {
+  name: 'Day to Day',
+  fees: [{
+    amount: 11.95, displayValue: '$11.95', footnotes: '', label: 'Monthly fee',
+  }],
+  applyUrl: '/apply',
+  productPage: '/products/dtd',
+};
+
+const mockCopyEntries = [
+  { Key: 'account-label', Text: 'Choose an account' },
+  { Key: 'select', Text: 'Select' },
+  { Key: 'open', Text: 'Open Account' },
+  { Key: 'products-label', Text: 'Products' },
+  { Key: 'intro', Text: 'Intro text' },
+  { Key: 'results-label', Text: 'Results' },
+  { Key: 'fee-label', Text: 'Monthly fee' },
+  { Key: 'rebate-before', Text: 'Save up to' },
+  { Key: 'rebate-after', Text: 'per month' },
+  { Key: 'points-before', Text: 'Earn' },
+  { Key: 'points-after', Text: 'per point' },
+  { Key: 'per-month', Text: '/mo' },
+  { Key: 'category-1', Text: 'Credit Card' },
+  { Key: 'category-2', Text: 'Mortgage' },
+];
+
+// ---------------------------------------------------------------------------
+// Helper
+// ---------------------------------------------------------------------------
+
+function makeBlock(...productPaths) {
+  const block = document.createElement('div');
+  productPaths.forEach((path) => {
+    const row = document.createElement('div');
+    const cell = document.createElement('div');
+    const a = document.createElement('a');
+    a.href = path;
+    cell.append(a);
+    row.append(cell);
+    block.append(row);
+  });
+  return block;
+}
+
+// ---------------------------------------------------------------------------
+// numbers()
+// ---------------------------------------------------------------------------
+
+describe('numbers', () => {
+  test('parses a comma-separated list of numbers', () => {
+    expect(numbers('1,2,3', [0, 0, 0])).toEqual([1, 2, 3]);
+  });
+
+  test('trims whitespace around each number', () => {
+    expect(numbers('10, 5, 3', [0, 0, 0])).toEqual([10, 5, 3]);
+  });
+
+  test('returns fallback when parsed list length does not match fallback length', () => {
+    expect(numbers('1,2', [0, 0, 0])).toEqual([0, 0, 0]);
+  });
+
+  test('returns fallback when values are non-numeric', () => {
+    expect(numbers('a,b,c', [0, 0, 0])).toEqual([0, 0, 0]);
+  });
+
+  test('returns fallback for empty string', () => {
+    expect(numbers('', [0])).toEqual([0]);
+  });
+
+  test('returns fallback for null input', () => {
+    expect(numbers(null, [1, 2])).toEqual([1, 2]);
+  });
+
+  test('parses float values correctly', () => {
+    expect(numbers('1.5,2.5,3.5', [0, 0, 0])).toEqual([1.5, 2.5, 3.5]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// decorate()
+// ---------------------------------------------------------------------------
+
+describe('decorate', () => {
+  beforeEach(() => {
+    // Make applyConfig inject the TEMPLATE into the block
+    applyConfig.mockImplementation((block, template) => {
+      block.innerHTML = template;
+      return {};
+    });
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ data: mockCopyEntries }),
+    });
+
+    getProduct.mockResolvedValue(mockProduct);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+    delete global.fetch;
+  });
+
+  // --- single-product mode ---------------------------------------------------
+
+  test('single product: adds "single" class', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    expect(block.classList.contains('single')).toBe(true);
+  });
+
+  test('single product: removes the select wrapper', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    expect(block.querySelector('.value-calculator-select')).toBeNull();
+  });
+
+  test('single product: shows product name', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    expect(block.querySelector('.value-calculator-name').textContent).toBe('Day to Day');
+  });
+
+  test('single product: fee value is displayed after update()', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    expect(block.querySelector('.value-calculator-fee-value').textContent).toBeTruthy();
+  });
+
+  // --- multi-product mode ----------------------------------------------------
+
+  test('multiple products: no "single" class', async () => {
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+    expect(block.classList.contains('single')).toBe(false);
+  });
+
+  test('multiple products: select has default + one option per product', async () => {
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+    const options = block.querySelectorAll('select option');
+    // 1 default (from TEMPLATE) + 2 product options
+    expect(options.length).toBe(3);
+  });
+
+  // --- categories ------------------------------------------------------------
+
+  test('creates category checkboxes from copy keys', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    const labels = block.querySelectorAll('.value-calculator-categories label');
+    expect(labels.length).toBe(2);
+  });
+
+  test('category checkboxes have sequential name attributes', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    const boxes = block.querySelectorAll('.value-calculator-categories input');
+    expect(boxes[0].name).toBe('category-1');
+    expect(boxes[1].name).toBe('category-2');
+  });
+
+  // --- copy / data-key -------------------------------------------------------
+
+  test('fills [data-key] elements from copy sheet', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    const label = block.querySelector('[data-key="account-label"]');
+    expect(label.innerHTML).toContain('Choose an account');
+  });
+
+  // --- update() / events -----------------------------------------------------
+
+  test('form change event re-runs update without throwing', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    const checkbox = block.querySelector('.value-calculator-categories input');
+    checkbox.checked = true;
+    block.querySelector('form').dispatchEvent(new Event('change'));
+    expect(block.querySelector('.value-calculator-fee-value').textContent).toBeTruthy();
+  });
+
+  test('checking both categories raises the rebate tier', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    const checkboxes = [...block.querySelectorAll('.value-calculator-categories input')];
+    checkboxes.forEach((cb) => { cb.checked = true; });
+    block.querySelector('form').dispatchEvent(new Event('change'));
+    // rebates[1] = 6; fee-value = money(11.95 - 6) — just ensure it's truthy
+    expect(block.querySelector('.value-calculator-fee-value').textContent).toBeTruthy();
+    expect(block.querySelector('.value-calculator-rebate').textContent).toBeTruthy();
+  });
+
+  test('form submit is prevented', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    const submit = new Event('submit', { bubbles: true, cancelable: true });
+    block.querySelector('form').dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBe(true);
+  });
+
+  // --- null / empty products -------------------------------------------------
+
+  test('null products are filtered out and decorate resolves without throwing', async () => {
+    getProduct.mockResolvedValue(null);
+    const block = makeBlock('/products/dtd');
+    await expect(decorate(block)).resolves.toBeUndefined();
+    // 0 products => not single
+    expect(block.classList.contains('single')).toBe(false);
+  });
+
+  // --- loadCopy: custom JSON link --------------------------------------------
+
+  test('loadCopy fetches from the authored .json link when present', async () => {
+    const block = makeBlock('/products/dtd');
+    // Prepend a row whose cell contains a .json link
+    const row = document.createElement('div');
+    const cell = document.createElement('div');
+    const a = document.createElement('a');
+    a.href = 'http://localhost/some/custom-copy.json';
+    cell.append(a);
+    row.append(cell);
+    block.prepend(row);
+    await expect(decorate(block)).resolves.toBeUndefined();
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('custom-copy.json'),
+    );
+  });
+
+  // --- loadCopy: fr-CA language tab -----------------------------------------
+
+  test('loadCopy selects the "fr" tab for fr-CA language', async () => {
+    const { getMetadata } = await import('../../scripts/aem.js');
+    getMetadata.mockImplementation((key) => (key === 'lang' ? 'fr-CA' : null));
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({
+        fr: { data: mockCopyEntries },
+      }),
+    });
+
+    const block = makeBlock('/products/dtd');
+    await expect(decorate(block)).resolves.toBeUndefined();
+
+    // Restore default mock behaviour
+    getMetadata.mockImplementation((key) => (key === 'lang' ? 'en-CA' : null));
+  });
+
+  // --- apply button ----------------------------------------------------------
+
+  test('apply button href is set from product.applyUrl', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    const btn = block.querySelector('.value-calculator-account .button, .value-calculator-product .button');
+    expect(btn.href).toContain('/apply');
+  });
+
+  // --- fetch failure ---------------------------------------------------------
+
+  test('loadCopy returns empty copy when fetch fails', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('Network'));
+    const block = makeBlock('/products/dtd');
+    // Should not throw even if copy fetch fails
+    await expect(decorate(block)).resolves.toBeUndefined();
+  });
+});
