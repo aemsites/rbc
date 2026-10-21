@@ -2,6 +2,10 @@ import decorate from './header.js';
 import { getMetadata } from '../../scripts/aem.js';
 import { loadFragment } from '../fragment/fragment.js';
 
+jest.mock('../../scripts/scripts.js', () => ({
+  decorateIcons: jest.fn(),
+}));
+
 jest.mock('../fragment/fragment.js', () => ({
   loadFragment: jest.fn().mockResolvedValue(null),
 }));
@@ -351,6 +355,83 @@ describe('decorate – full nav', () => {
     const promo = block.querySelector('.nav-utility-promo');
     expect(promo).not.toBeNull();
     expect(promo.textContent.trim()).toBe('Promotions');
+  });
+});
+
+describe('authored utility icons', () => {
+  let media;
+  let listeners;
+
+  beforeEach(() => {
+    listeners = [];
+    media = {
+      matches: true,
+      addEventListener: (type, listener) => listeners.push(listener),
+    };
+    jest.spyOn(window, 'matchMedia').mockReturnValue(media);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  async function renderUtility(...links) {
+    const fragment = buildNavFragment();
+    fragment.querySelector('.utility').replaceChildren(makeUl(...links));
+    loadFragment.mockResolvedValue(fragment);
+    const block = document.createElement('div');
+    await decorate(block);
+    return block;
+  }
+
+  test('does not move or add an icon to links without an authored AdChoices icon', async () => {
+    const guide = makeLink('/docs/style-guide', 'Style guide');
+    const privacy = makeLink(
+      'https://www.rbcroyalbank.com/privacy-security/interest-based-advertising/index.html',
+      'AdChoices',
+    );
+    const block = await renderUtility(guide, privacy);
+
+    expect(block.querySelector('.nav-utility-last')).toBeNull();
+    expect(block.querySelector('.nav-utility-adchoices, .icon-adchoices')).toBeNull();
+    expect([...block.querySelectorAll('.nav-utility-band .utility a')]).toEqual([guide, privacy]);
+  });
+
+  test('moves the icon-marked link with any destination and restores its desktop position', async () => {
+    const guide = makeLink('/docs/style-guide', 'Style guide');
+    const privacy = makeLink('/custom-privacy-options', 'Choix de pub ');
+    const icon = document.createElement('span');
+    icon.className = 'icon icon-adchoices';
+    privacy.append(icon);
+    const contact = makeLink('/contact', 'Contact');
+    const block = await renderUtility(guide, privacy, contact);
+
+    expect(block.querySelector('.nav-utility-last a')).toBe(privacy);
+    expect(block.querySelector('.nav-utility-last .icon-adchoices')).toBe(icon);
+    expect(block.querySelector('.nav-utility-adchoices')).toBeNull();
+
+    media.matches = false;
+    listeners.forEach((listener) => listener());
+    expect(block.querySelector('.nav-utility-last')).toBeNull();
+    expect([...block.querySelectorAll('.nav-utility-band .utility a')])
+      .toEqual([guide, privacy, contact]);
+
+    media.matches = true;
+    listeners.forEach((listener) => listener());
+    expect(block.querySelector('.nav-utility-last a')).toBe(privacy);
+    expect(privacy.getAttribute('href')).toBe('/custom-privacy-options');
+  });
+
+  test('leaves other authored link icons in the utility list', async () => {
+    const guide = makeLink('/docs/style-guide', 'Style guide ');
+    const icon = document.createElement('span');
+    icon.className = 'icon icon-accounts';
+    guide.append(icon);
+    const block = await renderUtility(guide);
+
+    expect(block.querySelector('.nav-utility-last')).toBeNull();
+    expect(block.querySelector('.nav-utility-band .utility a')).toBe(guide);
+    expect(guide.querySelector('.icon-accounts')).toBe(icon);
   });
 });
 
