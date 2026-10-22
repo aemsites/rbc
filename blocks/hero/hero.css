@@ -100,14 +100,6 @@ main > .section.hero-container:has(
   margin: var(--space-l) 0 0;
 }
 
-.hero.hero-badge-after .hero-note {
-  margin-top: var(--space-xl);
-}
-
-.hero.hero-badge-after .hero-note + .button-wrapper {
-  margin-top: var(--space-xl);
-}
-
 .hero .hero-note {
   display: flex;
   align-items: center;
@@ -115,6 +107,14 @@ main > .section.hero-container:has(
   margin-top: var(--space-m);
   color: var(--rbc-grey-600);
   font-size: var(--body-font-size-s);
+}
+
+.hero.hero-badge-after .hero-note {
+  margin-top: var(--space-xl);
+}
+
+.hero.hero-badge-after .hero-note + .button-wrapper {
+  margin-top: var(--space-xl);
 }
 
 .dark-background .hero .hero-note {
