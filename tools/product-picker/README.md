@@ -73,6 +73,30 @@ Offer insertion is a snapshot. Updating the index does not update previously
 inserted text. Start/end dates are displayed without enforcing eligibility.
 The separate promotion-analytics implementation must be deployed for hero tracking.
 
+### Optional rail offer link
+
+The product schema's current offer can include `showRailLearnMore` (boolean,
+default `true`). It is indexed as `offerShowRailLearnMore`. Set it to `false`
+to omit the "Learn More" link inside that product's rail offer details. Missing
+values keep the link visible, provided there is a details URL and it is not the
+current page. The offer headline, conditions, disclosure toggle and details URL
+are unchanged; other product displays retain their existing links.
+
+Add this property to `$defs.offer.properties` in the DA-managed product schema:
+
+```json
+"showRailLearnMore": {
+  "type": "boolean",
+  "title": "Show Learn More in product rail",
+  "description": "Show the offer details link inside the product rail. Does not affect other product displays.",
+  "default": true
+}
+```
+
+After changing a product record, refresh its preview and product index using
+the site's normal content workflow. Confirm `offerShowRailLearnMore` is present
+in `/products/query-index.json` before checking the rail.
+
 ## Finding records
 
 Content language defaults to French for `/fr/` documents and English otherwise;

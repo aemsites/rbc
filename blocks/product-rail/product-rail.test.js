@@ -5,6 +5,7 @@ import { rateSpan } from '../../utils/rates.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
 
 jest.mock('../../utils/products.js', () => ({
+  ...jest.requireActual('../../utils/products.js'),
   getProduct: jest.fn(),
   offerCells: jest.fn(),
 }));
@@ -172,6 +173,25 @@ describe('product-rail decorate', () => {
     const fees = block.querySelectorAll('.product-rail-fee');
     expect(fees.length).toBeGreaterThanOrEqual(2);
     expect(rateSpan).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [undefined, true],
+    [true, true],
+    ['true', true],
+    [false, false],
+    ['false', false],
+    ['', true],
+  ])('passes offerShowRailLearnMore=%p to the offer renderer as %p', async (value, expected) => {
+    getProduct.mockResolvedValue({ ...BASE, offerShowRailLearnMore: value });
+    const block = makeBlock();
+    placeInDocument(block);
+    await decorate(block);
+    expect(offerCells).toHaveBeenCalledWith(
+      expect.objectContaining({ offerShowRailLearnMore: value }),
+      expect.any(Object),
+      { disclose: true, showLearnMore: expected },
+    );
   });
 
   test('calls rateSpan when rateRateCode is set', async () => {

@@ -28,7 +28,10 @@ function railRows(product, ph) {
   if (product.cardImage) {
     rows.push(row(picture(product.cardImage, product.cardImageAlt), `<p>${escapeHtml(product.categoryLabel)}</p>`));
   }
-  const offer = offerCells(product, ph, { disclose: true });
+  const offer = offerCells(product, ph, {
+    disclose: true,
+    showLearnMore: product.offerShowRailLearnMore !== false && product.offerShowRailLearnMore !== 'false',
+  });
   if (offer) {
     offerIndex = rows.length;
     rows.push(row(...offer));

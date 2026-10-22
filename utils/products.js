@@ -88,7 +88,7 @@ function longDate(iso) {
 }
 
 // label and body cells of a product's current offer, as the rail and featured cards show it
-export function offerCells(product, ph, { disclose = false } = {}) {
+export function offerCells(product, ph, { disclose = false, showLearnMore = true } = {}) {
   if (!product.offerHeadline) return null;
   const image = product.offerImage
     ? createOptimizedPicture(product.offerImage, product.offerImageAlt, false, [{ width: '750' }]).outerHTML : '';
@@ -101,7 +101,7 @@ export function offerCells(product, ph, { disclose = false } = {}) {
   if (disclose) {
     const url = product.offerDetailsUrl;
     const here = url && new URL(url, window.location.href).pathname === window.location.pathname;
-    const more = url && !here ? `<p class="link-wrapper"><a href="${safeUrl(url)}" target="_blank" rel="noopener">${escapeHtml(ph.learnMore || 'Learn More')}</a></p>` : '';
+    const more = showLearnMore && url && !here ? `<p class="link-wrapper"><a href="${safeUrl(url)}" target="_blank" rel="noopener">${escapeHtml(ph.learnMore || 'Learn More')}</a></p>` : '';
     return [
       label,
       `${image}${headline}<details class="disclosure"><summary>${escapeHtml(ph.viewOfferDetails || 'View Offer Details')}</summary>${conditions}${more}</details>`,
