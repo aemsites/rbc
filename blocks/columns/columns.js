@@ -65,12 +65,41 @@ export default function decorate(block) {
     }
   });
 
+  if (block.classList.contains('mobile-app')) {
+    block.querySelectorAll(':scope > div > div').forEach((col) => {
+      const rating = col.querySelector(':scope > p:has(> strong):has(> picture, > img)');
+      if (!rating) return;
+      const icon = rating.previousElementSibling;
+      const description = rating.nextElementSibling;
+      const summary = createElement('div', { class: 'columns-app-summary' });
+      const body = createElement('div');
+      const detail = createElement('span', { class: 'columns-app-rating-detail' });
+      const score = rating.querySelector(':scope > strong');
+      [...rating.childNodes].filter((node) => node !== score)
+        .forEach((node) => detail.append(node));
+      rating.append(detail);
+      rating.classList.add('columns-app-rating');
+      rating.before(summary);
+      if (icon?.matches('p:has(> :is(picture, img):only-child)') && !icon.textContent.trim()) {
+        icon.classList.add('columns-app-icon');
+        summary.append(icon);
+      }
+      body.append(rating);
+      if (description?.matches('p') && !description.querySelector('a, strong, picture, img')) {
+        body.append(description);
+      }
+      summary.append(body);
+    });
+  }
+
   // logos: DA saves each logo in its own paragraph; gather each run into one so they form a grid
-  if (block.classList.contains('logos')) {
-    const isLogo = (el) => el?.matches('p') && el.querySelector('picture, img') && !el.textContent.trim();
+  if (block.classList.contains('logos') || block.classList.contains('mobile-app')) {
+    const isLogo = (el) => el?.matches('p') && el.querySelector(
+      block.classList.contains('mobile-app') ? 'a > picture, a > img' : 'picture, img',
+    ) && !el.textContent.trim();
     const isEmpty = (el) => el?.matches('p') && !el.childElementCount && !el.textContent.trim();
     block.querySelectorAll(':scope > div > div > p').forEach((p) => {
-      if (!p.isConnected || !isLogo(p)) return;
+      if (!block.contains(p) || !isLogo(p)) return;
       let next = p.nextElementSibling;
       while (isEmpty(next) || isLogo(next)) {
         const following = next.nextElementSibling;
