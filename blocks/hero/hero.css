@@ -95,19 +95,6 @@ main > .section.hero-container:has(
   }
 }
 
-/* a badge after the headings (the offers page): live spaces heading, badge, note and button evenly */
-.hero.hero-badge-after .hero-eyebrow {
-  margin: var(--space-l) 0 0;
-}
-
-.hero.hero-badge-after .hero-note {
-  margin-top: var(--space-xl);
-}
-
-.hero.hero-badge-after .hero-note + .button-wrapper {
-  margin-top: var(--space-xl);
-}
-
 .hero .hero-note {
   display: flex;
   align-items: center;
@@ -142,6 +129,19 @@ main > .section.hero-container:has(
   width: 14px;
   height: 14px;
   padding-right: var(--space-3xs);
+}
+
+/* a badge after the headings (the offers page): live spaces heading, badge, note and button evenly */
+.hero.hero-badge-after .hero-eyebrow {
+  margin: var(--space-l) 0 0;
+}
+
+.hero.hero-badge-after .hero-note {
+  margin-top: var(--space-xl);
+}
+
+.hero.hero-badge-after .hero-note + .button-wrapper {
+  margin-top: var(--space-xl);
 }
 
 .hero-columns > div {
