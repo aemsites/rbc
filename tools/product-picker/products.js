@@ -19,6 +19,10 @@ export function siteOrigin(context) {
   return `https://main--${repo}--${org}.aem.live`;
 }
 
+export function catalogOrigin(context) {
+  return siteOrigin(context).replace(/\.aem\.live$/, '.preview.da.live');
+}
+
 function validateProductPath(path) {
   if (typeof path !== 'string' || !/^\/(?:fr\/)?products\/[a-zA-Z0-9_./-]+$/.test(path)
     || path.includes('//') || path.endsWith('/') || path.split('/').some((part) => part === '.' || part === '..')) {
