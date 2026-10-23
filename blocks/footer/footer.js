@@ -82,7 +82,8 @@ export default async function decorate(block) {
   block.textContent = '';
 
   const sectionMeta = getMetadata('footer');
-  if (sectionMeta) {
+  // campaign pages keep only the bottom copyright/legal bar, like header: campaign
+  if (sectionMeta && sectionMeta !== 'campaign') {
     const fragment = await loadFooterFragment(new URL(sectionMeta, window.location).pathname);
     const columns = fragment && buildColumns(fragment);
     if (columns) block.append(band('footer-columns-band', columns));

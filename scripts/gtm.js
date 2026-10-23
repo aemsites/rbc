@@ -8,7 +8,7 @@ const PROD_HOSTS = ['main--rbc--aemsites.aem.live', 'www.rbcroyalbank.com'];
 const SECURITY_TYPE = 'public';
 const CMS_TYPE = 'aem';
 // Manually maintained DataLayer change date (MMDDYYYY); see AGENTS.md.
-const LAST_UPDATED = '10152026';
+const LAST_UPDATED = '10222026';
 // V6's exact domain list is for analytics classification, not navigation or security.
 const RBC_MANAGED_HOSTS = new Set([
   'www.rbcroyalbank.com',
@@ -156,20 +156,25 @@ function environment() {
   return 'dev';
 }
 
+function isAccountSelectorTool() {
+  return Boolean(document.querySelector('main .account-selector:not(.short):not(.slider)'));
+}
+
 // Nested page keys follow the v6 reference table.
 // lob / page-type / content-group / business-segment are page metadata that must be authored
 // per-page or bulk-applied via the metadata sheet.
 function initialPushData() {
+  const accountSelector = isAccountSelectorTool();
   return {
     page: defined({
-      lob: getMetadata('lob'),
-      page_type: getMetadata('page-type'),
-      content_group: getMetadata('content-group'),
+      lob: accountSelector ? 'accounts' : getMetadata('lob'),
+      page_type: accountSelector ? 'tools & calculators' : getMetadata('page-type'),
+      content_group: accountSelector ? 'chequing accounts : account selector tool' : getMetadata('content-group'),
       security_type: SECURITY_TYPE,
       cms_type: CMS_TYPE,
       page_language: SHEETS[document.documentElement.lang]
         || (document.documentElement.lang || 'en').split('-')[0],
-      business_segment: getMetadata('business-segment'),
+      business_segment: accountSelector ? 'personal' : getMetadata('business-segment'),
       environment: environment(),
       last_updated: LAST_UPDATED,
       error_code: window.isErrorPage ? window.errorCode : undefined,
@@ -247,6 +252,7 @@ function initClickTracking() {
 }
 
 function trackPageView() {
+  if (isAccountSelectorTool()) return;
   window.dataLayer.push({
     event: 'page_view',
     page_title: document.title,
@@ -259,9 +265,19 @@ function trackPageView() {
 function initBfcacheTracking() {
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
+      if (isAccountSelectorTool()) {
+        window.dispatchEvent(new Event('account-selector:restore'));
+        return;
+      }
       trackPageView();
     }
   });
+}
+
+function flushAccountSelectorQueue() {
+  const queued = window.rbcDataLayerQueue || [];
+  window.rbcDataLayerReady = true;
+  queued.splice(0).forEach((event) => window.dataLayer.push(event));
 }
 
 function pushGlobalParameters() {
@@ -280,6 +296,7 @@ function pushGlobalParameters() {
     ...queryData(),
   });
 
+  flushAccountSelectorQueue();
   trackPageView();
 
   initClickTracking();

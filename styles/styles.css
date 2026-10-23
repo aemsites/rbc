@@ -360,8 +360,44 @@ main > .section.dark-background p > sub:only-child {
   text-align: start;
 }
 
+/* layout rules in blocks must never reveal a closed tooltip */
+.tooltip[popover]:not(:popover-open) {
+  display: none;
+}
+
+.tooltip:popover-open {
+  padding-inline-end: calc(var(--space-s) + 24px);
+}
+
 .tooltip strong {
   display: block;
+}
+
+.tooltip-close {
+  position: sticky;
+  top: 0;
+  float: inline-end;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: calc(-24px - var(--space-xs));
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--link-color);
+  cursor: pointer;
+}
+
+.tooltip-close::before,
+.tooltip-close::after {
+  content: "";
+  position: absolute;
+  inset: 50% 3px auto;
+  border-top: 1.5px solid currentcolor;
+  rotate: 45deg;
+}
+
+.tooltip-close::after {
+  rotate: -45deg;
 }
 
 /* disclosures: a "+ label" toggle that opens the copy under it (#44) */
