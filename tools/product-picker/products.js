@@ -1,4 +1,3 @@
-export const PRODUCT_ORIGIN = 'https://main--rbc--aemsites.aem.live';
 export const INDEX_PATH = '/products/query-index.json';
 
 const OFFER_FIELDS = ['offerId', 'offerName', 'offerHeadline', 'offerBadge', 'offerEyebrow',
@@ -10,12 +9,26 @@ export function languageForPath(path = '') {
   return path.startsWith('/fr/') ? 'fr' : 'en';
 }
 
-export function productURL(path) {
+export function siteOrigin(context) {
+  const { org, repo } = context || {};
+  const valid = (value) => typeof value === 'string'
+    && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(value);
+  if (!valid(org) || !valid(repo)) {
+    throw new Error('The editor did not provide a valid DA organization and site.');
+  }
+  return `https://main--${repo}--${org}.aem.live`;
+}
+
+function validateProductPath(path) {
   if (typeof path !== 'string' || !/^\/(?:fr\/)?products\/[a-zA-Z0-9_./-]+$/.test(path)
     || path.includes('//') || path.endsWith('/') || path.split('/').some((part) => part === '.' || part === '..')) {
     throw new Error('Invalid product path.');
   }
-  return `${PRODUCT_ORIGIN}${path}`;
+}
+
+export function productURL(path, origin) {
+  validateProductPath(path);
+  return new URL(path, origin).href;
 }
 
 export function offerValue(offer) {
@@ -43,7 +56,7 @@ export function normalizeProduct(row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) {
     throw new Error('Invalid product record.');
   }
-  productURL(row.path);
+  validateProductPath(row.path);
   const product = {
     path: row.path,
     language: languageForPath(row.path),
@@ -62,12 +75,12 @@ export function normalizeProduct(row) {
   return product;
 }
 
-export async function loadProducts(fetcher = fetch, signal = null) {
+export async function loadProducts(origin, fetcher = fetch, signal = null) {
   const rows = [];
   let offset = 0;
   let total;
   do {
-    const url = offset ? `${INDEX_PATH}?offset=${offset}` : INDEX_PATH;
+    const url = new URL(offset ? `${INDEX_PATH}?offset=${offset}` : INDEX_PATH, origin).href;
     // Each page determines the next offset, so pagination must be sequential.
     // eslint-disable-next-line no-await-in-loop
     const response = await fetcher(url, { signal, cache: 'no-store' });
