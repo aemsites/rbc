@@ -25,9 +25,37 @@
   max-width: none;
 }
 
+.product main > .section.beside-rail.avion {
+  position: relative;
+  padding-bottom: 145px;
+}
+
+.product main > .section.beside-rail.avion::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 164px;
+  height: 121px;
+  background: url("/media/shield-wave-avion-logo.png") no-repeat right bottom / contain;
+  pointer-events: none;
+}
+
+@media (width >= 1200px) {
+  .product main > .section.beside-rail.avion {
+    padding-bottom: var(--space-xl);
+  }
+
+  .product main > .section.avion > .default-content-wrapper:last-child {
+    min-height: 89px;
+    padding-inline-end: 188px;
+  }
+}
+
 @media (width >= 768px) {
   .product main {
     --rail-gap: var(--space-m);
+
     display: grid;
     grid-template-columns:
       minmax(var(--space-xl), 1fr)

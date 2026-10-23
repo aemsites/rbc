@@ -100,15 +100,14 @@ header .nav-utility-band .icon {
   padding-right: var(--space-3xs);
 }
 
-/* live marks AdChoices with its blue triangle after the text, on desktop and in the drawer */
-header .nav-utility-adchoices::after {
-  content: "";
-  display: inline-block;
+header .utility .icon-adchoices {
+  display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
   width: 9px;
   height: 9px;
-  margin-left: 5px;
-  background: url('../../icons/adchoices.svg') center / contain no-repeat;
+  margin-inline-start: 5px;
+  padding: 0;
 }
 
 header .nav-lob-list>li>a[aria-current="page"] {

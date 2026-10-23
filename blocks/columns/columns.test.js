@@ -53,6 +53,70 @@ function addRow(block, cellsHtml) {
   block.append(row);
 }
 
+describe('mobile-app', () => {
+  test.each(['4.7', '4,7'])('groups authored rating %s without replacing its disclaimer', (score) => {
+    const block = makeBlock(['<img src="/phones.png" alt="">', `
+      <h2>Mobile app</h2>
+      <p><picture><img src="/app.png" alt=""></picture></p>
+      <p><strong>${score}</strong> <picture><img src="/stars.png" alt=""></picture>
+      <br>stars out of 5<sup><a href="#rating">33</a></sup></p>
+      <p>App description</p>
+      <p><strong>Download now</strong></p>
+      <p><a href="/apple"><picture><img src="/apple.png" alt="Apple"></picture></a></p>
+      <p></p>
+      <p><a href="/google"><img src="/google.png" alt="Google"></a></p>
+      <p>Text RBC</p>
+    `], ['mobile-app']);
+    const disclaimer = block.querySelector('sup');
+    decorate(block);
+    const summary = block.querySelector('.columns-app-summary');
+    expect(summary.querySelector('.columns-app-icon img').getAttribute('src')).toBe('/app.png');
+    expect(summary.querySelector('.columns-app-rating > strong').textContent).toBe(score);
+    expect(summary.querySelector('.columns-app-rating-detail sup')).toBe(disclaimer);
+    expect(summary.textContent).toContain('App description');
+    expect(summary.textContent).not.toContain('Download now');
+    expect(block.querySelector('p:has(a[href="/apple"])').querySelectorAll('a')).toHaveLength(2);
+    expect(block.querySelector(':scope > div > div:last-child > p:last-child').textContent)
+      .toBe('Text RBC');
+    block.remove();
+  });
+
+  test('allows a missing app icon or description', () => {
+    const block = makeBlock(['', `
+      <h2>Mobile app</h2>
+      <p><strong>4.7</strong> <img src="/stars.png" alt=""><br>stars out of 5</p>
+      <p><strong>Download now</strong></p>
+    `], ['mobile-app']);
+    decorate(block);
+    expect(block.querySelector('.columns-app-icon')).toBeNull();
+    expect(block.querySelector('.columns-app-summary').textContent).not.toContain('Download now');
+    expect(block.querySelector('.columns-app-rating')).not.toBeNull();
+  });
+
+  test.each([[[]], [['mobile-app']]])('leaves plain rating copy intact for classes %j', (classes) => {
+    const block = makeBlock(['', '<h2>App</h2><p>4.7 stars out of 5</p>'], classes);
+    decorate(block);
+    expect(block.querySelector('.columns-app-summary')).toBeNull();
+    expect(block.textContent).toContain('4.7 stars out of 5');
+  });
+
+  test('does not group a rating in standard columns', () => {
+    const block = makeBlock(['', '<p><strong>4.7</strong> <img src="/stars.png" alt=""></p>']);
+    decorate(block);
+    expect(block.querySelector('.columns-app-summary')).toBeNull();
+  });
+
+  test('keeps logo grouping working while a fragment is detached', () => {
+    const block = makeBlock([
+      '<p><img src="/first.png" alt="First"></p><p></p><p><img src="/second.png" alt="Second"></p>',
+      '<p>Copy</p>',
+    ], ['logos']);
+    decorate(block);
+    expect(block.querySelector(':scope > div > div:first-child').children).toHaveLength(1);
+    expect(block.querySelector('p').querySelectorAll('img')).toHaveLength(2);
+  });
+});
+
 // ── column count classes ───────────────────────────────────────────────────
 
 describe('decorate', () => {
