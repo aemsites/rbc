@@ -1,5 +1,5 @@
 import {
-  loadProducts, normalizeProduct, offerValue, productURL, siteOrigin,
+  catalogOrigin, loadProducts, normalizeProduct, offerValue, productURL, siteOrigin,
 } from './products.js';
 
 describe('DA site context', () => {
@@ -10,6 +10,7 @@ describe('DA site context', () => {
     expect(siteOrigin(context)).toBe(origin);
     expect(productURL('/fr/products/advantage-banking', siteOrigin(context)))
       .toBe(`${origin}/fr/products/advantage-banking`);
+    expect(catalogOrigin(context)).toBe(origin.replace('.aem.live', '.preview.da.live'));
   });
 
   test.each([
@@ -20,6 +21,7 @@ describe('DA site context', () => {
     { org: 'royal-bank.evil.test', repo: 'banking' },
   ])('rejects missing or invalid context rather than using the host catalog: %j', (context) => {
     expect(() => siteOrigin(context)).toThrow('valid DA organization and site');
+    expect(() => catalogOrigin(context)).toThrow('valid DA organization and site');
   });
 
   test.each(['/products/../other', '//other.test/products/account', 'https://other.test/products/account'])(
@@ -32,7 +34,7 @@ describe('DA site context', () => {
 });
 
 test('loads every index page from the editor site and preserves offer insertion values', async () => {
-  const origin = siteOrigin({ org: 'royal-bank', repo: 'banking' });
+  const origin = catalogOrigin({ org: 'royal-bank', repo: 'banking' });
   const row = {
     path: '/products/advantage-banking',
     name: 'Advantage Banking',

@@ -15,9 +15,12 @@ Opening that URL directly does not connect to the editor: launch through DA.
 
 The plugin uses the editor's DA organization and site (`context.org` and
 `context.repo`) to fetch
-`https://main--{site}--{org}.aem.live/products/query-index.json`, including all index
-pages. Product links use that same origin, regardless of where the plugin is
-hosted. Any DA organization and site can use the plugin, provided its product
+`https://main--{site}--{org}.preview.da.live/products/query-index.json`, including all
+index pages. The DA preview endpoint supports cross-origin catalog requests;
+`.aem.live` does not generally provide the CORS headers required when the tool
+is hosted elsewhere. Inserted product links still use
+`https://main--{site}--{org}.aem.live`, regardless of where the plugin is hosted.
+Any DA organization and site can use the plugin, provided its product
 index follows the expected schema and is accessible from the plugin's origin.
 There is no fallback to the hosting site's catalog.
 

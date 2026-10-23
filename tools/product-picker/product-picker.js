@@ -1,7 +1,7 @@
 /* eslint-disable no-console -- Author-visible errors also need developer diagnostics. */
 import { createElement } from '../../utils/dom.js';
 import {
-  languageForPath, loadProducts, matchingItems, offerValue, productURL, siteOrigin,
+  catalogOrigin, languageForPath, loadProducts, matchingItems, offerValue, productURL, siteOrigin,
 } from './products.js';
 
 const root = document.querySelector('.rbc-picker');
@@ -12,6 +12,7 @@ const state = {
   selected: null,
   actions: null,
   origin: null,
+  catalogOrigin: null,
   loading: false,
   loaded: false,
   inserting: false,
@@ -205,7 +206,7 @@ async function refresh() {
   setLoading(true);
   find('status').textContent = 'Loading products and offers...';
   try {
-    const { products, warnings } = await loadProducts(state.origin, fetch, request.signal);
+    const { products, warnings } = await loadProducts(state.catalogOrigin, fetch, request.signal);
     if (request !== state.request) return;
     state.products = products;
     state.loaded = true;
@@ -261,6 +262,7 @@ async function init() {
       }),
     ]);
     state.origin = siteOrigin(context);
+    state.catalogOrigin = catalogOrigin(context);
     if (['sendHTML', 'sendText'].some((name) => typeof actions?.[name] !== 'function')) {
       throw new Error('The editor does not provide the required insertion actions.');
     }

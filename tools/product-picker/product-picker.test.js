@@ -38,7 +38,7 @@ test('connects from another DA site and uses its catalog for product and offer i
     expect(document.querySelector('.picker-error').hidden).toBe(true);
     expect(document.querySelector('.picker-language').value).toBe('fr');
     expect(global.fetch).toHaveBeenCalledWith(
-      'https://main--banking--royal-bank.aem.live/products/query-index.json',
+      'https://main--banking--royal-bank.preview.da.live/products/query-index.json',
       expect.objectContaining({ cache: 'no-store' }),
     );
     document.querySelector('.picker-list button').click();
