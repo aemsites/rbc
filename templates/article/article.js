@@ -27,7 +27,52 @@ const FRENCH = {
   copied: 'Copié',
   linkCopied: 'Lien copié dans le presse-papiers',
 };
-const labelDefaults = () => ((document.documentElement.lang || '').startsWith('fr') ? FRENCH : {});
+
+// Chinese labels; {date}, {minutes} and {author} place the value inside the label, as the
+// source's "阅读时长 9 分钟" needs
+const SIMPLIFIED_CHINESE = {
+  published: '发布于 {date}',
+  minRead: '阅读时长 {minutes} 分钟',
+  by: '作者：{author}',
+  shareThisArticle: '分享本文',
+  topics: '主题：',
+  onThisPage: '本页内容',
+  shareOn: '分享至',
+  opensInNewWindow: '在新窗口中打开',
+  shareEmailBody: '您可能会对这篇 RBC 文章感兴趣：',
+  email: '电子邮件',
+  copyUrl: '复制网址',
+  copied: '已复制',
+  linkCopied: '链接已复制到剪贴板',
+};
+
+const TRADITIONAL_CHINESE = {
+  published: '發佈日期：{date}',
+  minRead: '閱讀全文需時 {minutes} 分鐘',
+  by: '作者：{author}',
+  shareThisArticle: '分享本文',
+  topics: '主題：',
+  onThisPage: '本頁內容',
+  shareOn: '分享至',
+  opensInNewWindow: '在新視窗中開啟',
+  shareEmailBody: '您可能會對這篇 RBC 文章感興趣：',
+  email: '電子郵件',
+  copyUrl: '複製網址',
+  copied: '已複製',
+  linkCopied: '連結已複製到剪貼簿',
+};
+
+const LABEL_DEFAULTS = { fr: FRENCH, 'zh-hans': SIMPLIFIED_CHINESE, 'zh-hant': TRADITIONAL_CHINESE };
+const labelDefaults = () => {
+  const lang = (document.documentElement.lang || '').toLowerCase();
+  const key = Object.keys(LABEL_DEFAULTS).find((k) => lang.startsWith(k));
+  return key ? LABEL_DEFAULTS[key] : {};
+};
+
+// puts the value in the label's {slot}, or after the label when it has none
+const fill = (label, slot, value) => (label.includes(`{${slot}}`)
+  ? label.replace(`{${slot}}`, value)
+  : `${label} ${value}`);
 
 // topics are tagger keys resolved against the taxonomy sheet. Unknown values keep the old
 // derived link on English pages, where the label slug matches the topic page
@@ -55,8 +100,10 @@ function readTime(sections) {
 function buildDateLine(sections, ph) {
   const parts = [];
   const date = getMetadata('publication-date');
-  if (date) parts.push(`${ph.published || 'Published'} ${formatDate(date)}`);
-  parts.push(`${readTime(sections)} ${ph.minRead || 'Min Read'}`);
+  if (date) parts.push(fill(ph.published || 'Published', 'date', formatDate(date)));
+  const minutes = readTime(sections);
+  const minRead = ph.minRead || 'Min Read';
+  parts.push(minRead.includes('{minutes}') ? minRead.replace('{minutes}', minutes) : `${minutes} ${minRead}`);
   return createElement('p', { class: 'article-date' }, parts.join(' • '));
 }
 
@@ -162,7 +209,7 @@ function decorateHeader(header, sections, ph, taxonomy, options) {
 
   const author = getMetadata('author');
   if (options.byline && author) {
-    h1.after(createElement('p', { class: 'article-byline' }, `${ph.by || 'By'} ${author}`));
+    h1.after(createElement('p', { class: 'article-byline' }, fill(ph.by || 'By', 'author', author)));
   }
 
   const picture = content.querySelector('picture');
