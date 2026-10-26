@@ -22,8 +22,8 @@ const LEGACY_METADATA = {
   },
   "/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students": {
     "hreflang-fr-ca": "/nouveaux-arrivants/etudiants-etrangers/article/trouver-le-meilleur-compte-bancaire-pour-etudiant-etranger",
-    "hreflang-zh-hans": "https://www.rbcroyalbank.com/sc/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students.html",
-    "hreflang-zh-hant": "https://www.rbcroyalbank.com/tc/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students.html",
+    "hreflang-zh-hans": "/sc/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students",
+    "hreflang-zh-hant": "/tc/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students",
     "json-ld": "{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Personal\",\"item\":\"https://www.rbcroyalbank.com/personal.html\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Newcomers to Canada\",\"item\":\"https://www.rbcroyalbank.com/new-to-canada\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"Studying in Canada\",\"item\":\"https://www.rbcroyalbank.com/new-to-canada/international-students\"},{\"@type\":\"ListItem\",\"position\":4,\"name\":\"How to Find the Best Bank Account for International Students?\",\"item\":\"https://www.rbcroyalbank.com/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students\"}]}"
   },
   "/fr/comptes-bancaires/comptes-depargne/fonctionnement-des-interets-sur-un-compte-depargne": {
@@ -53,8 +53,8 @@ const LEGACY_METADATA = {
   "/nouveaux-arrivants/etudiants-etrangers/article/trouver-le-meilleur-compte-bancaire-pour-etudiant-etranger": {
     "lang": "fr-CA",
     "hreflang-en-ca": "/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students",
-    "hreflang-zh-hans": "https://www.rbcroyalbank.com/sc/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students.html",
-    "hreflang-zh-hant": "https://www.rbcroyalbank.com/tc/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students.html",
+    "hreflang-zh-hans": "/sc/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students",
+    "hreflang-zh-hant": "/tc/new-to-canada/international-students/article/how-to-find-the-best-bank-account-for-international-students",
     "page-type": "article",
     "json-ld": "{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Particuliers\",\"item\":\"https://www.rbcroyalbank.com/fr/personal.html\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Nouveaux arrivants au Canada\",\"item\":\"https://www.rbcroyalbank.com/nouveaux-arrivants\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"Étudier au Canada\",\"item\":\"https://www.rbcroyalbank.com/nouveaux-arrivants/etudiants-etrangers\"},{\"@type\":\"ListItem\",\"position\":4,\"name\":\"Trouver le meilleur compte bancaire pour étudiant étranger\",\"item\":\"https://www.rbcroyalbank.com/nouveaux-arrivants/etudiants-etrangers/article/trouver-le-meilleur-compte-bancaire-pour-etudiant-etranger\"}]}"
   },
@@ -104,6 +104,8 @@ const LEGACY_METADATA = {
 
 const H = { before: 'beforeTransform', after: 'afterTransform' };
 const ORIGIN = 'https://www.rbcroyalbank.com';
+// sections not migrated in this release; links into them keep the live site's address
+const OFF_SITE_PREFIXES = ['/en-ca/my-money-matters/', '/fr-ca/mes-finances-dabord/', '/banking-services/'];
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july',
   'august', 'september', 'october', 'november', 'december'];
 const MONTHS_FR = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet',
@@ -517,6 +519,13 @@ export default function transform(hookName, element, payload) {
     // "Share This Article" ("Partager cet article") heading paragraph.
     element.querySelectorAll('p').forEach((p) => {
       if (/^(share this article|partager cet article)$/i.test(text(p))) p.remove();
+    });
+
+    // Sections that stay on www.rbcroyalbank.com for this release: some source pages link
+    // to them site-relative, so point those links at the live site, address unchanged.
+    element.querySelectorAll('a[href^="/"]:not([href^="//"])').forEach((a) => {
+      const href = a.getAttribute('href');
+      if (OFF_SITE_PREFIXES.some((prefix) => href.startsWith(prefix))) a.setAttribute('href', `${ORIGIN}${href}`);
     });
 
     // Site-relative links point at pages on the new site, which have no .html extension.
