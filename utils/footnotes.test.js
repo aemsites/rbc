@@ -177,8 +177,58 @@ describe('resolveRefLinks', () => {
     await resolveRefLinks(document.getElementById('root'));
     const a = document.querySelector('#root a');
     expect(a.textContent).toBe('RemoteLabel');
+    expect(a.getAttribute('href')).toBe('/remote-pg-x9#legal-remotelabel');
     expect(a.target).toBe('_blank');
     expect(a.rel).toBe('noopener');
+    expect(a.hasAttribute('data-ref')).toBe(false);
+    expect(a.hasAttribute('data-page')).toBe(false);
+  });
+
+  test('prefers a local mapping without fetching the remote page', async () => {
+    global.fetch = jest.fn();
+    document.body.innerHTML = `
+      <div class="disclaimers"><ul>
+        <li data-id="local-first" data-label="2">Local note</li>
+      </ul></div>
+      <div id="root">${footnoteSup('local-first', '/other-offer')}</div>
+    `;
+    await resolveRefLinks(document.getElementById('root'));
+    const a = document.querySelector('#root a');
+    expect(a.getAttribute('href')).toBe('#legal-2');
+    expect(a.target).toBe('');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  test('keeps remote offer badge symbols unlinked and shares the remote lookup', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: async () => `<div class="disclaimers">
+        <div><div>†</div><div>Offer terms</div><div>plain-offer, linked-offer</div></div>
+      </div>`,
+    });
+    document.body.innerHTML = `<div id="root">
+      <p id="badge">${footnoteSup('plain-offer', '/plain-offer-page', { plain: true })}</p>
+      <p id="headline">${footnoteSup('linked-offer', '/plain-offer-page')}</p>
+    </div>`;
+    await resolveRefLinks(document.getElementById('root'));
+    expect(document.querySelector('#badge a')).toBeNull();
+    expect(document.querySelector('#badge sup').textContent).toBe('†');
+    expect(document.querySelector('#badge sup').className).toBe('footnote-plain');
+    expect(document.querySelector('#headline a').getAttribute('href')).toBe('/plain-offer-page#legal-dagger');
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not intercept a remote link when a local disclaimer has the same label', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers"><details><summary>Legal</summary><ul>
+        <li data-label="†" id="legal-dagger">Different local terms</li>
+      </ul></details></div>
+      <a class="footnote" data-label="†" href="/another-offer#legal-dagger" target="_blank">†</a>
+    `;
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    document.querySelector('a').dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
+    expect(document.querySelector('details').open).toBe(false);
   });
 
   test('sorts numeric labels within a sup', async () => {
