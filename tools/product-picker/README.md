@@ -13,10 +13,20 @@ Add this entry to the DA site configuration's library sheet:
 
 Opening that URL directly does not connect to the editor: launch through DA.
 
-The plugin fetches same-origin `/products/query-index.json`, including all index
-pages. Verify that endpoint is available before registering.
-Product links always point to main, regardless of where the plugin is hosted.
-Only the `aemsites/rbc` DA context is accepted.
+The plugin uses the editor's DA organization and site (`context.org` and
+`context.repo`) to fetch
+`https://main--{site}--{org}.preview.da.live/products/query-index.json`, including all
+index pages. The DA preview endpoint supports cross-origin catalog requests;
+`.aem.live` does not generally provide the CORS headers required when the tool
+is hosted elsewhere. Inserted product links still use
+`https://main--{site}--{org}.aem.live`, regardless of where the plugin is hosted.
+Any DA organization and site can use the plugin, provided its product
+index follows the expected schema and is accessible from the plugin's origin.
+There is no fallback to the hosting site's catalog.
+
+The registration URL above can be reused by another DA site, or replaced with
+that site's own hosted copy of the tool. Launch through DA so the editor can
+provide the organization, site, and insertion actions.
 
 ## Products
 
@@ -30,7 +40,8 @@ stays open for further selections and insertions:
 
 This references the structured record, not its public `productPage` or application
 URL. The visible text is the indexed relative path; the destination is the full
-EDS URL. Product variants remain separate records.
+EDS URL for the editor's site (the example above uses `aemsites/rbc`).
+Product variants remain separate records.
 
 Product references are supported by `product-summary`, `cards (product)`,
 `product-rail`, the visitor-facing `product-picker` block, `account-selector`,

@@ -33,9 +33,44 @@ async function fill(button, popover, key) {
   // If the sheet authoring pipeline changes to accept untrusted input,
   // sanitize here with DOMPurify.
   popover.innerHTML = `${tip.Title ? `<strong>${tip.Title}</strong> ` : ''}${tip.Text}`;
+  popover.prepend(createElement('button', {
+    type: 'button',
+    class: 'tooltip-close',
+    'aria-label': ph.close || 'Close',
+    popovertarget: popover.id,
+    popovertargetaction: 'hide',
+  }));
+}
+
+const openTooltips = () => [...document.querySelectorAll('.tooltip[popover]')]
+  .filter((tip) => tip.matches(':popover-open'));
+
+const hide = (tip) => {
+  try { tip.hidePopover(); } catch { /* already closed or detached */ }
+};
+
+// Native light dismiss is unreliable once content re-renders or embedded
+// webviews swallow clicks, so enforce one-open and outside/Esc dismissal.
+function listen() {
+  if (listen.done) return;
+  listen.done = true;
+  document.addEventListener('toggle', (e) => {
+    if (e.newState !== 'open' || !e.target.matches?.('.tooltip[popover]')) return;
+    openTooltips().filter((tip) => tip !== e.target).forEach(hide);
+  }, true);
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest?.('.tooltip-trigger');
+    openTooltips()
+      .filter((tip) => !tip.contains(e.target) && trigger?.getAttribute('popovertarget') !== tip.id)
+      .forEach(hide);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') openTooltips().forEach(hide);
+  });
 }
 
 export default function decorateTooltips(main) {
+  listen();
   main.querySelectorAll('a[href^="#tooltip-"]').forEach((a) => {
     count += 1;
     const id = `tooltip-${count}`;
@@ -44,6 +79,7 @@ export default function decorateTooltips(main) {
     const button = createElement('button', {
       type: 'button',
       class: ['tooltip-trigger', icon && 'tooltip-icon'],
+      'data-tooltip-key': key,
       popovertarget: id,
       style: `anchor-name: --${id}`,
     }, icon ? '' : a.textContent);

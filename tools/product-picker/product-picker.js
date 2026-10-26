@@ -1,7 +1,7 @@
 /* eslint-disable no-console -- Author-visible errors also need developer diagnostics. */
 import { createElement } from '../../utils/dom.js';
 import {
-  languageForPath, loadProducts, matchingItems, offerValue, productURL,
+  catalogOrigin, languageForPath, loadProducts, matchingItems, offerValue, productURL, siteOrigin,
 } from './products.js';
 
 const root = document.querySelector('.rbc-picker');
@@ -11,6 +11,8 @@ const state = {
   products: [],
   selected: null,
   actions: null,
+  origin: null,
+  catalogOrigin: null,
   loading: false,
   loaded: false,
   inserting: false,
@@ -92,7 +94,7 @@ function renderDetails() {
   try {
     if (offer?.error) throw new Error(offer.error);
     const output = offer ? offerValue(offer) : product.path;
-    if (!offer) addDetail(details, 'Link destination', productURL(product.path));
+    if (!offer) addDetail(details, 'Link destination', productURL(product.path, state.origin));
     content.append(createElement('h3', {}, 'Exact insertion output'), createElement('pre', {}, output));
     if (!state.loading && !state.inserting) {
       selection.replaceChildren(
@@ -204,7 +206,7 @@ async function refresh() {
   setLoading(true);
   find('status').textContent = 'Loading products and offers...';
   try {
-    const { products, warnings } = await loadProducts(fetch, request.signal);
+    const { products, warnings } = await loadProducts(state.catalogOrigin, fetch, request.signal);
     if (request !== state.request) return;
     state.products = products;
     state.loaded = true;
@@ -233,7 +235,7 @@ async function insert() {
     if (offer) {
       await state.actions.sendText(offerValue(offer));
     } else {
-      const url = productURL(product.path);
+      const url = productURL(product.path, state.origin);
       await state.actions.sendHTML(createElement('a', { href: url }, product.path).outerHTML);
     }
     // The SDK sends a message without an editor acknowledgement.
@@ -256,10 +258,11 @@ async function init() {
     const { context, actions } = await Promise.race([
       sdk,
       new Promise((resolve, reject) => {
-        timeout = setTimeout(() => reject(new Error('Open this picker from the RBC DA library to connect to the editor.')), 10000);
+        timeout = setTimeout(() => reject(new Error('Open this picker from your DA library to connect to the editor.')), 10000);
       }),
     ]);
-    if (context?.org !== 'aemsites' || context?.repo !== 'rbc') throw new Error('This picker is configured for aemsites/rbc.');
+    state.origin = siteOrigin(context);
+    state.catalogOrigin = catalogOrigin(context);
     if (['sendHTML', 'sendText'].some((name) => typeof actions?.[name] !== 'function')) {
       throw new Error('The editor does not provide the required insertion actions.');
     }

@@ -420,3 +420,108 @@
 .columns.list-row ul:not(:has(.icon)) > li {
   break-inside: avoid;
 }
+
+.columns.mobile-app > div > .columns-img-col img {
+  max-width: 421px;
+  height: 339px;
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+.columns.mobile-app > div {
+  align-items: start;
+}
+
+.columns.mobile-app .columns-app-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-l);
+  margin-block: var(--space-l);
+}
+
+.columns.mobile-app .columns-app-summary > div {
+  min-width: 0;
+}
+
+.columns.mobile-app .columns-app-icon {
+  flex: 0 0 110px;
+  margin: 0;
+}
+
+.columns.mobile-app .columns-app-icon img {
+  display: block;
+  width: 110px;
+}
+
+.columns.mobile-app .columns-app-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+}
+
+.columns.mobile-app .columns-app-rating > strong {
+  font-size: var(--heading-font-size-xl);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.columns.mobile-app .columns-app-rating-detail {
+  font-size: var(--body-font-size-m);
+  line-height: 1.5;
+}
+
+.columns.mobile-app .columns-app-rating-detail img {
+  display: block;
+  width: 118px;
+}
+
+.columns.mobile-app .columns-app-rating-detail br {
+  display: none;
+}
+
+.columns.mobile-app .columns-app-summary > div > p:last-child {
+  margin-bottom: 0;
+}
+
+.columns.mobile-app .columns-app-summary > div > p + p {
+  margin-top: 15px;
+}
+
+.columns.mobile-app > div > div:not(.columns-img-col) > p:last-child {
+  font-size: var(--body-font-size-xs);
+}
+
+.columns.mobile-app p:has(> a > :is(picture, img)) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.columns.mobile-app p > a:has(> :is(picture, img)) {
+  flex: none;
+}
+
+.columns.mobile-app p > a > :is(picture, img) {
+  display: block;
+}
+
+.columns.mobile-app p > a img {
+  display: block;
+  max-height: 40px;
+}
+
+@media (width < 1024px) {
+  .columns.mobile-app > div {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+@media (width < 768px) {
+  .columns.mobile-app > div > .columns-img-col img {
+    height: 300px;
+  }
+}

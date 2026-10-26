@@ -393,10 +393,12 @@ async function loadTemplate(main) {
   }
 }
 
-// ?martech=off keeps OneTrust, Conductrics and GTM off the page, for performance testing.
+// ?martech=off keeps OneTrust, Conductrics and GTM off the page, for performance testing;
+// quick-edit (the DA editor's layout iframe) gets the same treatment.
 // Skipping consent-check.js is what removes the first two: it loads the OneTrust stub, and
 // Conductrics only ever loads from its consent callback.
-const MARTECH_OFF = new URLSearchParams(window.location.search).get('martech') === 'off';
+const PAGE_PARAMS = new URLSearchParams(window.location.search);
+const MARTECH_OFF = PAGE_PARAMS.get('martech') === 'off' || PAGE_PARAMS.has('quick-edit');
 
 /**
  * Loads everything needed to get to LCP.
@@ -500,3 +502,5 @@ async function loadPage() {
 }
 
 loadPage();
+
+if (PAGE_PARAMS.has('quick-edit')) import('../tools/quick-edit/quick-edit.js');
