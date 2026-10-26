@@ -502,5 +502,3 @@ async function loadPage() {
 }
 
 loadPage();
-
-if (PAGE_PARAMS.has('quick-edit')) import('../tools/quick-edit/quick-edit.js');
