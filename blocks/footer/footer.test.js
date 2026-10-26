@@ -62,6 +62,14 @@ describe('footer decorate', () => {
     await expect(decorate(block)).resolves.toBeUndefined();
   });
 
+  test('campaign footer keeps the bar but skips section columns', async () => {
+    getMetadata.mockImplementation((key) => (key === 'footer' ? 'campaign' : null));
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(loadFragment).toHaveBeenCalledTimes(1);
+    expect(loadFragment).toHaveBeenCalledWith('/footer');
+  });
+
   test('clears existing block content before decorating', async () => {
     const block = document.createElement('div');
     block.innerHTML = '<p>old content</p>';
