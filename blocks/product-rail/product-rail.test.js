@@ -5,6 +5,7 @@ import { rateSpan } from '../../utils/rates.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
 
 jest.mock('../../utils/products.js', () => ({
+  ...jest.requireActual('../../utils/products.js'),
   getProduct: jest.fn(),
   offerCells: jest.fn(),
 }));
@@ -155,13 +156,17 @@ describe('product-rail decorate', () => {
     getProduct.mockResolvedValue({ ...BASE, offerId: 'o1', offerName: 'Big Offer' });
     offerCells.mockReturnValue([
       '<p class="offer-label">Special</p>',
-      '<p>Get cash back on purchases today with this exclusive limited-time offer!</p><details class="disclosure"><summary>Details</summary><p>Conditions apply</p></details>',
+      '<p>Get cash back on purchases today with this exclusive limited-time offer!</p><p>Conditions apply</p><p class="link-wrapper"><a href="/offers/test">Learn More</a></p>',
     ]);
     const block = makeBlock();
     placeInDocument(block);
     await decorate(block);
     expect(block.querySelector('.product-rail-offer')).not.toBeNull();
-    expect(trackPromotion).toHaveBeenCalled();
+    expect(trackPromotion).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: 'o1', name: 'Big Offer' },
+      block.querySelector('.product-rail-offer .link-wrapper a'),
+    );
   });
 
   test('renders rate row when rateFallbackValue set without rateCode', async () => {
@@ -172,6 +177,20 @@ describe('product-rail decorate', () => {
     const fees = block.querySelectorAll('.product-rail-fee');
     expect(fees.length).toBeGreaterThanOrEqual(2);
     expect(rateSpan).not.toHaveBeenCalled();
+  });
+
+  test('always renders offer details inline and uses the authored URL for Learn More', async () => {
+    getProduct.mockResolvedValue({
+      ...BASE, offerHeadline: 'Special offer', offerDetailsUrl: '/offers/test',
+    });
+    const block = makeBlock();
+    placeInDocument(block);
+    await decorate(block);
+    expect(offerCells).toHaveBeenCalledWith(
+      expect.objectContaining({ offerDetailsUrl: '/offers/test' }),
+      expect.any(Object),
+      { inlineLearnMore: true },
+    );
   });
 
   test('calls rateSpan when rateRateCode is set', async () => {

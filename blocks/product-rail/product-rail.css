@@ -99,7 +99,6 @@
 .product-rail .product-rail-offer p + p {
   margin-top: var(--space-2xs);
   color: var(--rbc-grey-600);
-  font-size: var(--body-font-size-xs);
 }
 
 .product-rail .product-rail-offer p:has(> a:only-child) {
