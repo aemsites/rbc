@@ -11,65 +11,8 @@ const OFF = ['off', 'false', 'no', 'none'];
 
 const list = (value) => value.split(',').map((v) => v.trim()).filter(Boolean);
 
-// French labels for when the placeholders sheet has none; the sheet always wins
-const FRENCH = {
-  published: 'Publié le',
-  minRead: 'min de lecture',
-  by: 'Par',
-  shareThisArticle: 'Partager cet article',
-  topics: 'Sujets :',
-  onThisPage: 'Sur cette page',
-  shareOn: 'Partager sur',
-  opensInNewWindow: 's’ouvre dans une nouvelle fenêtre',
-  shareEmailBody: 'Cet article de RBC pourrait vous intéresser :',
-  email: 'Courriel',
-  copyUrl: 'Copier l’URL',
-  copied: 'Copié',
-  linkCopied: 'Lien copié dans le presse-papiers',
-};
-
-// Chinese labels; {date}, {minutes} and {author} place the value inside the label, as the
-// source's "阅读时长 9 分钟" needs
-const SIMPLIFIED_CHINESE = {
-  published: '发布于 {date}',
-  minRead: '阅读时长 {minutes} 分钟',
-  by: '作者：{author}',
-  shareThisArticle: '分享本文',
-  topics: '主题：',
-  onThisPage: '本页内容',
-  shareOn: '分享至',
-  opensInNewWindow: '在新窗口中打开',
-  shareEmailBody: '您可能会对这篇 RBC 文章感兴趣：',
-  email: '电子邮件',
-  copyUrl: '复制网址',
-  copied: '已复制',
-  linkCopied: '链接已复制到剪贴板',
-};
-
-const TRADITIONAL_CHINESE = {
-  published: '發佈日期：{date}',
-  minRead: '閱讀全文需時 {minutes} 分鐘',
-  by: '作者：{author}',
-  shareThisArticle: '分享本文',
-  topics: '主題：',
-  onThisPage: '本頁內容',
-  shareOn: '分享至',
-  opensInNewWindow: '在新視窗中開啟',
-  shareEmailBody: '您可能會對這篇 RBC 文章感興趣：',
-  email: '電子郵件',
-  copyUrl: '複製網址',
-  copied: '已複製',
-  linkCopied: '連結已複製到剪貼簿',
-};
-
-const LABEL_DEFAULTS = { fr: FRENCH, 'zh-hans': SIMPLIFIED_CHINESE, 'zh-hant': TRADITIONAL_CHINESE };
-const labelDefaults = () => {
-  const lang = (document.documentElement.lang || '').toLowerCase();
-  const key = Object.keys(LABEL_DEFAULTS).find((k) => lang.startsWith(k));
-  return key ? LABEL_DEFAULTS[key] : {};
-};
-
-// puts the value in the label's {slot}, or after the label when it has none
+// Labels come from the placeholders sheet. A label can carry a {date}, {minutes} or {author}
+// slot to place its value inside the text ("阅读时长 9 分钟"); without one, the value follows it.
 const fill = (label, slot, value) => (label.includes(`{${slot}}`)
   ? label.replace(`{${slot}}`, value)
   : `${label} ${value}`);
@@ -275,11 +218,10 @@ export async function decorateArticle(main, options = {}) {
     category: true, byline: true, endShare: true, shareInRail: true, ...options,
   };
   const tagged = getMetadata('topics') || (opts.category && getMetadata('category'));
-  const [placeholders, taxonomy] = await Promise.all([
+  const [ph, taxonomy] = await Promise.all([
     fetchLocalPlaceholders(),
     tagged ? fetchTaxonomy() : [],
   ]);
-  const ph = { ...labelDefaults(), ...placeholders };
   const all = [...main.querySelectorAll(':scope > .section')];
   const header = all.find((s) => s.querySelector('h1'));
   if (!header) return;
