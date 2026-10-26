@@ -279,38 +279,29 @@ describe('offerCells', () => {
     expect(result[1]).not.toContain('Learn More');
   });
 
-  test('hides only the disclosure link when disabled, preserving offer content', () => {
+  test('renders offer conditions inline and links to the authored offer URL', () => {
     const product = {
       offerHeadline: 'Summer Deal',
       offerConditions: 'Conditions apply',
       productPage: '/bank-accounts/test',
       offerDetailsUrl: 'https://www.rbcroyalbank.com/investments/psi/hisa.html',
     };
-    const ph = { viewOfferDetails: 'View Offer Details', learnMore: 'Learn More' };
-    const cells = offerCells(product, ph, { disclose: true, showLearnMore: false });
+    const ph = { learnMore: 'Learn More' };
+    const cells = offerCells(product, ph, { inlineLearnMore: true });
     const body = document.createElement('div');
     [, body.innerHTML] = cells;
-    expect(body.querySelector('details summary').textContent).toBe('View Offer Details');
+    expect(body.querySelector('details')).toBeNull();
     expect(body.textContent).toContain('Summer Deal');
     expect(body.textContent).toContain('Conditions apply');
-    expect(body.querySelector('.link-wrapper')).toBeNull();
-
-    const visible = offerCells(product, ph, { disclose: true });
-    expect(visible[1]).toContain(product.offerDetailsUrl);
-    expect(visible[1]).toContain('Learn More');
+    expect(body.querySelector('.link-wrapper a').textContent).toBe('Learn More');
+    expect(body.querySelector('.link-wrapper a').href).toBe(product.offerDetailsUrl);
   });
 
-  test('rail preference does not change non-disclosure offer links', () => {
-    const product = {
-      offerHeadline: 'Summer Deal',
-      offerConditions: 'Conditions apply',
-      productPage: '/bank-accounts/test',
-      offerDetailsUrl: '/bank-accounts/offers/test',
-      offerShowRailLearnMore: 'false',
-    };
-    const cells = offerCells(product, {}, { showLearnMore: false });
-    expect(cells[1]).toContain(product.offerDetailsUrl);
-    expect(cells[1]).toContain('View Offer Details');
+  test('does not render an inline Learn More link without an authored URL', () => {
+    const cells = offerCells({ offerHeadline: 'Deal' }, {}, { inlineLearnMore: true });
+    const body = document.createElement('div');
+    [, body.innerHTML] = cells;
+    expect(body.querySelector('.link-wrapper')).toBeNull();
   });
 
   test('does not add a disclosure link without an offer details URL', () => {

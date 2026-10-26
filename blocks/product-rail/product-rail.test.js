@@ -156,13 +156,17 @@ describe('product-rail decorate', () => {
     getProduct.mockResolvedValue({ ...BASE, offerId: 'o1', offerName: 'Big Offer' });
     offerCells.mockReturnValue([
       '<p class="offer-label">Special</p>',
-      '<p>Get cash back on purchases today with this exclusive limited-time offer!</p><details class="disclosure"><summary>Details</summary><p>Conditions apply</p></details>',
+      '<p>Get cash back on purchases today with this exclusive limited-time offer!</p><p>Conditions apply</p><p class="link-wrapper"><a href="/offers/test">Learn More</a></p>',
     ]);
     const block = makeBlock();
     placeInDocument(block);
     await decorate(block);
     expect(block.querySelector('.product-rail-offer')).not.toBeNull();
-    expect(trackPromotion).toHaveBeenCalled();
+    expect(trackPromotion).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: 'o1', name: 'Big Offer' },
+      block.querySelector('.product-rail-offer .link-wrapper a'),
+    );
   });
 
   test('renders rate row when rateFallbackValue set without rateCode', async () => {
@@ -175,22 +179,17 @@ describe('product-rail decorate', () => {
     expect(rateSpan).not.toHaveBeenCalled();
   });
 
-  test.each([
-    [undefined, true],
-    [true, true],
-    ['true', true],
-    [false, false],
-    ['false', false],
-    ['', true],
-  ])('passes offerShowRailLearnMore=%p to the offer renderer as %p', async (value, expected) => {
-    getProduct.mockResolvedValue({ ...BASE, offerShowRailLearnMore: value });
+  test('always renders offer details inline and uses the authored URL for Learn More', async () => {
+    getProduct.mockResolvedValue({
+      ...BASE, offerHeadline: 'Special offer', offerDetailsUrl: '/offers/test',
+    });
     const block = makeBlock();
     placeInDocument(block);
     await decorate(block);
     expect(offerCells).toHaveBeenCalledWith(
-      expect.objectContaining({ offerShowRailLearnMore: value }),
+      expect.objectContaining({ offerDetailsUrl: '/offers/test' }),
       expect.any(Object),
-      { disclose: true, showLearnMore: expected },
+      { inlineLearnMore: true },
     );
   });
 

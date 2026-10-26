@@ -88,7 +88,7 @@ function longDate(iso) {
 }
 
 // label and body cells of a product's current offer, as the rail and featured cards show it
-export function offerCells(product, ph, { disclose = false, showLearnMore = true } = {}) {
+export function offerCells(product, ph, { disclose = false, inlineLearnMore = false } = {}) {
   if (!product.offerHeadline) return null;
   const image = product.offerImage
     ? createOptimizedPicture(product.offerImage, product.offerImageAlt, false, [{ width: '750' }]).outerHTML : '';
@@ -101,14 +101,18 @@ export function offerCells(product, ph, { disclose = false, showLearnMore = true
   if (disclose) {
     const url = product.offerDetailsUrl;
     const here = url && new URL(url, window.location.href).pathname === window.location.pathname;
-    const more = showLearnMore && url && !here ? `<p class="link-wrapper"><a href="${safeUrl(url)}" target="_blank" rel="noopener">${escapeHtml(ph.learnMore || 'Learn More')}</a></p>` : '';
+    const more = url && !here ? `<p class="link-wrapper"><a href="${safeUrl(url)}" target="_blank" rel="noopener">${escapeHtml(ph.learnMore || 'Learn More')}</a></p>` : '';
     return [
       label,
       `${image}${headline}<details class="disclosure"><summary>${escapeHtml(ph.viewOfferDetails || 'View Offer Details')}</summary>${conditions}${more}</details>`,
     ];
   }
   // rbcroyalbank.com doesn't link off-site offers (e.g. the investments HISA page)
-  const details = offerPage === product.offerDetailsUrl ? `<p class="link-wrapper"><a href="${safeUrl(product.offerDetailsUrl)}" target="_blank" rel="noopener">${escapeHtml(ph.viewOfferDetails || 'View Offer Details')}</a></p>` : '';
+  const useOfferUrl = inlineLearnMore || offerPage === product.offerDetailsUrl;
+  const url = useOfferUrl ? product.offerDetailsUrl : '';
+  const here = url && new URL(url, window.location.href).pathname === window.location.pathname;
+  const link = inlineLearnMore ? (ph.learnMore || 'Learn More') : (ph.viewOfferDetails || 'View Offer Details');
+  const details = url && !here ? `<p class="link-wrapper"><a href="${safeUrl(url)}" target="_blank" rel="noopener">${escapeHtml(link)}</a></p>` : '';
   return [label, `${image}${headline}${conditions}${details}`];
 }
 

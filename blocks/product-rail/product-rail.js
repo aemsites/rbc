@@ -28,10 +28,7 @@ function railRows(product, ph) {
   if (product.cardImage) {
     rows.push(row(picture(product.cardImage, product.cardImageAlt), `<p>${escapeHtml(product.categoryLabel)}</p>`));
   }
-  const offer = offerCells(product, ph, {
-    disclose: true,
-    showLearnMore: product.offerShowRailLearnMore !== false && product.offerShowRailLearnMore !== 'false',
-  });
+  const offer = offerCells(product, ph, { inlineLearnMore: true });
   if (offer) {
     offerIndex = rows.length;
     rows.push(row(...offer));
@@ -122,7 +119,7 @@ export default async function decorate(block) {
       trackPromotion(
         offerRow,
         { id: record.offerId, name: record.offerName },
-        offerRow.querySelector(':scope > div:last-child > details.disclosure > p.link-wrapper > a'),
+        offerRow.querySelector(':scope > div:last-child > p.link-wrapper > a'),
       );
     }
     if (bar) {
