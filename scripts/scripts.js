@@ -500,3 +500,5 @@ async function loadPage() {
 }
 
 loadPage();
+
+if (new URLSearchParams(window.location.search).has('quick-edit')) import('../tools/quick-edit/quick-edit.js');
