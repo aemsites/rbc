@@ -35,6 +35,10 @@
   margin: 0;
 }
 
+.table td p a:any-link:not(.button, .footnote) {
+  text-decoration: underline;
+}
+
 .table table td p + p {
   margin-top: 0.25em;
 }

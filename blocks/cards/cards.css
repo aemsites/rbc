@@ -70,6 +70,10 @@ main > .section > .cards-wrapper + .default-content-wrapper {
   color: var(--link-color);
 }
 
+.cards .cards-card-body :is(p, li) a:any-link:not(.button, .footnote) {
+  text-decoration: underline;
+}
+
 .cards .cards-card-body {
   flex: 1;
   padding: var(--space-l);
@@ -337,6 +341,10 @@ main > .section > .cards-wrapper + .default-content-wrapper {
 .cards.yellow-eyebrow .cards-card-eyebrow > sup {
   align-self: flex-start;
   margin-inline: calc(var(--space-s) * -1) calc(var(--space-s) * -1 + 0.25em);
+}
+
+.cards.yellow-eyebrow .cards-card-eyebrow a.footnote:any-link {
+  color: var(--rbc-blue-dark);
 }
 
 .cards.yellow-eyebrow .cards-card-eyebrow .icon svg [stroke]:not([stroke="none"]) {

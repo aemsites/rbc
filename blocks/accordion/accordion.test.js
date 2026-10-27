@@ -37,6 +37,60 @@ describe('accordion decorate — basic item structure', () => {
     const body = block.querySelector('.accordion-item-body');
     expect(body.querySelector('p').textContent).toBe('Body text');
   });
+
+  test('keeps summary footnote markers unlinked and retains existing answer links', async () => {
+    const block = makeBlock([
+      '<p>Monthly fee<sup><a class="footnote" href="#legal-1">1</a></sup> rebates?</p>',
+      '<p>One fee<sup><a class="footnote" href="#legal-1">1</a></sup> rebate per account.</p>',
+    ]);
+    await decorate(block);
+
+    const summary = block.querySelector('summary');
+    expect(summary.textContent).toBe('Monthly fee1 rebates?');
+    expect(summary.querySelector('sup').textContent).toBe('1');
+    expect(summary.querySelector('a')).toBeNull();
+    expect(block.querySelectorAll('.accordion-item-body a[href="#legal-1"]')).toHaveLength(1);
+    expect(block.querySelector('.accordion-item-body > p').textContent).toBe('One fee1 rebate per account.');
+  });
+
+  test('moves a unique summary footnote link into the answer without losing its attributes', async () => {
+    const block = makeBlock([
+      'Fee<sup><a class="footnote" href="/other#legal-1" target="_blank" rel="noopener" data-label="1">1</a></sup>?',
+      '<p>Answer</p>',
+    ]);
+    await decorate(block);
+
+    expect(block.querySelector('summary sup').textContent).toBe('1');
+    expect(block.querySelector('summary a')).toBeNull();
+    const link = block.querySelector('.accordion-item-body a');
+    expect(link.getAttribute('href')).toBe('/other#legal-1');
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toBe('noopener');
+    expect(link.dataset.label).toBe('1');
+    expect(block.querySelector('.accordion-item-body > p:last-child').textContent).toBe('Answer');
+  });
+
+  test('preserves all references when only some are repeated in the answer', async () => {
+    const block = makeBlock([
+      'Fees<sup><a href="#legal-1">1</a>,<a href="#legal-2">2</a></sup>?',
+      '<p>Answer<sup><a href="#legal-1">1</a></sup></p>',
+    ]);
+    await decorate(block);
+
+    expect(block.querySelector('summary sup').textContent).toBe('1,2');
+    expect(block.querySelector('summary a')).toBeNull();
+    expect(block.querySelector('.accordion-item-body a[href="#legal-2"]')).not.toBeNull();
+    expect(block.querySelector('.accordion-item-body a[href="#legal-1"]')).not.toBeNull();
+  });
+
+  test('leaves plain superscripts and answer links intact', async () => {
+    const block = makeBlock(['Fee<sup>1</sup>?', '<p>Read <a href="/fees">fee details</a>.</p>']);
+    await decorate(block);
+
+    expect(block.querySelector('summary sup').textContent).toBe('1');
+    expect(block.querySelector('.accordion-item-body a').getAttribute('href')).toBe('/fees');
+    expect(block.querySelectorAll('.accordion-item-body > p')).toHaveLength(1);
+  });
 });
 
 describe('accordion decorate — single-cell toggle row', () => {
