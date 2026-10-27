@@ -449,12 +449,12 @@ describe('decorate – sections mode currentTab with activatedBy', () => {
     document.body.dataset.preselect = 'nonexistent-key';
 
     const sec = document.createElement('div');
-    sec.dataset.tab = 'tab-one';
+    sec.dataset.tab = 'tab-unselected';
     document.body.append(sec);
     bodyNodes.push(sec);
 
     const block = buildSectionsBlock([
-      { text: 'Tab One', href: '#tab-one' },
+      { text: 'Tab One', href: '#tab-unselected' },
     ]);
     bodyNodes.push(block);
     decorate(block);
