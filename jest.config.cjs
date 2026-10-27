@@ -2,7 +2,7 @@ module.exports = {
   testEnvironment: 'jest-environment-jsdom',
   setupFiles: ['<rootDir>/jest.setup.js'],
   transform: { '^.+\\.js$': '@swc/jest' },
-  testPathIgnorePatterns: ['/node_modules/', '/.claude/'],
+  testPathIgnorePatterns: ['/node_modules/', '/.claude/', '/helix-importer-ui/'],
   modulePathIgnorePatterns: ['/.claude/'],
   moduleNameMapper: {
     'scripts/aem\\.js': '<rootDir>/__mocks__/scripts/aem.js',

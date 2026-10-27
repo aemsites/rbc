@@ -6,6 +6,10 @@ jest.mock('../../utils/products.js', () => ({
   getProduct: jest.fn(),
 }));
 
+jest.mock('../../scripts/scripts.js', () => ({
+  decorateIcons: jest.fn(),
+}));
+
 jest.mock('../../utils/footnotes.js', () => ({
   footnoteSup: jest.fn(() => ''),
   expandRefs: jest.fn((s) => String(s || '')),
