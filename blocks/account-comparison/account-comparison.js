@@ -136,14 +136,16 @@ export default async function decorate(block) {
 
     const header = i === 0;
     cells.forEach((cell, c) => {
-      const el = document.createElement(header || c === 0 ? 'th' : 'td');
-      el.scope = header ? 'col' : 'row';
+      const empty = !cell.textContent.trim() && !cell.querySelector('img, svg');
+      const isHeader = !empty && (header || c === 0);
+      const el = createElement(isHeader ? 'th' : 'td');
+      if (isHeader) el.scope = header ? 'col' : 'row';
       el.append(...cell.childNodes);
       if (!header && c > 0 && cells.length < cols) el.colSpan = cols - cells.length + 1;
       // the mobile layout changes display, which drops native table semantics
-      if (header) el.role = 'columnheader';
-      else el.role = c === 0 ? 'rowheader' : 'cell';
-      if (c === 0 && !el.textContent.trim()) el.dataset.empty = '';
+      el.role = 'cell';
+      if (isHeader) el.role = header ? 'columnheader' : 'rowheader';
+      if (c === 0 && empty) el.dataset.empty = '';
       if (c > 0) {
         if (el.colSpan > 1) el.dataset.span = '';
         else el.dataset.col = c;
@@ -168,7 +170,7 @@ export default async function decorate(block) {
   if (products) {
     // The structured header renders taglines in thead, then products in the first body row.
     const productRow = tbody.firstElementChild;
-    productRow.querySelectorAll(':scope > td').forEach((cell, index) => {
+    productRow.querySelectorAll(':scope > td[data-col]').forEach((cell, index) => {
       if (products[index]) {
         trackProduct(cell, products[index], {
           list: block, listTarget: productRow, index,

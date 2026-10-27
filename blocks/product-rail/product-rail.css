@@ -127,6 +127,10 @@
   font-size: var(--body-font-size-xs);
 }
 
+.product-rail .product-rail-note a:any-link:not(.footnote) {
+  text-decoration: underline;
+}
+
 .product-rail .product-rail-cta p.button-wrapper {
   margin: 0 0 var(--space-s);
 }

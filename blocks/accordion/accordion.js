@@ -47,12 +47,22 @@ function animateItem(details) {
 }
 
 function buildItem(row) {
-  const summary = document.createElement('summary');
-  summary.className = 'accordion-item-label';
+  const summary = createElement('summary', { class: 'accordion-item-label' });
   summary.append(...row.children[0].childNodes);
 
-  const body = row.children[1] || document.createElement('div');
+  const body = row.children[1] || createElement('div');
   body.className = 'accordion-item-body';
+
+  // A summary is already a control; keep its reference markers unlinked.
+  summary.querySelectorAll('sup:has(a[href])').forEach((sup) => {
+    const marker = sup.cloneNode(true);
+    marker.querySelectorAll('a').forEach((a) => a.replaceWith(...a.childNodes));
+    sup.replaceWith(marker);
+    const answerLinks = [...body.querySelectorAll('a[href]')];
+    if ([...sup.querySelectorAll('a[href]')].some((a) => !answerLinks.some((b) => b.href === a.href))) {
+      body.prepend(createElement('p', {}, sup));
+    }
+  });
 
   const details = document.createElement('details');
   details.className = 'accordion-item';
