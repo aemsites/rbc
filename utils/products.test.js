@@ -279,6 +279,38 @@ describe('offerCells', () => {
     expect(result[1]).not.toContain('Learn More');
   });
 
+  test('renders offer conditions inline and links to the authored offer URL', () => {
+    const product = {
+      offerHeadline: 'Summer Deal',
+      offerConditions: 'Conditions apply',
+      productPage: '/bank-accounts/test',
+      offerDetailsUrl: 'https://www.rbcroyalbank.com/investments/psi/hisa.html',
+    };
+    const ph = { learnMore: 'Learn More' };
+    const cells = offerCells(product, ph, { inlineLearnMore: true });
+    const body = document.createElement('div');
+    [, body.innerHTML] = cells;
+    expect(body.querySelector('details')).toBeNull();
+    expect(body.textContent).toContain('Summer Deal');
+    expect(body.textContent).toContain('Conditions apply');
+    expect(body.querySelector('.link-wrapper a').textContent).toBe('Learn More');
+    expect(body.querySelector('.link-wrapper a').href).toBe(product.offerDetailsUrl);
+  });
+
+  test('does not render an inline Learn More link without an authored URL', () => {
+    const cells = offerCells({ offerHeadline: 'Deal' }, {}, { inlineLearnMore: true });
+    const body = document.createElement('div');
+    [, body.innerHTML] = cells;
+    expect(body.querySelector('.link-wrapper')).toBeNull();
+  });
+
+  test('does not add a disclosure link without an offer details URL', () => {
+    const cells = offerCells({ offerHeadline: 'Deal' }, {}, { disclose: true });
+    const body = document.createElement('div');
+    [, body.innerHTML] = cells;
+    expect(body.querySelector('a')).toBeNull();
+  });
+
   test('includes picture element when offerImage is set', () => {
     const product = {
       offerHeadline: 'Visual Deal',

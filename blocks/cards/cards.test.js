@@ -19,6 +19,9 @@ jest.mock('../../utils/products.js', () => ({
   offerLegalPage: jest.fn(() => '/products/test'),
   isPrice: jest.fn(() => false),
   zeroPrice: jest.fn(() => '$0.00'),
+  calculatorLink: jest.fn(() => null),
+  cardFootnotes: jest.fn((fee) => fee?.footnotes || ''),
+  rebateFootnotes: jest.fn((product, own) => own),
 }));
 
 jest.mock('../../utils/footnotes.js', () => ({
@@ -27,6 +30,10 @@ jest.mock('../../utils/footnotes.js', () => ({
   stripRefs: jest.fn((text) => text || ''),
   refIds: jest.fn(() => ''),
   resolveRefLinks: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock('../../scripts/scripts.js', () => ({
+  decorateIcons: jest.fn(),
 }));
 
 jest.mock('../../utils/rates.js', () => ({

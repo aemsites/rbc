@@ -5,6 +5,7 @@ import { rateSpan } from '../../utils/rates.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
 
 jest.mock('../../utils/products.js', () => ({
+  ...jest.requireActual('../../utils/products.js'),
   getProduct: jest.fn(),
   offerCells: jest.fn(),
 }));
@@ -79,6 +80,9 @@ beforeEach(() => {
     observe: jest.fn(),
     disconnect: jest.fn(),
   }));
+  global.ResizeObserver = jest.fn().mockImplementation(() => ({
+    observe: jest.fn(),
+  }));
   getProduct.mockResolvedValue(undefined);
   offerCells.mockReturnValue(null);
   document.body.innerHTML = '';
@@ -87,6 +91,7 @@ beforeEach(() => {
 afterEach(() => {
   delete global.fetch;
   delete global.IntersectionObserver;
+  delete global.ResizeObserver;
   jest.clearAllMocks();
   document.body.innerHTML = '';
 });
@@ -155,13 +160,17 @@ describe('product-rail decorate', () => {
     getProduct.mockResolvedValue({ ...BASE, offerId: 'o1', offerName: 'Big Offer' });
     offerCells.mockReturnValue([
       '<p class="offer-label">Special</p>',
-      '<p>Get cash back on purchases today with this exclusive limited-time offer!</p><details class="disclosure"><summary>Details</summary><p>Conditions apply</p></details>',
+      '<p>Get cash back on purchases today with this exclusive limited-time offer!</p><p>Conditions apply</p><p class="link-wrapper"><a href="/offers/test">Learn More</a></p>',
     ]);
     const block = makeBlock();
     placeInDocument(block);
     await decorate(block);
     expect(block.querySelector('.product-rail-offer')).not.toBeNull();
-    expect(trackPromotion).toHaveBeenCalled();
+    expect(trackPromotion).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: 'o1', name: 'Big Offer' },
+      block.querySelector('.product-rail-offer .link-wrapper a'),
+    );
   });
 
   test('renders rate row when rateFallbackValue set without rateCode', async () => {
@@ -172,6 +181,20 @@ describe('product-rail decorate', () => {
     const fees = block.querySelectorAll('.product-rail-fee');
     expect(fees.length).toBeGreaterThanOrEqual(2);
     expect(rateSpan).not.toHaveBeenCalled();
+  });
+
+  test('always renders offer details inline and uses the authored URL for Learn More', async () => {
+    getProduct.mockResolvedValue({
+      ...BASE, offerHeadline: 'Special offer', offerDetailsUrl: '/offers/test',
+    });
+    const block = makeBlock();
+    placeInDocument(block);
+    await decorate(block);
+    expect(offerCells).toHaveBeenCalledWith(
+      expect.objectContaining({ offerDetailsUrl: '/offers/test' }),
+      expect.any(Object),
+      { inlineLearnMore: true },
+    );
   });
 
   test('calls rateSpan when rateRateCode is set', async () => {
@@ -226,6 +249,28 @@ describe('product-rail decorate', () => {
     const bar = document.querySelector('.product-rail-bar');
     expect(bar).not.toBeNull();
     expect(global.IntersectionObserver).toHaveBeenCalled();
+  });
+
+  test('reserves the hidden bar height and updates it when the bar resizes', async () => {
+    getProduct.mockResolvedValue({ ...BASE });
+    const block = makeBlock();
+    placeInDocument(block);
+    let height = 108;
+    const measure = jest.spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ height }));
+    try {
+      await decorate(block);
+      const main = document.querySelector('main');
+      const bar = document.querySelector('.product-rail-bar');
+      expect(bar.classList.contains('visible')).toBe(false);
+      expect(main.style.getPropertyValue('--product-rail-bar-height')).toBe('108px');
+      expect(global.ResizeObserver.mock.results[0].value.observe).toHaveBeenCalledWith(bar);
+      height = 156;
+      global.ResizeObserver.mock.calls[0][0]();
+      expect(main.style.getPropertyValue('--product-rail-bar-height')).toBe('156px');
+    } finally {
+      measure.mockRestore();
+    }
   });
 
   test('bar has data-blockName and trackProduct is called on it', async () => {

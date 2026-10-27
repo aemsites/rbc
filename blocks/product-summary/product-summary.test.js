@@ -12,6 +12,9 @@ jest.mock('../../utils/products.js', () => ({
   offerCells: jest.fn(),
   pickHighlights: jest.fn(),
   cardStats: jest.fn(),
+  calculatorLink: jest.fn(() => null),
+  isPrice: jest.fn(() => false),
+  modalUrl: jest.fn(() => ''),
 }));
 
 jest.mock('../../utils/footnotes.js', () => ({

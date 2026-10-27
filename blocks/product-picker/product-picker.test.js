@@ -11,6 +11,11 @@ jest.mock('../../utils/products.js', () => ({
   pickHighlights: jest.fn(),
   keyList: jest.fn(),
   isPrice: jest.fn(),
+  calculatorLink: jest.fn(() => null),
+}));
+
+jest.mock('../../scripts/scripts.js', () => ({
+  decorateIcons: jest.fn(),
 }));
 
 jest.mock('../../utils/footnotes.js', () => ({

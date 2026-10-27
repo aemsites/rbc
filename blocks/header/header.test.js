@@ -250,7 +250,7 @@ describe('decorate – campaign mode', () => {
     expect(block.querySelector('.nav-language')).toBeNull();
   });
 
-  test('campaign nav appends breadcrumbs when metadata set', async () => {
+  test('campaign nav omits breadcrumbs even when metadata set', async () => {
     getMetadata.mockImplementation((k) => {
       if (k === 'header') return 'campaign';
       if (k === 'breadcrumb') return 'Home|/home';
@@ -259,7 +259,7 @@ describe('decorate – campaign mode', () => {
     loadFragment.mockResolvedValue(buildNavFragment());
     const block = document.createElement('div');
     await decorate(block);
-    expect(block.querySelector('.nav-breadcrumb')).not.toBeNull();
+    expect(block.querySelector('.nav-breadcrumb')).toBeNull();
   });
 });
 
