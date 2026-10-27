@@ -80,6 +80,9 @@ beforeEach(() => {
     observe: jest.fn(),
     disconnect: jest.fn(),
   }));
+  global.ResizeObserver = jest.fn().mockImplementation(() => ({
+    observe: jest.fn(),
+  }));
   getProduct.mockResolvedValue(undefined);
   offerCells.mockReturnValue(null);
   document.body.innerHTML = '';
@@ -88,6 +91,7 @@ beforeEach(() => {
 afterEach(() => {
   delete global.fetch;
   delete global.IntersectionObserver;
+  delete global.ResizeObserver;
   jest.clearAllMocks();
   document.body.innerHTML = '';
 });
@@ -245,6 +249,28 @@ describe('product-rail decorate', () => {
     const bar = document.querySelector('.product-rail-bar');
     expect(bar).not.toBeNull();
     expect(global.IntersectionObserver).toHaveBeenCalled();
+  });
+
+  test('reserves the hidden bar height and updates it when the bar resizes', async () => {
+    getProduct.mockResolvedValue({ ...BASE });
+    const block = makeBlock();
+    placeInDocument(block);
+    let height = 108;
+    const measure = jest.spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ height }));
+    try {
+      await decorate(block);
+      const main = document.querySelector('main');
+      const bar = document.querySelector('.product-rail-bar');
+      expect(bar.classList.contains('visible')).toBe(false);
+      expect(main.style.getPropertyValue('--product-rail-bar-height')).toBe('108px');
+      expect(global.ResizeObserver.mock.results[0].value.observe).toHaveBeenCalledWith(bar);
+      height = 156;
+      global.ResizeObserver.mock.calls[0][0]();
+      expect(main.style.getPropertyValue('--product-rail-bar-height')).toBe('156px');
+    } finally {
+      measure.mockRestore();
+    }
   });
 
   test('bar has data-blockName and trackProduct is called on it', async () => {

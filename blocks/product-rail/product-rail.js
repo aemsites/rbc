@@ -8,7 +8,7 @@ import { rateSpan } from '../../utils/rates.js';
 import {
   footnoteSup, expandRefs, resolveRefLinks, normalizeLabel,
 } from '../../utils/footnotes.js';
-import { escapeHtml, safeUrl } from '../../utils/dom.js';
+import { createElement, escapeHtml, safeUrl } from '../../utils/dom.js';
 
 const picture = (src, alt) => createOptimizedPicture(src, alt, false, [{ width: '750' }]).outerHTML;
 const cell = (html) => `<div>${html}</div>`;
@@ -62,11 +62,16 @@ function stickyBar(block, ph) {
   const apply = block.querySelector('.product-rail-cta a.button');
   const title = document.querySelector('main h1');
   if (!apply || !title) return undefined;
-  const bar = document.createElement('div');
-  bar.className = 'product-rail-bar';
+  const bar = createElement('div', { class: 'product-rail-bar' });
   bar.innerHTML = `<p class="product-rail-bar-title" aria-hidden="true">${escapeHtml(title.textContent)}</p>
     <p class="button-wrapper"><a class="button primary" href="${safeUrl(apply.href)}">${escapeHtml(ph.openAccount || 'Open Account')}</a></p>`;
   document.body.append(bar);
+  const main = block.closest('main');
+  const updateOffset = () => {
+    main.style.setProperty('--product-rail-bar-height', `${bar.getBoundingClientRect().height}px`);
+  };
+  updateOffset();
+  new ResizeObserver(updateOffset).observe(bar);
   const section = block.closest('.section');
   new IntersectionObserver(([entry]) => {
     bar.classList.toggle('visible', !entry.isIntersecting && entry.boundingClientRect.top < 0);
