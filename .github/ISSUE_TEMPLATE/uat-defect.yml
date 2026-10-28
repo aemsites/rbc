@@ -1,0 +1,46 @@
+# .github/ISSUE_TEMPLATE/uat-defect.yml
+name: UAT Defect
+description: Report a problem found during user acceptance testing
+labels: ["uat", "needs-triage"]
+body:
+  - type: input
+    id: test-case
+    attributes:
+      label: Test case / scenario ID
+      placeholder: e.g. UAT-042
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Screenshots welcome, just paste them in or add a link to it (e.g. Box link).
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - P1
+        - P2
+        - P3
+        - P4 (cosmetic or low impact)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment / browser / build version
