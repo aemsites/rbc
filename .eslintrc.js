@@ -17,7 +17,7 @@ module.exports = {
   },
   overrides: [
     {
-      files: ['**/*.test.js', '__mocks__/**/*.js'],
+      files: ['test/**/*.js'],
       env: { jest: true },
       rules: {
         'class-methods-use-this': 'off',
