@@ -1,3 +1,5 @@
+import offerExpired from '../../utils/offers.js';
+
 export const INDEX_PATH = '/products/query-index.json';
 
 const OFFER_FIELDS = ['offerId', 'offerName', 'offerHeadline', 'offerBadge', 'offerEyebrow',
@@ -74,7 +76,7 @@ export function normalizeProduct(row) {
   } catch (e) {
     error = e.message;
   }
-  product.offers = OFFER_FIELDS.some((field) => offer[field] !== '')
+  product.offers = !offerExpired(row) && OFFER_FIELDS.some((field) => offer[field] !== '')
     ? [{ ...offer, error }] : [];
   return product;
 }

@@ -1,5 +1,6 @@
 import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
 import { expandRefs, footnoteSup, pageLists } from './footnotes.js';
+import offerExpired from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
@@ -20,11 +21,9 @@ function parseItem(html) {
   return item;
 }
 
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
-
 function normalize(row) {
   const product = { ...row };
-  if (row.offerEndDate && row.offerEndDate < today()) {
+  if (offerExpired(row)) {
     Object.keys(product).filter((key) => key.startsWith('offer')).forEach((key) => delete product[key]);
   }
   product.slug = row.path.split('/').pop();
