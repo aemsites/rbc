@@ -493,6 +493,12 @@ function buildBreadcrumbs() {
   trail.push({ label: leaf, url: window.location.href });
 
   const list = el('ol', { class: 'nav-breadcrumb-list' });
+  if (trail.length > 3) {
+    list.append(el('li', {
+      class: 'nav-breadcrumb-collapsed',
+      'aria-hidden': 'true',
+    }, '…'));
+  }
   trail.forEach(({ label, url }, i) => {
     const last = i === trail.length - 1;
     list.append(last
