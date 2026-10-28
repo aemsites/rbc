@@ -394,6 +394,82 @@ describe('linkFootnotes', () => {
     const disclaimerSup = document.querySelector('.disclaimers li:last-child sup');
     expect(disclaimerSup.querySelector('a')).toBeNull();
   });
+
+  test('uses the existing reveal handler for authored links inside legal copy', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers" id="root"><details open><summary>Legal</summary><ul>
+        <li id="legal-ddagger" data-label="‡" tabindex="-1">Trademark terms</li>
+        <li data-label="6"><p>Interac <a href="#legal-ddagger"><sup>‡</sup></a></p></li>
+      </ul></details></div>
+    `;
+    linkFootnotes(document.getElementById('root'));
+    const link = document.querySelector('a');
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    expect(document.activeElement.id).toBe('legal-ddagger');
+  });
+
+  test('supports authored anchors inside superscripts before disclaimer decoration', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers" id="root">
+        <div><div>*</div><div>Other terms</div></div>
+        <div><div>6</div><div><p>Text <sup><a href="#legal-asterisk">*</a></sup></p></div></div>
+      </div>
+    `;
+    linkFootnotes(document.getElementById('root'));
+    const link = document.querySelector('a');
+    document.getElementById('root').innerHTML = `
+      <details><summary>Legal</summary><ul>
+        <li id="legal-asterisk" data-label="*" tabindex="-1">Other terms</li>
+        <li id="source"></li>
+      </ul></details>
+    `;
+    document.getElementById('source').append(link);
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.querySelector('details').open).toBe(true);
+    expect(document.activeElement.id).toBe('legal-asterisk');
+    expect(link.textContent).toBe('*');
+  });
+
+  test('leaves authored links without a valid disclaimer destination unchanged', () => {
+    document.body.innerHTML = `
+      <div id="legal-not-a-disclaimer" data-label="‡">Not legal copy</div>
+      <div class="disclaimers" id="root"><ul><li data-label="6">
+        <a href="#legal-missing"><sup>‡</sup></a>
+        <a href="#legal-not-a-disclaimer"><sup>‡</sup></a>
+      </li></ul></div>
+    `;
+    linkFootnotes(document.getElementById('root'));
+    document.querySelectorAll('a').forEach((a) => {
+      expect(a.classList.contains('footnote')).toBe(false);
+      expect(a.hasAttribute('data-label')).toBe(false);
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      a.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    });
+  });
+
+  test('keeps legal-copy links to other pages remote despite a matching local label', () => {
+    document.body.innerHTML = `
+      <div class="disclaimers" id="root"><ul>
+        <li id="legal-ddagger" data-label="‡">Local trademark terms</li>
+        <li><p>Interac <a href="/other-page#legal-ddagger"><sup>‡</sup></a></p></li>
+      </ul></div>
+    `;
+    linkFootnotes(document.getElementById('root'));
+    const link = document.querySelector('a');
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toBe('noopener');
+    expect(link.classList.contains('footnote')).toBe(false);
+    expect(link.hasAttribute('data-label')).toBe(false);
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
 });
 
 // ── document click handler for .footnote links ────────────────────────────────
