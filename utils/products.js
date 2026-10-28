@@ -1,5 +1,6 @@
 import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
 import { expandRefs, footnoteSup, pageLists } from './footnotes.js';
+import offerExpired from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
@@ -22,6 +23,9 @@ function parseItem(html) {
 
 function normalize(row) {
   const product = { ...row };
+  if (offerExpired(row)) {
+    Object.keys(product).filter((key) => key.startsWith('offer')).forEach((key) => delete product[key]);
+  }
   product.slug = row.path.split('/').pop();
   product.sortOrder = Number(row.sortOrder) || 0;
   product.highlights = (Array.isArray(row.highlights) ? row.highlights : []).map(parseItem);

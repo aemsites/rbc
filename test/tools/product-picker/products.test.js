@@ -33,6 +33,16 @@ describe('DA site context', () => {
   );
 });
 
+test('leaves out offers past their end date', () => {
+  jest.useFakeTimers({ now: new Date('2026-10-29T03:30:00Z') });
+  const row = {
+    path: '/products/advantage-banking', offerName: 'Welcome offer', offerId: 'welcome',
+  };
+  expect(normalizeProduct({ ...row, offerEndDate: '2026-10-27' }).offers).toEqual([]);
+  expect(normalizeProduct({ ...row, offerEndDate: '2026-10-28' }).offers).toHaveLength(1);
+  jest.useRealTimers();
+});
+
 test('loads every index page from the editor site and preserves offer insertion values', async () => {
   const origin = catalogOrigin({ org: 'royal-bank', repo: 'banking' });
   const row = {
