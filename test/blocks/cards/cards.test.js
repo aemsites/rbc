@@ -181,6 +181,27 @@ describe('decorate – plain cards', () => {
     expect(createOptimizedPicture).toHaveBeenCalled();
   });
 
+  test.each([
+    ['width="288" height="240"', '288', '240'],
+    ['', null, null],
+  ])('preserves authored image dimensions when optimizing pictures: %s', async (attributes, width, height) => {
+    createOptimizedPicture.mockImplementationOnce(() => {
+      const picture = document.createElement('picture');
+      picture.append(document.createElement('img'));
+      return picture;
+    });
+    const block = buildBlock(
+      [],
+      [`<picture><img src="http://localhost/img.jpg" alt="t" ${attributes}></picture>`, '<p>Body</p>'],
+    );
+
+    await decorate(block);
+
+    const img = block.querySelector('.cards-card-image img');
+    expect(img.getAttribute('width')).toBe(width);
+    expect(img.getAttribute('height')).toBe(height);
+  });
+
   test('cross-origin images are not replaced', async () => {
     const row = document.createElement('div');
     const imgCell = document.createElement('div');

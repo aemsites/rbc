@@ -10,7 +10,11 @@ import {
 } from '../../utils/footnotes.js';
 import { createElement, escapeHtml, safeUrl } from '../../utils/dom.js';
 
-const picture = (src, alt) => createOptimizedPicture(src, alt, false, [{ width: '750' }]).outerHTML;
+const picture = (src, alt, eager) => {
+  const optimized = createOptimizedPicture(src, alt, eager, [{ width: '750' }]);
+  if (eager) optimized.querySelector('img')?.setAttribute('fetchpriority', 'high');
+  return optimized.outerHTML;
+};
 const cell = (html) => `<div>${html}</div>`;
 const row = (...cells) => `<div>${cells.map(cell).join('')}</div>`;
 
@@ -22,11 +26,11 @@ function noteMarker() {
 }
 
 // the rail an author would otherwise write row by row, built from the product record
-function railRows(product, ph) {
+function railRows(product, ph, eager) {
   const rows = [];
   let offerIndex;
   if (product.cardImage) {
-    rows.push(row(picture(product.cardImage, product.cardImageAlt), `<p>${escapeHtml(product.categoryLabel)}</p>`));
+    rows.push(row(picture(product.cardImage, product.cardImageAlt, eager), `<p>${escapeHtml(product.categoryLabel)}</p>`));
   }
   const offer = offerCells(product, ph, { inlineLearnMore: true });
   if (offer) {
@@ -90,7 +94,7 @@ export default async function decorate(block) {
     const product = await getProduct(link.getAttribute('href'));
     if (product) {
       record = product;
-      const { html, offerIndex } = railRows(product, ph);
+      const { html, offerIndex } = railRows(product, ph, !!block.closest('main > .section.rail'));
       block.innerHTML = html;
       offerRow = block.children[offerIndex];
       block.lastElementChild.before(...extra);

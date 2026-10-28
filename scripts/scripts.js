@@ -423,6 +423,9 @@ async function loadEager(doc) {
     await loadTemplate(main);
     document.body.classList.add('appear');
     await loadSection(main.querySelector('.section'), waitForFirstImage);
+    // The product rail is above the mobile fold; reveal it only after its card image loads.
+    const rail = main.querySelector(':scope > .section.rail');
+    if (rail) await loadSection(rail, waitForFirstImage);
   }
 
   if (window.location.href.includes('/docs/library')) {
