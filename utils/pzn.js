@@ -1,6 +1,6 @@
 const DECISION_TIMEOUT_MS = 2000;
 // a variant fires within ~200ms of the agent script loading, even on throttled mobile
-const AGENTS_GRACE_MS = 500;
+const AGENTS_GRACE_MS = 300;
 
 const filling = new Set();
 

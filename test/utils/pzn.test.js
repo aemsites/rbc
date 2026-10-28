@@ -68,7 +68,7 @@ describe('pzn slots', () => {
 
   test('an undecided slot shows the default shortly after Conductrics loads', () => {
     fire('pzn:agents-loaded');
-    jest.advanceTimersByTime(499);
+    jest.advanceTimersByTime(299);
     expect(slot.classList.contains('pzn-loading')).toBe(true);
     jest.advanceTimersByTime(1);
     expect(slot.classList.contains('pzn-loading')).toBe(false);
@@ -79,7 +79,7 @@ describe('pzn slots', () => {
     fire('pzn:fragment', { slot: 'hero', variant: 'hisa' });
     await flush();
     fire('pzn:agents-loaded');
-    jest.advanceTimersByTime(500);
+    jest.advanceTimersByTime(300);
     expect(slot.classList.contains('pzn-loading')).toBe(true);
   });
 
