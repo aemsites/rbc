@@ -1028,6 +1028,40 @@ describe('buildBreadcrumbs', () => {
     expect(block.querySelector('.nav-breadcrumb')).toBeNull();
   });
 
+  test('adds a collapsed ancestor marker when more than two parents exist', async () => {
+    getMetadata.mockImplementation((k) => (k === 'breadcrumb'
+      ? 'Personal|/personal, Bank Accounts|/bank-accounts, Savings Accounts|/savings'
+      : null));
+    const main = document.createElement('main');
+    const h1 = document.createElement('h1');
+    h1.textContent = 'High Interest Savings';
+    main.append(h1);
+    document.body.append(main);
+
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    const list = block.querySelector('.nav-breadcrumb-list');
+    const items = [...list.children];
+    expect(items.map((item) => item.textContent)).toEqual([
+      '…', 'Personal', 'Bank Accounts', 'Savings Accounts', 'High Interest Savings',
+    ]);
+    expect(items[0].classList.contains('nav-breadcrumb-collapsed')).toBe(true);
+    expect(items[0].getAttribute('aria-hidden')).toBe('true');
+  });
+
+  test('does not add a collapsed ancestor marker when two or fewer parents exist', async () => {
+    getMetadata.mockImplementation((k) => (k === 'breadcrumb'
+      ? 'Bank Accounts|/bank-accounts, Savings Accounts|/savings'
+      : null));
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    expect(block.querySelector('.nav-breadcrumb-collapsed')).toBeNull();
+  });
+
   test('renders crumb list from metadata', async () => {
     getMetadata.mockImplementation((k) => (k === 'breadcrumb' ? 'Home|/home, About|/about' : null));
     loadFragment.mockResolvedValue(buildNavFragment());
