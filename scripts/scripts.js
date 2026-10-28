@@ -394,11 +394,12 @@ async function loadTemplate(main) {
 }
 
 // ?martech=off keeps OneTrust, Conductrics and GTM off the page, for performance testing;
-// quick-edit (the DA editor's layout iframe) gets the same treatment.
-// Skipping consent-check.js is what removes the first two: it loads the OneTrust stub, and
-// Conductrics only ever loads from its consent callback.
 const PAGE_PARAMS = new URLSearchParams(window.location.search);
 const MARTECH_OFF = PAGE_PARAMS.get('martech') === 'off' || PAGE_PARAMS.has('quick-edit');
+
+// Conductrics knows a visitor only by one of these, so without one no decision can beat the hold
+const PZN_HOLD = !MARTECH_OFF && (/(?:^|;\s*)(?:_ga|design_test_vid)=/.test(document.cookie)
+  || ['visitor-segment', 'visitorsegment', 'visitorSegment'].some((p) => PAGE_PARAMS.has(p)));
 
 /**
  * Loads everything needed to get to LCP.
@@ -413,8 +414,11 @@ async function loadEager(doc) {
   if (main) {
     decorateMain(main);
     // slots wait behind a spinner for their Conductrics decision, so the default never flashes
-    if (!MARTECH_OFF) {
-      main.querySelectorAll('.section[data-pzn-slot]').forEach((s) => s.classList.add('pzn-loading'));
+    if (PZN_HOLD) {
+      const slots = main.querySelectorAll('.section[data-pzn-slot]');
+      slots.forEach((s) => s.classList.add('pzn-loading'));
+      // the hold ends once Conductrics loads, and Conductrics waits on consent
+      if (slots.length) import('./consent-check.js');
     }
     await loadTemplate(main);
     document.body.classList.add('appear');

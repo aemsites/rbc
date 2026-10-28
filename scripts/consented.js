@@ -19,6 +19,8 @@ getPublicConfig().then(({ conductricsApiKey }) => {
   const url = new URL(`${CONDUCTRICS_BASE}/${target}`);
   url.searchParams.set('apikey', conductricsApiKey.trim());
   return loadScript(url.href, { async: true });
+}).then(() => {
+  window.dispatchEvent(new CustomEvent('pzn:agents-loaded'));
 }).catch((error) => {
   // eslint-disable-next-line no-console
   console.error('Conductrics loading failed', error);

@@ -12,6 +12,7 @@ Edge Delivery Services. Read a block first. Omissions are in the repo or known.
 - `fragment/fragment.js` is the only cross-block import. Otherwise use `/scripts/`.
 - `document.createElement` in block JS. Use `createElement` from `utils/dom.js`; existing blocks are pending refactor.
 - Hand-built `<picture>`/`<source>`. Use `createOptimizedPicture` from `scripts/aem.js`.
+- Unnecessary and extrmeely verbose code comments. Only add code comments when absolutely needed, for example, to explain something that may not be obvious at first glance. JSDocs for new functions being added are fine.
 
 ## Outdated
 - `fstab.yaml`, `helix-query.yaml`, `paths.json` are retired. Config lives at tools.aem.live.
@@ -26,6 +27,7 @@ Edge Delivery Services. Read a block first. Omissions are in the repo or known.
   reference placement, update the product picker's usage instructions in
   `tools/product-picker/product-picker.html` and `tools/product-picker/product-picker.js`,
   plus the supported-block placement guide in `tools/product-picker/README.md`.
+- Add/update unit tests where applicable for any work done in this repo.
 
 ## DataLayer (`scripts/gtm.js`, `scripts/consent-check.js`)
 - Maintain `LAST_UPDATED` in `scripts/gtm.js` as the DataLayer's change date,
