@@ -1,7 +1,7 @@
 # .github/ISSUE_TEMPLATE/uat-defect.yml
 name: UAT Defect
 description: Report a problem found during user acceptance testing
-labels: ["uat", "needs-triage"]
+labels: ["uat"]
 body:
   - type: input
     id: test-case
