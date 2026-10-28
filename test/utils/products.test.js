@@ -123,14 +123,16 @@ describe('offerLegalPage', () => {
 describe('fetchProducts / getProduct / getProducts', () => {
   const mockData = [
     {
-      path: '/products/visa-gold', sortOrder: '2', highlights: [], fees: [], category: 'credit-card', persona: 'rewards', productCode: 'VG001',
+      path: '/products/visa-gold', sortOrder: '2', highlights: [], fees: [], category: 'credit-card', persona: 'rewards', productCode: 'VG001', offerHeadline: 'Old deal', offerBadge: 'Old', offerEndDate: '2026-10-27',
     },
     {
-      path: '/products/smart-savings', sortOrder: '1', highlights: [], fees: [], category: 'savings', persona: 'general', productCode: 'SS001',
+      path: '/products/smart-savings', sortOrder: '1', highlights: [], fees: [], category: 'savings', persona: 'general', productCode: 'SS001', offerHeadline: 'Deal', offerEndDate: '2026-10-28',
     },
   ];
 
   beforeAll(() => {
+    // 11:30 pm Oct 28 in Toronto, already Oct 29 in UTC
+    jest.useFakeTimers({ now: new Date('2026-10-29T03:30:00Z') });
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ data: mockData }),
@@ -138,7 +140,16 @@ describe('fetchProducts / getProduct / getProducts', () => {
   });
 
   afterAll(() => {
+    jest.useRealTimers();
     global.fetch = undefined;
+  });
+
+  test('fetchProducts drops offers whose end date has passed in Toronto', async () => {
+    const [current, expired] = await fetchProducts();
+    expect(current.offerHeadline).toBe('Deal');
+    expect(expired).not.toHaveProperty('offerHeadline');
+    expect(expired).not.toHaveProperty('offerBadge');
+    expect(expired).not.toHaveProperty('offerEndDate');
   });
 
   test('fetchProducts returns array sorted by sortOrder', async () => {

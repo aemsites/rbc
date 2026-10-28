@@ -20,8 +20,13 @@ function parseItem(html) {
   return item;
 }
 
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+
 function normalize(row) {
   const product = { ...row };
+  if (row.offerEndDate && row.offerEndDate < today()) {
+    Object.keys(product).filter((key) => key.startsWith('offer')).forEach((key) => delete product[key]);
+  }
   product.slug = row.path.split('/').pop();
   product.sortOrder = Number(row.sortOrder) || 0;
   product.highlights = (Array.isArray(row.highlights) ? row.highlights : []).map(parseItem);

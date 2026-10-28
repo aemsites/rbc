@@ -81,7 +81,7 @@ values prevent hero promotion tracking. Cards and product rails read identity
 from their product records instead.
 
 Offer insertion is a snapshot. Updating the index does not update previously
-inserted text. Start/end dates are displayed without enforcing eligibility.
+inserted text. Offers stop showing after their end date (Toronto time); start dates are not enforced.
 The separate promotion-analytics implementation must be deployed for hero tracking.
 
 ## Finding records
