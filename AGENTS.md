@@ -29,6 +29,17 @@ Edge Delivery Services. Read a block first. Omissions are in the repo or known.
   plus the supported-block placement guide in `tools/product-picker/README.md`.
 - Add/update unit tests where applicable for any work done in this repo.
 
+## PR issue references
+- UAT defect numbers and spreadsheet row numbers are not GitHub issue numbers.
+  Write `Savings Interest Calculator UAT defects 9 and 17`, not `#9/#17`.
+  Include the workbook tab and distinguish defect numbers from row numbers.
+- Use `#123` or a GitHub issue URL only after verifying that it identifies the
+  intended GitHub issue.
+- Use GitHub closing keywords (`Fixes`, `Closes`, `Resolves`) with an issue
+  reference only when closing that verified GitHub issue is explicitly intended.
+  The PR template's `Fix #<gh-issue-id>` placeholder is not a requirement to link
+  an issue; replace it with a plain-language UAT reference when appropriate.
+
 ## DataLayer (`scripts/gtm.js`, `scripts/consent-check.js`)
 - Maintain `LAST_UPDATED` in `scripts/gtm.js` as the DataLayer's change date,
   formatted `MMDDYYYY` (for example, `10062026` for October 6, 2026).
