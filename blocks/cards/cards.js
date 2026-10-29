@@ -354,6 +354,12 @@ export default async function decorate(block) {
   ul.querySelectorAll('.cards-card-image img').forEach((img) => {
     if (img.closest('.icon') || new URL(img.src).origin !== window.location.origin) return;
     const optimized = createOptimizedPicture(img.src, img.alt, false, [{ width: '750' }]);
+    const replacement = optimized.querySelector('img');
+    ['width', 'height'].forEach((attribute) => {
+      if (img.hasAttribute(attribute)) {
+        replacement?.setAttribute(attribute, img.getAttribute(attribute));
+      }
+    });
     (img.closest('picture') || img).replaceWith(optimized);
   });
   const yellow = block.classList.contains('yellow-eyebrow');

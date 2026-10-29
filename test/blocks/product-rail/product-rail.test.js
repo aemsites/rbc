@@ -1,4 +1,5 @@
 import decorate from '../../../blocks/product-rail/product-rail.js';
+import { createOptimizedPicture } from '../../../scripts/aem.js';
 import { getProduct, offerCells } from '../../../utils/products.js';
 import { resolveRefLinks } from '../../../utils/footnotes.js';
 import { rateSpan } from '../../../utils/rates.js';
@@ -97,6 +98,28 @@ afterEach(() => {
 });
 
 describe('product-rail decorate', () => {
+  test.each([true, false])('prioritizes the card only in the product template rail: %s', async (eager) => {
+    createOptimizedPicture.mockImplementationOnce((src, alt, loadEager) => {
+      const picture = document.createElement('picture');
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = alt;
+      img.setAttribute('loading', loadEager ? 'eager' : 'lazy');
+      picture.append(img);
+      return picture;
+    });
+    getProduct.mockResolvedValue({ ...BASE, cardImage: '/media/card.webp', cardImageAlt: 'Account card' });
+    const block = makeBlock();
+    placeInDocument(block);
+    if (eager) block.closest('.section').classList.add('rail');
+
+    await decorate(block);
+
+    const img = block.querySelector('.product-rail-image img');
+    expect(img.getAttribute('loading')).toBe(eager ? 'eager' : 'lazy');
+    expect(img.getAttribute('fetchpriority')).toBe(eager ? 'high' : null);
+  });
+
   test('smoke: resolves without throwing when fetch fails', async () => {
     const block = document.createElement('div');
     const row = document.createElement('div');
