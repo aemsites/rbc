@@ -1,5 +1,9 @@
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import decorateTile, { tileWords } from '../cards/tiles.js';
+import decorateFlipCard from './flip.js';
+
+// a slide's own controls: its links, and a flip card's turn buttons
+const SLIDE_FOCUSABLE = 'a, .flip-card-toggle';
 
 function updateActiveSlide(slide) {
   const block = slide.closest('.carousel');
@@ -8,7 +12,7 @@ function updateActiveSlide(slide) {
 
   block.querySelectorAll('.carousel-slide').forEach((aSlide, idx) => {
     aSlide.setAttribute('aria-hidden', idx !== slideIndex);
-    aSlide.querySelectorAll('a').forEach((link) => {
+    aSlide.querySelectorAll(SLIDE_FOCUSABLE).forEach((link) => {
       if (idx !== slideIndex) link.setAttribute('tabindex', '-1');
       else link.removeAttribute('tabindex');
     });
@@ -32,7 +36,7 @@ function showSlide(block, slideIndex = 0) {
   if (slideIndex >= slides.length) realSlideIndex = 0;
   const activeSlide = slides[realSlideIndex];
 
-  activeSlide.querySelectorAll('a').forEach((link) => link.removeAttribute('tabindex'));
+  activeSlide.querySelectorAll(SLIDE_FOCUSABLE).forEach((link) => link.removeAttribute('tabindex'));
   const track = block.querySelector('.carousel-slides');
   track.scrollTo({
     top: 0,
@@ -106,11 +110,18 @@ function autoplay(block, ph) {
   play(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
-function createSlide(row, slideIndex, carouselId, tile, words) {
+function createSlide(row, slideIndex, carouselId, tile, words, flip, ph) {
   const slide = document.createElement('li');
   slide.dataset.slideIndex = slideIndex;
   slide.setAttribute('id', `carousel-${carouselId}-slide-${slideIndex}`);
   slide.classList.add('carousel-slide');
+
+  if (flip) {
+    decorateFlipCard(slide, row, { id: slide.id, ph });
+    const title = slide.querySelector('.flip-card-front .tile-title');
+    if (title?.id) slide.setAttribute('aria-labelledby', title.id);
+    return slide;
+  }
 
   row.querySelectorAll(':scope > div').forEach((column) => {
     const imageOnly = column.children.length === 1 && column.querySelector('picture, img');
@@ -133,7 +144,8 @@ export default async function decorate(block) {
   const single = block.classList.contains('single');
   const vantage = block.classList.contains('vantage');
   const pill = single && !dark;
-  const tiles = vantage || block.classList.contains('tile');
+  const flip = block.classList.contains('flip');
+  const tiles = !flip && (vantage || block.classList.contains('tile'));
   if (vantage) {
     const lead = block.firstElementChild;
     lead.className = 'carousel-lead';
@@ -180,7 +192,8 @@ export default async function decorate(block) {
   }
 
   rows.forEach((row, idx) => {
-    slidesWrapper.append(createSlide(row, idx, carouselId, tiles, tileWords(block)));
+    const slide = createSlide(row, idx, carouselId, tiles, tileWords(block), flip, placeholders);
+    slidesWrapper.append(slide);
     if (slideIndicators) {
       const indicator = document.createElement('li');
       indicator.classList.add('carousel-slide-indicator');
