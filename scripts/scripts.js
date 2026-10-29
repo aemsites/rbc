@@ -110,8 +110,11 @@ function buildAutoBlocks(main) {
             const frag = await loadFragment(pathname);
             // an inline link (e.g. in a column) takes the fragment's content, not its sections
             const content = [...frag.children].flatMap((section) => [...section.children]);
-            const host = fragment.parentElement.tagName === 'P' ? fragment.parentElement : fragment;
-            host.replaceWith(...content);
+            const link = fragment.parentElement.tagName === 'P' ? fragment.parentElement : fragment;
+            const wrapper = link.parentElement;
+            // a link alone in its default content hands its wrappers straight to the section
+            const alone = wrapper.matches('.default-content-wrapper') && wrapper.children.length === 1;
+            (alone ? wrapper : link).replaceWith(...content);
           } catch (error) {
             // eslint-disable-next-line no-console
             console.error('Fragment loading failed', error);

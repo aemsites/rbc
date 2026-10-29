@@ -329,6 +329,7 @@ export default async function decorate(block) {
   const records = block.classList.contains('product') ? await renderProductRows(block) : new Map();
   const products = new Map();
   const expandable = block.classList.contains('expandable');
+  const icons = block.classList.contains('icons');
   const ph = expandable ? await fetchLocalPlaceholders() : {};
   const ul = document.createElement('ul');
   [...block.children].forEach((row) => {
@@ -346,7 +347,10 @@ export default async function decorate(block) {
       const media = div.querySelector('picture, img, .icon');
       const copy = div.textContent.replace(media?.textContent || '', '').trim();
       const only = div.children.length === 1 && media && !copy;
-      div.className = only ? 'cards-card-image' : 'cards-card-body';
+      const leading = li.children.length === 2 && div === li.firstElementChild;
+      const badge = icons && leading && !media && copy;
+      if (badge) div.className = 'cards-card-image cards-card-badge';
+      else div.className = only ? 'cards-card-image' : 'cards-card-body';
     });
     if (detail) decorateDetail(li, detail, ph);
     ul.append(li);

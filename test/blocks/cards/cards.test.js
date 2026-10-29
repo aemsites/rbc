@@ -218,6 +218,31 @@ describe('decorate – plain cards', () => {
 });
 
 // =================================================================
+// icons badge
+// =================================================================
+describe('decorate – icons badge', () => {
+  test('text-only first cell of a two-cell icons row becomes a badge', async () => {
+    const block = buildBlock(['icons'], ['<p><strong>1X</strong></p><p>per $10 spent</p>', '<p>Earn points</p>']);
+    await decorate(block);
+    const [first, second] = block.querySelector('li').children;
+    expect(first.className).toBe('cards-card-image cards-card-badge');
+    expect(second.className).toBe('cards-card-body');
+  });
+
+  test('empty first cell stays a body cell', async () => {
+    const block = buildBlock(['icons'], ['', '<p>Earn points</p>']);
+    await decorate(block);
+    expect(block.querySelector('.cards-card-badge')).toBeNull();
+  });
+
+  test('text-only first cell outside icons stays a body cell', async () => {
+    const block = buildBlock([], ['<p>1X</p>', '<p>Earn points</p>']);
+    await decorate(block);
+    expect(block.querySelector('.cards-card-badge')).toBeNull();
+  });
+});
+
+// =================================================================
 // tinted-alternate
 // =================================================================
 describe('decorate – tinted-alternate', () => {
