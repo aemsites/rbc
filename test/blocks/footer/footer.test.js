@@ -70,6 +70,27 @@ describe('footer decorate', () => {
     expect(loadFragment).toHaveBeenCalledWith('/footer');
   });
 
+  test.each([
+    ['en-CA', '/footer'],
+    ['fr-CA', '/fr/footer'],
+  ])('campaign footer retains legal content without blue columns in %s', async (lang, path) => {
+    getMetadata.mockImplementation((key) => ({ footer: 'campaign', lang }[key] || null));
+    const copyright = document.createElement('p');
+    copyright.textContent = 'RBC Copyright';
+    const legal = document.createElement('p');
+    legal.innerHTML = '<a href="/privacy">Privacy</a>';
+    loadFragment.mockResolvedValueOnce(makeBarFragment(copyright, legal));
+    const block = document.createElement('div');
+
+    await decorate(block);
+
+    expect(loadFragment).toHaveBeenCalledTimes(1);
+    expect(loadFragment).toHaveBeenCalledWith(path);
+    expect(block.querySelector('.footer-columns-band')).toBeNull();
+    expect(block.querySelector('.footer-bar-band .footer-copyright').textContent).toBe('RBC Copyright');
+    expect(block.querySelector('.footer-bar-band .footer-legal a').getAttribute('href')).toBe('/privacy');
+  });
+
   test('clears existing block content before decorating', async () => {
     const block = document.createElement('div');
     block.innerHTML = '<p>old content</p>';

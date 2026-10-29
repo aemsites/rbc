@@ -1,4 +1,62 @@
-import { project, axisTicks } from '../../../blocks/savings-calculator/savings-calculator.js';
+import decorate, { project, axisTicks } from '../../../blocks/savings-calculator/savings-calculator.js';
+import '../../../utils/footnotes.js';
+
+jest.mock('../../../scripts/config.js', () => jest.requireActual('../../../scripts/config'));
+
+describe('savings calculator result', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    document.documentElement.lang = '';
+  });
+
+  test.each(['en-CA', 'fr-CA'])('keeps one linked headline dagger after recalculation in %s', (locale) => {
+    document.documentElement.lang = locale;
+    const block = document.createElement('div');
+    block.className = 'savings-calculator';
+    document.body.append(block);
+    decorate(block);
+
+    const headline = block.querySelector('.savings-calculator-headline strong');
+    const amount = headline.querySelector('.savings-calculator-amount');
+    const link = headline.querySelector('sup a');
+    const money = (value) => new Intl.NumberFormat(locale, {
+      style: 'currency', currency: 'CAD', maximumFractionDigits: 0,
+    }).format(value);
+    expect(amount.textContent).toBe(money(14402));
+    expect(link.textContent).toBe('\u2020');
+    expect(link.getAttribute('href')).toBe('#legal-dagger');
+    expect(link.classList.contains('footnote')).toBe(true);
+    expect(link.dataset.label).toBe('\u2020');
+    expect(block.querySelectorAll('sup')).toHaveLength(1);
+    expect(block.querySelectorAll('.savings-calculator-totals sup')).toHaveLength(0);
+
+    [3000, 4000, 2000].forEach((start) => {
+      const input = block.querySelector('[name="start"]');
+      input.value = start;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const expected = project(start, 200, 12, 5, 1).at(-1);
+      expect(amount.textContent).toBe(money(expected.value));
+      expect(block.querySelector('.savings-calculator-total dd').textContent).toBe(money(expected.value));
+      expect(block.querySelectorAll('.savings-calculator-chart li')).toHaveLength(5);
+      expect(headline.querySelectorAll('sup a')).toHaveLength(1);
+      expect(headline.querySelector('sup a')).toBe(link);
+    });
+  });
+
+  test('the dagger opens and focuses the existing legal disclaimer', () => {
+    document.body.innerHTML = '<div class="savings-calculator"></div><div class="disclaimers"><details><summary>Legal disclaimers</summary><ul><li id="legal-dagger" data-label="&#8224;" tabindex="-1">Calculator disclaimer</li></ul></details></div>';
+    const block = document.querySelector('.savings-calculator');
+    const row = document.getElementById('legal-dagger');
+    row.scrollIntoView = jest.fn();
+    decorate(block);
+
+    block.querySelector('.savings-calculator-headline sup a').click();
+
+    expect(row.closest('details').open).toBe(true);
+    expect(row.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    expect(document.activeElement).toBe(row);
+  });
+});
 
 describe('project', () => {
   test('project(1000, 0, 12, 1, 0) returns 1 result with deposits = 1000 and value = 1000', () => {

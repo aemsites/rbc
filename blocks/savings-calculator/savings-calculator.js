@@ -47,7 +47,7 @@ const TEMPLATE = `
   <p><a data-key="rates-link" href="https://www.rbcroyalbank.com/rates/persacct.html">Learn more about savings interest rates</a></p>
 </form>
 <div class="savings-calculator-result">
-  <div class="savings-calculator-headline"><p data-key="save-label">You could save</p><strong></strong><p class="savings-calculator-over"><span data-key="over-label">Over the next</span> <span></span> <span data-key="years-unit">years</span></p></div>
+  <div class="savings-calculator-headline"><p data-key="save-label">You could save</p><strong><span class="savings-calculator-amount"></span><sup><a class="footnote" data-label="&dagger;" href="#legal-dagger">&dagger;</a></sup></strong><p class="savings-calculator-over"><span data-key="over-label">Over the next</span> <span></span> <span data-key="years-unit">years</span></p></div>
   <div class="savings-calculator-plot">
     <ol class="savings-calculator-axis"></ol>
     <ol class="savings-calculator-chart" data-label="Year"></ol>
@@ -100,7 +100,7 @@ export default function decorate(block) {
     const get = (name) => parseFloat(form.elements[name].value) || 0;
     const totals = project(get('start'), get('amount'), get('freq'), get('years'), get('rate'));
     const last = totals[totals.length - 1] || { deposits: 0, value: 0 };
-    result.querySelector('.savings-calculator-headline strong').textContent = money(last.value);
+    result.querySelector('.savings-calculator-amount').textContent = money(last.value);
     result.querySelector('.savings-calculator-over span:nth-child(2)').textContent = get('years');
     const [dep, int, tot] = result.querySelectorAll('dd');
     dep.textContent = money(last.deposits);
