@@ -8,9 +8,13 @@ import { rateSpan } from '../../utils/rates.js';
 import {
   footnoteSup, expandRefs, resolveRefLinks, normalizeLabel,
 } from '../../utils/footnotes.js';
-import { escapeHtml, safeUrl } from '../../utils/dom.js';
+import { createElement, escapeHtml, safeUrl } from '../../utils/dom.js';
 
-const picture = (src, alt) => createOptimizedPicture(src, alt, false, [{ width: '750' }]).outerHTML;
+const picture = (src, alt, eager) => {
+  const optimized = createOptimizedPicture(src, alt, eager, [{ width: '750' }]);
+  if (eager) optimized.querySelector('img')?.setAttribute('fetchpriority', 'high');
+  return optimized.outerHTML;
+};
 const cell = (html) => `<div>${html}</div>`;
 const row = (...cells) => `<div>${cells.map(cell).join('')}</div>`;
 
@@ -22,13 +26,13 @@ function noteMarker() {
 }
 
 // the rail an author would otherwise write row by row, built from the product record
-function railRows(product, ph) {
+function railRows(product, ph, eager) {
   const rows = [];
   let offerIndex;
   if (product.cardImage) {
-    rows.push(row(picture(product.cardImage, product.cardImageAlt), `<p>${escapeHtml(product.categoryLabel)}</p>`));
+    rows.push(row(picture(product.cardImage, product.cardImageAlt, eager), `<p>${escapeHtml(product.categoryLabel)}</p>`));
   }
-  const offer = offerCells(product, ph, { disclose: true });
+  const offer = offerCells(product, ph, { inlineLearnMore: true });
   if (offer) {
     offerIndex = rows.length;
     rows.push(row(...offer));
@@ -62,11 +66,16 @@ function stickyBar(block, ph) {
   const apply = block.querySelector('.product-rail-cta a.button');
   const title = document.querySelector('main h1');
   if (!apply || !title) return undefined;
-  const bar = document.createElement('div');
-  bar.className = 'product-rail-bar';
+  const bar = createElement('div', { class: 'product-rail-bar' });
   bar.innerHTML = `<p class="product-rail-bar-title" aria-hidden="true">${escapeHtml(title.textContent)}</p>
     <p class="button-wrapper"><a class="button primary" href="${safeUrl(apply.href)}">${escapeHtml(ph.openAccount || 'Open Account')}</a></p>`;
   document.body.append(bar);
+  const main = block.closest('main');
+  const updateOffset = () => {
+    main.style.setProperty('--product-rail-bar-height', `${bar.getBoundingClientRect().height}px`);
+  };
+  updateOffset();
+  new ResizeObserver(updateOffset).observe(bar);
   const section = block.closest('.section');
   new IntersectionObserver(([entry]) => {
     bar.classList.toggle('visible', !entry.isIntersecting && entry.boundingClientRect.top < 0);
@@ -85,7 +94,7 @@ export default async function decorate(block) {
     const product = await getProduct(link.getAttribute('href'));
     if (product) {
       record = product;
-      const { html, offerIndex } = railRows(product, ph);
+      const { html, offerIndex } = railRows(product, ph, !!block.closest('main > .section.rail'));
       block.innerHTML = html;
       offerRow = block.children[offerIndex];
       block.lastElementChild.before(...extra);
@@ -119,7 +128,7 @@ export default async function decorate(block) {
       trackPromotion(
         offerRow,
         { id: record.offerId, name: record.offerName },
-        offerRow.querySelector(':scope > div:last-child > details.disclosure > p.link-wrapper > a'),
+        offerRow.querySelector(':scope > div:last-child > p.link-wrapper > a'),
       );
     }
     if (bar) {

@@ -1,5 +1,6 @@
 import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
 import { expandRefs, footnoteSup, pageLists } from './footnotes.js';
+import offerExpired from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
@@ -22,6 +23,9 @@ function parseItem(html) {
 
 function normalize(row) {
   const product = { ...row };
+  if (offerExpired(row)) {
+    Object.keys(product).filter((key) => key.startsWith('offer')).forEach((key) => delete product[key]);
+  }
   product.slug = row.path.split('/').pop();
   product.sortOrder = Number(row.sortOrder) || 0;
   product.highlights = (Array.isArray(row.highlights) ? row.highlights : []).map(parseItem);
@@ -88,7 +92,7 @@ function longDate(iso) {
 }
 
 // label and body cells of a product's current offer, as the rail and featured cards show it
-export function offerCells(product, ph, { disclose = false } = {}) {
+export function offerCells(product, ph, { disclose = false, inlineLearnMore = false } = {}) {
   if (!product.offerHeadline) return null;
   const image = product.offerImage
     ? createOptimizedPicture(product.offerImage, product.offerImageAlt, false, [{ width: '750' }]).outerHTML : '';
@@ -108,7 +112,11 @@ export function offerCells(product, ph, { disclose = false } = {}) {
     ];
   }
   // rbcroyalbank.com doesn't link off-site offers (e.g. the investments HISA page)
-  const details = offerPage === product.offerDetailsUrl ? `<p class="link-wrapper"><a href="${safeUrl(product.offerDetailsUrl)}" target="_blank" rel="noopener">${escapeHtml(ph.viewOfferDetails || 'View Offer Details')}</a></p>` : '';
+  const useOfferUrl = inlineLearnMore || offerPage === product.offerDetailsUrl;
+  const url = useOfferUrl ? product.offerDetailsUrl : '';
+  const here = url && new URL(url, window.location.href).pathname === window.location.pathname;
+  const link = inlineLearnMore ? (ph.learnMore || 'Learn More') : (ph.viewOfferDetails || 'View Offer Details');
+  const details = url && !here ? `<p class="link-wrapper"><a href="${safeUrl(url)}" target="_blank" rel="noopener">${escapeHtml(link)}</a></p>` : '';
   return [label, `${image}${headline}${conditions}${details}`];
 }
 

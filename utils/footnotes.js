@@ -82,9 +82,8 @@ export const pageLists = (value, tabs = []) => {
   return ids.length > 0 && ids.every((id) => localLabel(id, tabs));
 };
 
-// numbers each placeholder from its tab's list. An id this page doesn't list renders no
-// footnote: live never links a record's claim to another page's legal list. A plain ref shows
-// its page's symbol as text instead
+// Prefer this tab's legal list, then link to the record's page in a new tab.
+// Plain refs show the remote symbol without linking an already-linked offer badge.
 export async function resolveRefLinks(root) {
   const pending = [...root.querySelectorAll('a[data-ref]')];
   const sups = new Set(pending.map((a) => a.closest('sup')).filter(Boolean));
@@ -97,16 +96,24 @@ export async function resolveRefLinks(root) {
       a.href = `#${legalId(local)}`;
       a.textContent = local;
     } else {
-      const label = 'plain' in a.dataset && page?.startsWith('/') ? (await remoteLabels(page)).get(id) : '';
-      if (label) {
+      const label = page?.startsWith('/') ? (await remoteLabels(page)).get(id) : '';
+      if (label && 'plain' in a.dataset) {
         a.closest('sup')?.classList.add('footnote-plain');
         a.replaceWith(label);
+        return;
+      }
+      if (label) {
+        a.className = 'footnote';
+        a.href = `${page}#${legalId(label)}`;
+        a.textContent = label;
+        a.target = '_blank';
+        a.rel = 'noopener';
       } else {
         // eslint-disable-next-line no-console
         console.warn(`disclaimer "${id}" is not listed on this page${page ? ` (record ${page})` : ''}`);
         a.remove();
+        return;
       }
-      return;
     }
     delete a.dataset.ref;
     delete a.dataset.page;
@@ -180,14 +187,22 @@ function revealList() {
   return true;
 }
 
+function isOtherPageLegal(a) {
+  const url = new URL(a.href, window.location);
+  const legal = url.hash.startsWith('#legal-') || url.searchParams.has('legal');
+  return legal && url.pathname !== window.location.pathname;
+}
+
 document.addEventListener('click', (e) => {
   if (e.target.closest('a[href="#legal-disclaimers"]') && revealList()) {
     e.preventDefault();
     return;
   }
-  const link = e.target.closest('a.footnote');
-  const li = link && visibleRow(link);
-  if (!li) return;
+  const link = e.target.closest('a.footnote, .disclaimers a[href^="#legal-"]');
+  if (link && isOtherPageLegal(link)) return;
+  const li = link && (link.classList.contains('footnote')
+    ? visibleRow(link) : document.getElementById(link.hash.slice(1)));
+  if (!li?.matches('.disclaimers li[data-label]')) return;
   e.preventDefault();
   reveal(li);
 });
@@ -198,12 +213,6 @@ export function revealLegalHash() {
   const id = legacy ? `legal-${legacy}` : hash.slice(1);
   const li = id.startsWith('legal-') ? document.getElementById(id) : null;
   if (li?.closest('.disclaimers')) reveal(li);
-}
-
-function isOtherPageLegal(a) {
-  const url = new URL(a.href, window.location);
-  const legal = url.hash.startsWith('#legal-') || url.searchParams.has('legal');
-  return legal && url.pathname !== window.location.pathname;
 }
 
 function expandAuthoredRefs(root) {

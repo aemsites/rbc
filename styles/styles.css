@@ -665,14 +665,18 @@ main > .section[data-pzn-slot]:empty {
   display: none;
 }
 
+main > .section.pzn-loading {
+  position: relative;
+}
+
 main > .section.pzn-loading > * {
-  display: none;
+  visibility: hidden;
 }
 
 main > .section.pzn-loading::after {
   content: "";
-  display: block;
-  height: 300px;
+  position: absolute;
+  inset: 0;
   background: url("/icons/spinner.svg") no-repeat center / 128px;
 }
 

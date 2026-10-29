@@ -86,7 +86,7 @@ function renderDetails() {
     addDetail(details, 'Offer headline', entry.offerHeadline);
     addDetail(details, 'Offer badge', entry.offerBadge);
     addDetail(details, 'Start date (not enforced)', entry.offerStartDate);
-    addDetail(details, 'End date (not enforced)', entry.offerEndDate);
+    addDetail(details, 'End date', entry.offerEndDate);
     addDetail(details, 'Conditions', entry.offerConditions);
     addDetail(details, 'Offer details URL', entry.offerDetailsUrl);
   });

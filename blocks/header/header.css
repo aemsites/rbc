@@ -1542,6 +1542,10 @@ header .nav-campaign .nav-main {
   flex: 0 0 auto;
 }
 
+:is(header, main) .nav-breadcrumb-list .nav-breadcrumb-collapsed {
+  display: none;
+}
+
 :is(header, main) .nav-breadcrumb-list li + li::before {
   content: "";
   display: inline-block;
@@ -1570,5 +1574,28 @@ header .nav-campaign .nav-main {
 @media (width >= 768px) {
   .nav-breadcrumb {
     --crumb-gutter: max(var(--space-xl), (100% - var(--content-width)) / 2);
+  }
+
+  :is(header, main) .nav-breadcrumb-list .nav-breadcrumb-collapsed + li::before {
+    display: none;
+  }
+}
+
+@media (width < 768px) {
+  :is(header, main) .nav-breadcrumb-list a {
+    font-weight: 400;
+  }
+
+  :is(header, main) .nav-breadcrumb-list li:not([aria-current="page"]) {
+    font-weight: 400;
+  }
+
+  :is(header, main) .nav-breadcrumb-list li:not(.nav-breadcrumb-collapsed):nth-last-child(n + 4),
+  :is(header, main) .nav-breadcrumb-list li[aria-current="page"] {
+    display: none;
+  }
+
+  :is(header, main) .nav-breadcrumb-list .nav-breadcrumb-collapsed {
+    display: list-item;
   }
 }

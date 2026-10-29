@@ -11,23 +11,11 @@ const OFF = ['off', 'false', 'no', 'none'];
 
 const list = (value) => value.split(',').map((v) => v.trim()).filter(Boolean);
 
-// French labels for when the placeholders sheet has none; the sheet always wins
-const FRENCH = {
-  published: 'Publié le',
-  minRead: 'min de lecture',
-  by: 'Par',
-  shareThisArticle: 'Partager cet article',
-  topics: 'Sujets :',
-  onThisPage: 'Sur cette page',
-  shareOn: 'Partager sur',
-  opensInNewWindow: 's’ouvre dans une nouvelle fenêtre',
-  shareEmailBody: 'Cet article de RBC pourrait vous intéresser :',
-  email: 'Courriel',
-  copyUrl: 'Copier l’URL',
-  copied: 'Copié',
-  linkCopied: 'Lien copié dans le presse-papiers',
-};
-const labelDefaults = () => ((document.documentElement.lang || '').startsWith('fr') ? FRENCH : {});
+// Labels come from the placeholders sheet. A label can carry a {date}, {minutes} or {author}
+// slot to place its value inside the text ("阅读时长 9 分钟"); without one, the value follows it.
+const fill = (label, slot, value) => (label.includes(`{${slot}}`)
+  ? label.replace(`{${slot}}`, value)
+  : `${label} ${value}`);
 
 // topics are tagger keys resolved against the taxonomy sheet. Unknown values keep the old
 // derived link on English pages, where the label slug matches the topic page
@@ -55,8 +43,10 @@ function readTime(sections) {
 function buildDateLine(sections, ph) {
   const parts = [];
   const date = getMetadata('publication-date');
-  if (date) parts.push(`${ph.published || 'Published'} ${formatDate(date)}`);
-  parts.push(`${readTime(sections)} ${ph.minRead || 'Min Read'}`);
+  if (date) parts.push(fill(ph.published || 'Published', 'date', formatDate(date)));
+  const minutes = readTime(sections);
+  const minRead = ph.minRead || 'Min Read';
+  parts.push(minRead.includes('{minutes}') ? minRead.replace('{minutes}', minutes) : `${minutes} ${minRead}`);
   return createElement('p', { class: 'article-date' }, parts.join(' • '));
 }
 
@@ -162,7 +152,7 @@ function decorateHeader(header, sections, ph, taxonomy, options) {
 
   const author = getMetadata('author');
   if (options.byline && author) {
-    h1.after(createElement('p', { class: 'article-byline' }, `${ph.by || 'By'} ${author}`));
+    h1.after(createElement('p', { class: 'article-byline' }, fill(ph.by || 'By', 'author', author)));
   }
 
   const picture = content.querySelector('picture');
@@ -228,11 +218,10 @@ export async function decorateArticle(main, options = {}) {
     category: true, byline: true, endShare: true, shareInRail: true, ...options,
   };
   const tagged = getMetadata('topics') || (opts.category && getMetadata('category'));
-  const [placeholders, taxonomy] = await Promise.all([
+  const [ph, taxonomy] = await Promise.all([
     fetchLocalPlaceholders(),
     tagged ? fetchTaxonomy() : [],
   ]);
-  const ph = { ...labelDefaults(), ...placeholders };
   const all = [...main.querySelectorAll(':scope > .section')];
   const header = all.find((s) => s.querySelector('h1'));
   if (!header) return;
