@@ -165,7 +165,7 @@ main > .section > .cards-wrapper + .default-content-wrapper {
   }
 }
 
-.cards.icons:is(.medium, .large) > ul > li > .cards-card-image:not(:has(.icon)) {
+.cards.icons:is(.medium, .large) > ul > li > .cards-card-image:not(:has(.icon), .cards-card-badge) {
   display: flex;
   align-items: flex-end;
   height: var(--icon-art-height);
@@ -213,6 +213,37 @@ main > .section > .cards-wrapper + .default-content-wrapper {
 .cards.icons > ul > li > .cards-card-image p {
   margin: 0;
   line-height: 0;
+}
+
+.cards.icons > ul > li > .cards-card-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: 96px;
+  height: 80px;
+  margin-top: calc(var(--icon-art-height, 80px) - 80px);
+  padding-inline: 8px 20px;
+  background: url("/icons/speech-bubble.svg") center / 100% 100% no-repeat;
+  color: var(--rbc-navy);
+  text-align: center;
+  white-space: nowrap;
+
+  p {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 12px;
+  }
+
+  strong {
+    font-family: var(--heading-font-family);
+    font-size: 50px;
+    font-weight: 700;
+    line-height: 36px;
+    letter-spacing: 0.07em;
+  }
 }
 
 .cards.icons.bordered > ul {
