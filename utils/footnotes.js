@@ -198,10 +198,11 @@ document.addEventListener('click', (e) => {
     e.preventDefault();
     return;
   }
-  const link = e.target.closest('a.footnote');
+  const link = e.target.closest('a.footnote, .disclaimers a[href^="#legal-"]');
   if (link && isOtherPageLegal(link)) return;
-  const li = link && visibleRow(link);
-  if (!li) return;
+  const li = link && (link.classList.contains('footnote')
+    ? visibleRow(link) : document.getElementById(link.hash.slice(1)));
+  if (!li?.matches('.disclaimers li[data-label]')) return;
   e.preventDefault();
   reveal(li);
 });
