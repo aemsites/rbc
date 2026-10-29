@@ -5,8 +5,8 @@ module.exports = {
   testPathIgnorePatterns: ['/node_modules/', '/.claude/', '/helix-importer-ui/'],
   modulePathIgnorePatterns: ['/.claude/'],
   moduleNameMapper: {
-    'scripts/aem\\.js': '<rootDir>/test/__mocks__/scripts/aem.js',
-    'scripts/ecommerce-analytics\\.js': '<rootDir>/test/__mocks__/scripts/ecommerce-analytics.js',
+    '(^|/)aem\\.js$': '<rootDir>/test/__mocks__/scripts/aem.js',
+    '(^|/)ecommerce-analytics\\.js$': '<rootDir>/test/__mocks__/scripts/ecommerce-analytics.js',
     'scripts/config\\.js': '<rootDir>/test/__mocks__/scripts/config.js',
     'utils/placeholders\\.js': '<rootDir>/test/__mocks__/utils/placeholders.js',
   },
