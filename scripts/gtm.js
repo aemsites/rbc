@@ -8,7 +8,7 @@ const PROD_HOSTS = ['main--rbc--aemsites.aem.live', 'www.rbcroyalbank.com'];
 const SECURITY_TYPE = 'public';
 const CMS_TYPE = 'aem';
 // Manually maintained DataLayer change date (MMDDYYYY); see AGENTS.md.
-const LAST_UPDATED = '10222026';
+const LAST_UPDATED = '10292026';
 // V6's exact domain list is for analytics classification, not navigation or security.
 const RBC_MANAGED_HOSTS = new Set([
   'www.rbcroyalbank.com',
@@ -280,9 +280,20 @@ function flushAccountSelectorQueue() {
   queued.splice(0).forEach((event) => window.dataLayer.push(event));
 }
 
-function pushGlobalParameters() {
+let dataLayerInitialized = false;
+let gtmStarted = false;
+
+export function initDataLayer() {
+  if (dataLayerInitialized) return;
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push(initialPushData());
+  dataLayerInitialized = true;
+}
+
+export default function loadGtm() {
+  if (gtmStarted) return;
+  initDataLayer();
+  gtmStarted = true;
   window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   loadScript(`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`, { async: true });
 
@@ -303,5 +314,3 @@ function pushGlobalParameters() {
   initBfcacheTracking();
   initEcommerce();
 }
-
-pushGlobalParameters();

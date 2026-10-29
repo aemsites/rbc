@@ -496,15 +496,19 @@ const MARTECH_DELAY_MS = 3000;
  * without impacting the user experience.
  */
 function loadDelayed() {
-  if (!MARTECH_OFF) import('./gtm.js');
+  if (!MARTECH_OFF) import('./gtm.js').then(({ default: loadGtm }) => loadGtm());
   // load anything that can be postponed to the latest here
 }
 
 async function loadPage() {
   await loadEager(document);
   await loadLazy(document);
-  // consent gates personalization, so it resolves ahead of the martech delay rather than inside it
-  if (!MARTECH_OFF) import('./consent-check.js');
+  if (!MARTECH_OFF) {
+    const { initDataLayer } = await import('./gtm.js');
+    initDataLayer();
+    // Consent events must enter the queue after page context, but before delayed GTM startup.
+    import('./consent-check.js');
+  }
   setTimeout(loadDelayed, MARTECH_DELAY_MS);
 }
 
