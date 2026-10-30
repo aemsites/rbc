@@ -229,10 +229,11 @@ describe('decorate – icons badge', () => {
     expect(second.className).toBe('cards-card-body');
   });
 
-  test('empty first cell stays a body cell', async () => {
+  test('empty cell is dropped', async () => {
     const block = buildBlock(['icons'], ['', '<p>Earn points</p>']);
     await decorate(block);
     expect(block.querySelector('.cards-card-badge')).toBeNull();
+    expect([...block.querySelector('li').children].map((c) => c.className)).toEqual(['cards-card-body']);
   });
 
   test('text-only first cell outside icons stays a body cell', async () => {

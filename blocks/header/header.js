@@ -478,7 +478,8 @@ function wireDrawer(nav, drawer, hamburger, mega, main, tabs) {
 
 function buildBreadcrumbs() {
   const meta = getMetadata('breadcrumb');
-  if (!meta) return null;
+  // `none` lets a page opt out of a trail its folder's metadata would otherwise give it
+  if (!meta || meta === 'none') return null;
 
   const here = window.location.pathname.replace(/\/$/, '');
   const leaf = getMetadata('breadcrumb-title')

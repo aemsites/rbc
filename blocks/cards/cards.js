@@ -326,6 +326,7 @@ function decorateDetail(li, detail, ph) {
 
 export default async function decorate(block) {
   if (block.classList.contains('tinted-alternate')) block.classList.add('tinted');
+  if (block.classList.contains('feed')) await (await import('./feed.js')).default(block);
   const records = block.classList.contains('product') ? await renderProductRows(block) : new Map();
   const products = new Map();
   const expandable = block.classList.contains('expandable');
@@ -344,6 +345,7 @@ export default async function decorate(block) {
       return;
     }
     [...li.children].filter((div) => !div.className).forEach((div) => {
+      if (!div.children.length && !div.textContent.trim()) { div.remove(); return; }
       const media = div.querySelector('picture, img, .icon');
       const copy = div.textContent.replace(media?.textContent || '', '').trim();
       const only = div.children.length === 1 && media && !copy;

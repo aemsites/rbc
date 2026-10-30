@@ -661,6 +661,12 @@ main a[data-modal]:not(.button, :has(img, svg, .icon))::after {
 }
 
 /* section metadata */
+
+/* the first carousel slide is first paint; the rest wait for blocks/hero/carousel.js */
+html:not(.hero-carousel-js) main > .section:has(> .hero-wrapper > .hero.carousel) ~ .section:has(> .hero-wrapper > .hero.carousel) {
+  display: none;
+}
+
 main > .section[data-pzn-slot]:empty {
   display: none;
 }
@@ -1209,4 +1215,9 @@ body:not(.style-guide).library-page > main > .section > .default-content-wrapper
 .table-swipe-controls button:disabled {
   background-color: var(--rbc-grey-300);
   cursor: default;
+}
+
+/* a page whose title sits below a full-bleed block (the homepage) centres it like its intro */
+main > .section.center > .default-content-wrapper h1 {
+  text-align: center;
 }

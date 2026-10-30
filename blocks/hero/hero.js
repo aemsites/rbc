@@ -155,6 +155,11 @@ export default function decorate(block) {
     eyebrow.classList.add('hero-eyebrow');
   }
 
+  // a line led by an icon (the offer clock) is a note even when all its text is a link
+  block.querySelectorAll('p.button-wrapper:has(> .icon:first-child)').forEach((p) => {
+    p.className = 'hero-note';
+    p.querySelectorAll('a.button').forEach((a) => { a.className = ''; });
+  });
   block.querySelectorAll('p:not(.hero-eyebrow) > em:only-child').forEach((em) => {
     if (em.textContent.trim() === em.parentElement.textContent.trim()) em.parentElement.classList.add('hero-note');
   });
@@ -174,4 +179,7 @@ export default function decorate(block) {
     if (!p.querySelector('a')) p.classList.add('hero-tagline');
   });
   trackHeroPromotion(block);
+  if (block.classList.contains('carousel')) {
+    import('./carousel.js').then(({ default: carousel }) => carousel(block));
+  }
 }
