@@ -374,3 +374,86 @@ describe('decorate', () => {
     expect(linkInSlide1.hasAttribute('tabindex')).toBe(false);
   });
 });
+
+// ── flip: navy cards that turn over (front | back) ────────────────────────────
+
+describe('decorate (flip)', () => {
+  const FRONT_ART = '<p><picture><img src="art.png" alt=""></picture></p><h3 id="ion">RBC ION+ Visa</h3><p>Get rewarded</p>';
+  const FRONT_PHOTO = '<h3 id="gosmart">RBC Direct Investing</h3><p>Get $100</p><p><picture><img src="photo.jpg" alt=""></picture></p>';
+  const BACK = '<p><em>Limited time offer</em></p><h3>Details</h3><p><strong>$48 Annual Fee Rebate</strong></p><p>Students get a rebate.</p><p><a href="/learn">Learn More</a></p>';
+
+  const flipBlock = () => makeBlock(
+    ['flip'],
+    [FRONT_ART, BACK],
+    [FRONT_PHOTO, BACK],
+  );
+
+  test('builds a navy front and back face per row', async () => {
+    const block = flipBlock();
+    await decorate(block);
+    const cards = block.querySelectorAll('.carousel-slide.flip-card');
+    expect(cards.length).toBe(2);
+    cards.forEach((card) => {
+      expect(card.querySelector('.flip-card-front').classList.contains('tile-navy')).toBe(true);
+      expect(card.querySelector('.flip-card-back').classList.contains('tile-navy')).toBe(true);
+    });
+  });
+
+  test('ignores an extra cell after front | back', async () => {
+    const block = makeBlock(['flip'], [FRONT_ART, BACK, 'light-gradient']);
+    await decorate(block);
+    const card = block.querySelector('.flip-card');
+    expect(card.querySelector('.flip-card-front').classList.contains('tile-light-gradient')).toBe(false);
+    expect(card.textContent).not.toContain('light-gradient');
+  });
+
+  test('a picture opening the front is art; one ending it is the photo behind the copy', async () => {
+    const block = flipBlock();
+    await decorate(block);
+    const [art, photo] = block.querySelectorAll('.flip-card-front');
+    expect(art.querySelector('.flip-card-art img').getAttribute('src')).toBe('art.png');
+    expect(art.querySelector('.flip-card-background')).toBeNull();
+    expect(photo.querySelector('.flip-card-background img').getAttribute('src')).toBe('photo.jpg');
+    expect(photo.classList.contains('flip-card-photo')).toBe(true);
+  });
+
+  test('labels the slide by its front title and marks the back pill', async () => {
+    const block = flipBlock();
+    await decorate(block);
+    const card = block.querySelector('.flip-card');
+    expect(card.getAttribute('aria-labelledby')).toBe('ion');
+    expect(card.querySelector('.flip-card-back .tile-pill').textContent).toBe('Limited time offer');
+  });
+
+  test('"Explore More" turns the card over and the back button turns it back', async () => {
+    const block = flipBlock();
+    await decorate(block);
+    const card = block.querySelector('.flip-card');
+    const front = card.querySelector('.flip-card-front');
+    const back = card.querySelector('.flip-card-back');
+    const explore = front.querySelector('.flip-card-toggle');
+    expect(explore.textContent).toBe('Explore More');
+    expect(explore.getAttribute('aria-controls')).toBe(back.id);
+    expect(back.inert).toBe(true);
+
+    explore.click();
+    expect(card.classList.contains('flipped')).toBe(true);
+    expect(explore.getAttribute('aria-expanded')).toBe('true');
+    expect(front.inert).toBe(true);
+    expect(back.inert).toBe(false);
+
+    back.querySelector('.flip-card-return').click();
+    expect(card.classList.contains('flipped')).toBe(false);
+    expect(explore.getAttribute('aria-expanded')).toBe('false');
+    expect(back.inert).toBe(true);
+  });
+
+  test('Escape on the back turns the card back', async () => {
+    const block = flipBlock();
+    await decorate(block);
+    const card = block.querySelector('.flip-card');
+    card.querySelector('.flip-card-front .flip-card-toggle').click();
+    card.querySelector('.flip-card-back').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(card.classList.contains('flipped')).toBe(false);
+  });
+});
