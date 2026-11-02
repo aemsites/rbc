@@ -1,0 +1,35 @@
+{
+  "name": "rbc-pzn",
+  "main": "src/index.js",
+  "compatibility_date": "2025-08-23",
+
+  // CONDUCTRICS_URL, RULES_KEY, PE_KEY and PZN_SECRET are secrets: `wrangler secret put`, never here
+  "vars": {
+    "ORIGIN": "http://localhost:3000"
+  },
+  "env": {
+    // RBC's QA worker on workers.dev in RBC's account: decisions for the sidekick panel and the real
+    // delivery path before publishing, fronting previewed content with the DEV agents
+    "stage": {
+      "vars": {
+        "ORIGIN": "https://main--rbc--aemsites.aem.page",
+        "PZN_ENV": "stage",
+        "PUSH_INVALIDATION": "disabled",
+        // workers.dev isn't a host the agents target, so Conductrics sees the page's .page URL
+        "CANONICAL_ORIGIN": "https://main--rbc--aemsites.aem.page",
+        "RULES_URL": "https://ssgtmactivation.rbc.com/rules-engine",
+        "PROSPECT_ENGINE_URL": "https://ssgtmactivation.rbc.com/pba-engine"
+      }
+    },
+    // RBC's account, in place of Adobe's EDS worker on every EDS path of www.rbcroyalbank.com;
+    // the location reported to Conductrics is the request's own host
+    "production": {
+      "vars": {
+        "ORIGIN": "https://main--rbc--aemsites.aem.live",
+        "PZN_ENV": "production",
+        "RULES_URL": "https://ssgtmactivation.rbc.com/rules-engine",
+        "PROSPECT_ENGINE_URL": "https://ssgtmactivation.rbc.com/pba-engine"
+      }
+    }
+  }
+}

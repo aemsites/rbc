@@ -20,7 +20,7 @@ describe('delayed GTM startup', () => {
     document.body.innerHTML = '<main></main>';
     window.history.replaceState({}, '', '/bank-accounts');
     context = {
-      page: { cms_type: 'aem', last_updated: '20261102' },
+      page: { cms_type: 'aem', last_updated: '20261103' },
       user: { user_id: null, user_id_primary: null, user_type: null },
       marketing: { utm_source: 'test' },
       query_params: { product: 'chequing' },

@@ -1,0 +1,83 @@
+const config = {
+  data: [
+    {
+      page: '/personal', slot: 'prospect-test', audience: '', 'stage-agent': 'a-pt', variants: 'B: prospect',
+    },
+    {
+      page: '/personal, /fr/personal', slot: 'hero', audience: 'nba_cards', 'stage-agent': 'a-cards', variants: 'B: nba-cards-{pid}',
+    },
+    {
+      page: '/personal', slot: 'hero', audience: 'prospect_student', 'stage-agent': 'a-ps', variants: 'B: student, C: student',
+    },
+    {
+      page: '/personal', slot: 'tiles', audience: 'prospect_student', 'stage-agent': 'a-tiles', variants: 'B: {segment}-offer-driven',
+    },
+    {
+      page: '/bank-accounts', slot: 'hero', audience: 'student', agent: 'a-other',
+    },
+  ],
+};
+
+const flush = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+test('offers each audience its arms from the sheet, filled in for that visitor', async () => {
+  window.history.replaceState({}, '', '/personal');
+  document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    const { audience, detail, variant } = root.querySelector('form').elements;
+    const options = () => [...variant.options].map((o) => [o.value, o.textContent]);
+
+    expect([...audience.options].map((o) => o.value)).toEqual(['', 'nba_cards', 'prospect_student']);
+    expect(options()).toEqual([['', 'As Conductrics decides']]);
+
+    audience.value = 'nba_cards';
+    audience.dispatchEvent(new Event('change'));
+    expect(detail.value).toBe('IAV');
+    expect(options()).toEqual([['', 'As Conductrics decides'], ['hero:nba-cards-iav', 'B: nba-cards-iav']]);
+
+    detail.value = 'MC4';
+    detail.dispatchEvent(new Event('input'));
+    expect(options()[1]).toEqual(['hero:nba-cards-mc4', 'B: nba-cards-mc4']);
+
+    audience.value = 'prospect_student';
+    audience.dispatchEvent(new Event('change'));
+    // the page has no tiles slot, so its arms aren't offered and its agent isn't asked
+    expect(options()).toEqual([['', 'As Conductrics decides'], ['hero:student', 'B, C: student']]);
+    expect([...root.querySelectorAll('.pzn-agents tbody td:last-child')].map((c) => c.textContent))
+      .toEqual(['', '', '', 'slot not on this page']);
+    const agents = [...root.querySelectorAll('.pzn-agents tbody code')].map((c) => c.textContent);
+    expect(agents).toEqual(['a-pt', 'a-cards', 'a-ps', 'a-tiles']);
+
+    expect(root.querySelector('.pzn-agents').open).toBe(true);
+    // the worker link opens what this page previews, not just the visitor
+    window.history.replaceState({}, '', '/personal?pzn-variant=hero:student');
+    const worker = root.querySelector('.pzn-worker');
+    worker.addEventListener('click', (event) => event.preventDefault());
+    worker.click();
+    const opened = new URL(worker.href);
+    expect(opened.origin).toBe('https://rbc-pzn-stage.aem-poc-lab.workers.dev');
+    expect(opened.searchParams.get('segment')).toBe('student-p');
+    expect(opened.searchParams.get('pzn-variant')).toBe('hero:student');
+    root.querySelector('[name="minimize"]').click();
+    const host = document.getElementById('pzn-preview');
+    expect(host.hasAttribute('data-minimized')).toBe(true);
+    expect(root.querySelector('.pzn-pill').textContent).toBe('Personalization');
+    expect(JSON.parse(sessionStorage.getItem('pzn-preview-state')).minimized).toBe(true);
+    // the sidekick button expands a minimized panel rather than closing it
+    expect(toggle()).toBe(true);
+    expect(host.hasAttribute('data-minimized')).toBe(false);
+    root.querySelector('[name="minimize"]').click();
+    root.querySelector('[name="expand"]').click();
+    expect(host.hasAttribute('data-minimized')).toBe(false);
+
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

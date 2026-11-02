@@ -53,3 +53,6 @@ window.addEventListener('consent.update', (e) => {
 });
 
 setTimeout(revealAll, DECISION_TIMEOUT_MS);
+
+// the edge worker already decided and inlined; this only reports what it chose
+if (window.pzn) import('./pzn-analytics.js').then(({ default: reportDecision }) => reportDecision());

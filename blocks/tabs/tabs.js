@@ -7,12 +7,25 @@ let clickedTop = null;
 
 const groups = new Map();
 
+const keysIn = (text) => (text || '').split(',').map((k) => k.trim()).filter(Boolean);
+
+// a strip not yet decorated still counts, read from its rows, so the first decision is already the
+// final one rather than flipping as strips further down the page decorate
 function sectionItems(block) {
-  return [...block.querySelectorAll('[data-opens]')].map((el) => ({
-    el,
-    tab: el.dataset.opens,
-    activatedBy: el.dataset.activatedBy.split(',').map((t) => t.trim()).filter(Boolean),
-  }));
+  const links = [...block.querySelectorAll('[data-opens]')];
+  if (links.length) {
+    return links.map((el) => ({
+      el, tab: el.dataset.opens, activatedBy: keysIn(el.dataset.activatedBy),
+    }));
+  }
+  return [...block.children].map((row) => {
+    const [label, activatedBy] = [...row.children];
+    const link = label?.querySelector('a[href^="#"]');
+    if (!link) return null;
+    const tab = decodeURIComponent(link.hash.slice(1));
+    const keys = keysIn(activatedBy?.textContent).filter((k) => k !== 'scroll');
+    return { el: null, tab, activatedBy: keys.length ? keys : [tab] };
+  }).filter(Boolean);
 }
 
 // the tab a key selects within one strip; null when the key belongs to another strip
@@ -24,7 +37,9 @@ function resolve(items, key) {
 
 // strips sharing keys (a nested strip and its parent) act as one; others keep their own selection
 function linkedGroups() {
-  const sets = [...groups.keys()].map((block) => {
+  const strips = [...document.querySelectorAll('.tabs.sections')];
+  strips.forEach((block) => { if (!groups.has(block)) groups.set(block, { block }); });
+  const sets = strips.map((block) => {
     const items = sectionItems(block);
     const keys = items.flatMap((i) => [i.tab, ...i.activatedBy]).filter((k) => k !== 'default');
     return { blocks: [block], items, keys: new Set(keys) };
@@ -66,7 +81,7 @@ function updateSections() {
     clickedTop = null;
   }
   sets.forEach(({ items, current }) => items.forEach(({ el, tab: own, activatedBy }) => {
-    el.setAttribute('aria-selected', String(own === current || activatedBy.includes(current)));
+    el?.setAttribute('aria-selected', String(own === current || activatedBy.includes(current)));
   }));
   document.querySelectorAll('.tabs.sections.nested').forEach((nested) => {
     nested.hidden = !nested.querySelector('[aria-selected="true"]');
@@ -100,7 +115,7 @@ function decorateSectionTabs(block, tablist) {
     tablist.append(link);
   });
   block.replaceChildren(tablist);
-  groups.set(block, { block });
+  if (!groups.has(block)) groups.set(block, { block });
   document.documentElement.classList.add('tab-js');
   if (block.classList.contains('sticky')) stickStrip(block);
   if (!sectionsWired) {

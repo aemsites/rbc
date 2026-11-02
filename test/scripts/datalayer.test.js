@@ -90,7 +90,7 @@ describe('inline DataLayer initialization', () => {
         page_language: 'en',
         business_segment: 'personal',
         environment: 'dev',
-        last_updated: '20261102',
+        last_updated: '20261103',
       },
       user: { user_id: null, user_id_primary: null, user_type: null },
       marketing: {},
@@ -145,7 +145,7 @@ describe('inline DataLayer initialization', () => {
 
     expect(window.dataLayer[0].page).toMatchObject({
       page_language: 'fr',
-      last_updated: '20261102',
+      last_updated: '20261103',
     });
   });
 
