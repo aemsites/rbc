@@ -1,34 +1,56 @@
-# .github/ISSUE_TEMPLATE/uat-defect.yml
 name: UAT Defect
-description: Report a problem found during user acceptance testing
+description: Report a visual or content difference found during UAT
 labels: ["uat"]
 body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      description: Add further categories here as new workbooks come online.
+      options:
+        - Chequing
+        - Savings
+    validations:
+      required: true
   - type: input
-    id: test-case
+    id: page
     attributes:
-      label: Test case / scenario ID
-      placeholder: e.g. UAT-042
+      label: Page being tested
+      description: Include language or viewport if relevant, e.g. "Day to Day Banking (FR)" or "(Mobile)".
+      placeholder: e.g. Day to Day Banking (FR)
+    validations:
+      required: true
+  - type: input
+    id: eds-url
+    attributes:
+      label: EDS URL
+      placeholder: https://main--rbc--aemsites.aem.page/...
+    validations:
+      required: true
+  - type: input
+    id: prod-url
+    attributes:
+      label: Prod URL
+      placeholder: https://www.rbcroyalbank.com/...
     validations:
       required: true
   - type: textarea
-    id: steps
+    id: description
     attributes:
-      label: Steps to reproduce
-    validations:
-      required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: Expected result
+      label: Defect description
+      description: What differs between EDS and Prod? Be specific about the element and the difference.
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: Actual result
-      description: Screenshots welcome, just paste them in or add a link to it (e.g. Box link).
-    validations:
-      required: true
+      label: Actual screenshot (EDS)
+      description: Paste an image, or a link to one.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected screenshot (Prod)
+      description: Paste an image, or a link to one.
   - type: dropdown
     id: severity
     attributes:
@@ -37,10 +59,11 @@ body:
         - P1
         - P2
         - P3
-        - P4 (cosmetic or low impact)
+        - P4
     validations:
       required: true
   - type: input
-    id: environment
+    id: jira
     attributes:
-      label: Environment / browser / build version
+      label: Jira key (if one exists)
+      placeholder: e.g. DXP-1177

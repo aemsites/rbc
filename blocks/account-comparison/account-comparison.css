@@ -159,6 +159,10 @@
     padding: var(--space-xs) var(--space-s);
     background-color: var(--rbc-white);
     font-size: var(--body-font-size-s);
+
+    @media (width < 480px) {
+      flex-basis: 100%;
+    }
   }
 
   .account-comparison table,
@@ -190,7 +194,7 @@
   }
 
   .account-comparison thead tr > :first-child {
-    width: auto;
+    display: none;
   }
 }
 
