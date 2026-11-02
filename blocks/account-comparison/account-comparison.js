@@ -89,6 +89,16 @@ function buildPicker(block, table, productCols, ph) {
 export default async function decorate(block) {
   const products = await renderProductHeader(block);
   const rows = [...block.children];
+  const collapsed = block.classList.contains('collapsed');
+  // Of two trailing action rows, account opening follows the group; Learn More stays visible.
+  const footerRow = collapsed && rows.length > 1 && rows.slice(-2).every((row) => {
+    const [label, ...values] = row.children;
+    return label && !label.textContent.trim() && !label.querySelector('img, svg')
+      && values.length > 0 && values.every((cell) => {
+      const links = cell.querySelectorAll('a');
+      return links.length === 1 && cell.textContent.trim() === links[0].textContent.trim();
+    });
+  }) ? rows.at(-1) : undefined;
   const cols = Math.max(...rows.map((row) => row.children.length));
   const table = document.createElement('table');
   const thead = document.createElement('thead');
@@ -100,7 +110,7 @@ export default async function decorate(block) {
 
   const toggleGroup = (tr, open) => {
     let next = tr.nextElementSibling;
-    while (next && !next.classList.contains('account-comparison-group')) {
+    while (next && !next.matches('.account-comparison-group, .account-comparison-footer')) {
       next.hidden = !open;
       next = next.nextElementSibling;
     }
@@ -121,7 +131,7 @@ export default async function decorate(block) {
       th.role = 'columnheader';
       const button = document.createElement('button');
       button.type = 'button';
-      button.setAttribute('aria-expanded', String(groups <= 2));
+      button.setAttribute('aria-expanded', String(!collapsed && groups <= 2));
       button.append(...cells[0].childNodes);
       button.addEventListener('click', () => {
         const open = button.getAttribute('aria-expanded') !== 'true';
@@ -157,6 +167,7 @@ export default async function decorate(block) {
       thead.append(tr);
     } else {
       if (!groups && tr.querySelector('a.button')) tr.className = 'account-comparison-products';
+      if (row === footerRow) tr.classList.add('account-comparison-footer');
       tbody.append(tr);
     }
   });
