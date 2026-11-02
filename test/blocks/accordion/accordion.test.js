@@ -165,3 +165,30 @@ describe('accordion decorate — split class layout', () => {
     expect(cols[1].querySelectorAll('.accordion-item')).toHaveLength(1);
   });
 });
+
+describe('accordion decorate — one item open at a time', () => {
+  beforeEach(() => {
+    Element.prototype.animate = () => ({ cancel() {}, set onfinish(done) { done(); } });
+  });
+
+  afterEach(() => {
+    delete Element.prototype.animate;
+  });
+
+  test('opening an item closes the one already open', async () => {
+    const block = makeBlock(['Q1', 'A1'], ['Show more'], ['Q2', 'A2']);
+    block.classList.add('accordion');
+    await decorate(block);
+    const [first, second] = block.querySelectorAll('.accordion-item');
+
+    first.querySelector('summary').click();
+    expect(first.open).toBe(true);
+
+    second.querySelector('summary').click();
+    expect(second.open).toBe(true);
+    expect(first.open).toBe(false);
+
+    second.querySelector('summary').click();
+    expect(second.open).toBe(false);
+  });
+});

@@ -22,10 +22,14 @@ function animateItem(details) {
   const body = details.querySelector(':scope > .accordion-item-body');
   let animation = null;
   summary.addEventListener('click', (e) => {
-    if (REDUCED_MOTION.matches) return;
-    e.preventDefault();
     // a click mid-slide reverses it from wherever it is
     const closing = details.open && !details.classList.contains('closing');
+    if (!closing) {
+      details.closest('.accordion')?.querySelectorAll('.accordion-item[open]:not(.closing) > summary')
+        .forEach((other) => other !== summary && other.click());
+    }
+    if (REDUCED_MOTION.matches) return;
+    e.preventDefault();
     const shut = { height: '0px', paddingBottom: '0px' };
     // a closed item's answer isn't laid out, so its measured height is stale
     const from = details.open
