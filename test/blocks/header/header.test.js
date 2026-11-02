@@ -1033,15 +1033,18 @@ describe('buildMobileNav – mobileList – wireAccordion', () => {
 // ── buildBreadcrumbs ──────────────────────────────────────────────────────────
 
 describe('buildBreadcrumbs', () => {
-  test.each([1, 2, 3, 4])('mobile CSS hides the leaf and keeps nearest parents (%i parents)', (parents) => {
+  test.each([0, 1, 2, 3, 4])('mobile CSS respects breadcrumb depth (%i parents)', (parents) => {
     const css = readFileSync(resolve(__dirname, '../../../blocks/header/header.css'), 'utf8');
     const mobile = css.slice(css.lastIndexOf('@media (width < 768px)'));
     const hideRules = [...mobile.matchAll(/([^{}]+)\{\s*display:\s*none;\s*\}/g)];
     const selector = hideRules.map((match) => match[1].trim()).join(', ');
     const header = document.createElement('header');
+    const nav = document.createElement('nav');
+    nav.className = 'nav-breadcrumb';
     const list = document.createElement('ol');
     list.className = 'nav-breadcrumb-list';
-    header.append(list);
+    nav.append(list);
+    header.append(nav);
     if (parents > 2) {
       const marker = document.createElement('li');
       marker.className = 'nav-breadcrumb-collapsed';
@@ -1053,12 +1056,15 @@ describe('buildBreadcrumbs', () => {
       if (i === parents) item.setAttribute('aria-current', 'page');
       list.append(item);
     }
-    const shown = [...list.children].filter((item) => !item.matches(selector));
+    const shown = nav.matches(selector) ? []
+      : [...list.children].filter((item) => !item.matches(selector));
     expect(shown.map((item) => item.textContent)).toEqual([
       ...(parents > 2 ? [''] : []),
       ...Array.from({ length: Math.min(parents, 2) }, (_, i) => `Parent ${Math.max(0, parents - 2) + i}`),
+      ...(parents === 1 ? ['Current page'] : []),
     ]);
-    expect(list.lastElementChild.matches(selector)).toBe(true);
+    expect(nav.matches(selector)).toBe(parents === 0);
+    expect(list.lastElementChild.matches(selector)).toBe(parents >= 2);
   });
 
   test('no breadcrumb element when metadata absent', async () => {
@@ -1068,7 +1074,7 @@ describe('buildBreadcrumbs', () => {
     expect(block.querySelector('.nav-breadcrumb')).toBeNull();
   });
 
-  test('adds a collapsed ancestor marker when more than one parent exists', async () => {
+  test('adds a collapsed ancestor marker when more than two parents exist', async () => {
     getMetadata.mockImplementation((k) => (k === 'breadcrumb'
       ? 'Personal|/personal, Bank Accounts|/bank-accounts, Savings Accounts|/savings'
       : null));
@@ -1091,9 +1097,9 @@ describe('buildBreadcrumbs', () => {
     expect(items[0].getAttribute('aria-hidden')).toBe('true');
   });
 
-  test('does not add a collapsed ancestor marker when only one parent exists', async () => {
+  test('does not add a collapsed ancestor marker when two parents exist', async () => {
     getMetadata.mockImplementation((k) => (k === 'breadcrumb'
-      ? 'Bank Accounts|/bank-accounts'
+      ? 'Bank Accounts|/bank-accounts, Savings Accounts|/savings'
       : null));
     loadFragment.mockResolvedValue(buildNavFragment());
     const block = document.createElement('div');

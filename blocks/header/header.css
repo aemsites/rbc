@@ -1629,6 +1629,10 @@ header .nav-campaign .nav-main {
 }
 
 @media (width < 768px) {
+  :is(header, main) .nav-breadcrumb:has(.nav-breadcrumb-list > li:only-child) {
+    display: none;
+  }
+
   :is(header, main) .nav-breadcrumb-list a {
     font-weight: 400;
   }
@@ -1638,7 +1642,7 @@ header .nav-campaign .nav-main {
   }
 
   :is(header, main) .nav-breadcrumb-list li:not(.nav-breadcrumb-collapsed):nth-last-child(n + 4),
-  :is(header, main) .nav-breadcrumb-list li[aria-current="page"] {
+  :is(header, main) .nav-breadcrumb-list li[aria-current="page"]:not(:nth-child(-n + 2)) {
     display: none;
   }
 
