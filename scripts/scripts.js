@@ -403,7 +403,6 @@ let dataLayerInitialized = false;
 
 export function initDataLayer() {
   if (dataLayerInitialized) return;
-  const accountSelector = Boolean(document.querySelector('main .account-selector:not(.short):not(.slider)'));
   const { hostname } = window.location;
   let environment = 'dev';
   if (['main--rbc--aemsites.aem.live', 'www.rbcroyalbank.com'].includes(hostname)) {
@@ -412,14 +411,14 @@ export function initDataLayer() {
     environment = 'staging';
   }
   const page = Object.fromEntries(Object.entries({
-    lob: accountSelector ? 'accounts' : getMetadata('lob'),
-    page_type: accountSelector ? 'tools & calculators' : getMetadata('page-type'),
-    content_group: accountSelector ? 'chequing accounts : account selector tool' : getMetadata('content-group'),
+    lob: getMetadata('lob'),
+    page_type: getMetadata('page-type'),
+    content_group: getMetadata('content-group'),
     security_type: 'public',
     cms_type: 'aem',
     page_language: SHEETS[document.documentElement.lang]
       || (document.documentElement.lang || 'en').split('-')[0],
-    business_segment: accountSelector ? 'personal' : getMetadata('business-segment'),
+    business_segment: getMetadata('business-segment'),
     environment,
     last_updated: LAST_UPDATED,
     error_code: window.isErrorPage ? window.errorCode : undefined,

@@ -149,22 +149,33 @@ describe('inline DataLayer initialization', () => {
     });
   });
 
-  test('retains the full account selector page overrides', () => {
-    document.querySelector('main').innerHTML = '<div class="account-selector"></div>';
+  test.each(['', 'short', 'slider'])('uses authored page metadata for selector variant "%s"', (variant) => {
+    document.querySelector('main').innerHTML = `<div class="account-selector ${variant}"></div>`;
+    getMetadata.mockImplementation((key) => ({
+      lob: 'authored lob',
+      'page-type': 'authored page type',
+      'content-group': 'authored content group',
+      'business-segment': 'authored business segment',
+    }[key]));
     initDataLayer();
 
     expect(window.dataLayer[0].page).toMatchObject({
-      lob: 'accounts',
-      page_type: 'tools & calculators',
-      content_group: 'chequing accounts : account selector tool',
-      business_segment: 'personal',
+      lob: 'authored lob',
+      page_type: 'authored page type',
+      content_group: 'authored content group',
+      business_segment: 'authored business segment',
     });
   });
 
-  test.each(['short', 'slider'])('does not apply full-tool overrides to the %s selector', (variant) => {
-    document.querySelector('main').innerHTML = `<div class="account-selector ${variant}"></div>`;
+  test('does not synthesize missing page metadata for the full account selector', () => {
+    document.querySelector('main').innerHTML = '<div class="account-selector"></div>';
+    getMetadata.mockReturnValue('');
     initDataLayer();
-    expect(window.dataLayer[0].page.page_type).toBe('products');
+
+    expect(window.dataLayer[0].page).not.toHaveProperty('lob');
+    expect(window.dataLayer[0].page).not.toHaveProperty('page_type');
+    expect(window.dataLayer[0].page).not.toHaveProperty('content_group');
+    expect(window.dataLayer[0].page).not.toHaveProperty('business_segment');
   });
 
   test('includes error context without inventing missing page metadata', () => {
