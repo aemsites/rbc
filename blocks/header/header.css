@@ -609,6 +609,49 @@ header .nav-dd-cols h3 {
   text-transform: uppercase;
 }
 
+header .nav-dd-col-stacked {
+  display: block;
+}
+
+header .nav-dd-col-stacked>ul {
+  display: block;
+}
+
+header .nav-dd-col-stacked>ul+h3 {
+  margin-top: var(--space-m);
+}
+
+header .nav-dd-col-stacked a {
+  padding-block: var(--space-2xs);
+}
+
+header .nav-dd-col-stacked .nav-dd-title::after {
+  margin-right: -27px;
+}
+
+header .nav-dd-callout {
+  display: flex;
+  flex: 0 0 270px;
+  flex-direction: column;
+  align-self: start;
+  gap: var(--space-s);
+  margin: var(--space-xl) var(--space-xl) var(--space-xl) 0;
+  padding: var(--space-m);
+  border: 1px solid var(--nav-surface-border);
+  border-radius: var(--radius-m);
+}
+
+header .nav-dd-callout p {
+  margin: 0;
+}
+
+header .nav-dd-callout img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-s);
+}
+
 header .nav-lob-list a:hover,
 header .nav-lob-list a:focus-visible,
 header .brand a:hover,
@@ -1471,6 +1514,10 @@ header .nav-drawer a.nav-action:focus-visible {
     text-transform: none;
   }
 
+  header .nav-main:not(:has(.nav-mega)) .tools {
+    margin-left: auto;
+  }
+
   header .nav-utility-band,
   header .nav-main,
   header .nav-section>ul {
@@ -1590,8 +1637,7 @@ header .nav-campaign .nav-main {
     font-weight: 400;
   }
 
-  :is(header, main) .nav-breadcrumb-list li:not(.nav-breadcrumb-collapsed):nth-last-child(n + 4),
-  :is(header, main) .nav-breadcrumb-list li[aria-current="page"] {
+  :is(header, main) .nav-breadcrumb-list li:not(.nav-breadcrumb-collapsed):nth-last-child(n + 3) {
     display: none;
   }
 

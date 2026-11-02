@@ -133,8 +133,6 @@ main > .section.hero-container:has(
 .hero .hero-note > em {
   font-style: normal;
   font-size: var(--body-font-size-xs);
-  display: flex;
-  align-items: center;
 }
 
 .hero .hero-note .icon {
@@ -555,6 +553,18 @@ main > .section.hero-container:has(
   .hero.hero-backdrop.dark :is(h1, h2, h3) em {
     color: var(--rbc-yellow);
   }
+}
+
+.hero .hero-note > em:has(> .icon:first-child) {
+  position: relative;
+  padding-left: calc(14px + var(--space-3xs));
+}
+
+.hero .hero-note > em > .icon:first-child {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
 }
 
 .hero .hero-copy :is(p, p > a) > .icon:first-child {

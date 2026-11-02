@@ -144,7 +144,7 @@ function arrange(block) {
   block.classList.add('hero-backdrop');
 }
 
-export default function decorate(block) {
+export default async function decorate(block) {
   normalizeImage(block);
   arrange(block);
   offerBox(block);
@@ -155,6 +155,11 @@ export default function decorate(block) {
     eyebrow.classList.add('hero-eyebrow');
   }
 
+  // a line led by an icon (the offer clock) is a note even when all its text is a link
+  block.querySelectorAll('p.button-wrapper:has(> .icon:first-child)').forEach((p) => {
+    p.className = 'hero-note';
+    p.querySelectorAll('a.button').forEach((a) => { a.className = ''; });
+  });
   block.querySelectorAll('p:not(.hero-eyebrow) > em:only-child').forEach((em) => {
     if (em.textContent.trim() === em.parentElement.textContent.trim()) em.parentElement.classList.add('hero-note');
   });
@@ -174,4 +179,6 @@ export default function decorate(block) {
     if (!p.querySelector('a')) p.classList.add('hero-tagline');
   });
   trackHeroPromotion(block);
+  // the first section reveals only once its slides are a carousel, so nothing stacks then collapses
+  if (block.classList.contains('carousel')) await (await import('./carousel.js')).default(block);
 }

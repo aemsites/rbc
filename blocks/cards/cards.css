@@ -70,7 +70,7 @@ main > .section > .cards-wrapper + .default-content-wrapper {
   color: var(--link-color);
 }
 
-.cards .cards-card-body :is(p, li) a:any-link:not(.button, .footnote) {
+.cards .cards-card-body :is(p:not(.link-wrapper, .cards-card-title, .cards-product-badge, .cards-product-waiver-name, .cards-product-waiver-offer), li:not(:has(> a:only-child, > p))) a:any-link:not(.button, .footnote) {
   text-decoration: underline;
 }
 

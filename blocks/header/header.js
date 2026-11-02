@@ -215,6 +215,7 @@ function sectionPanel(section, heading) {
   const cols = el('div', { class: 'nav-dd-cols' });
   let col = null;
   let rows = 0;
+  let callout = null;
 
   [...section.querySelectorAll(':scope > div')].forEach((wrapper) => {
     [...wrapper.children].forEach((child) => {
@@ -225,13 +226,26 @@ function sectionPanel(section, heading) {
         cols.append(col);
         return;
       }
+      // an h4 stacks another titled group in the column the last h3 started
+      if (child.tagName === 'H4' && col) {
+        const title = el('h3');
+        title.append(...child.childNodes);
+        col.classList.add('nav-dd-col-stacked');
+        col.append(title);
+        return;
+      }
+      if (child.tagName === 'P') {
+        if (!callout) callout = el('div', { class: 'nav-dd-callout' });
+        callout.append(child);
+        return;
+      }
       if (child.tagName !== 'UL') return;
       if (!cols.children.length && !col) {
         megaList(child).classList.add('nav-dd-featured');
         panel.append(child);
         return;
       }
-      if (!col || col.querySelector('ul')) {
+      if (!col || col.lastElementChild.tagName === 'UL') {
         col = el('div', { class: 'nav-dd-col' });
         col.append(el('h3'));
         cols.append(col);
@@ -246,6 +260,7 @@ function sectionPanel(section, heading) {
     cols.style.setProperty('--rows', rows + 1);
     panel.append(cols);
   }
+  if (callout) panel.append(callout);
   return panel;
 }
 
@@ -478,7 +493,8 @@ function wireDrawer(nav, drawer, hamburger, mega, main, tabs) {
 
 function buildBreadcrumbs() {
   const meta = getMetadata('breadcrumb');
-  if (!meta) return null;
+  // `none` lets a page opt out of a trail its folder's metadata would otherwise give it
+  if (!meta || meta === 'none') return null;
 
   const here = window.location.pathname.replace(/\/$/, '');
   const leaf = getMetadata('breadcrumb-title')
@@ -493,7 +509,7 @@ function buildBreadcrumbs() {
   trail.push({ label: leaf, url: window.location.href });
 
   const list = el('ol', { class: 'nav-breadcrumb-list' });
-  if (trail.length > 3) {
+  if (trail.length > 2) {
     list.append(el('li', {
       class: 'nav-breadcrumb-collapsed',
       'aria-hidden': 'true',
@@ -590,7 +606,8 @@ export default async function decorate(block) {
 
   const main = el('div', { class: 'nav-main' });
   if (brand) main.append(brand);
-  const mega = buildNestedNav(pick('mega'), 'mega', ph.megaLabel);
+  // header: no-main-menu leaves Product / Solution / Advice to a page whose section nav covers them
+  const mega = getMetadata('header') === 'no-main-menu' ? null : buildNestedNav(pick('mega'), 'mega', ph.megaLabel);
   if (mega) main.append(mega);
 
   const tools = pick('tools') || el('div', { class: 'tools' });
