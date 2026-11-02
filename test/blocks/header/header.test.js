@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import decorate from '../../../blocks/header/header.js';
 import { getMetadata } from '../../../scripts/aem.js';
 import { loadFragment } from '../../../blocks/fragment/fragment.js';
@@ -1031,6 +1033,34 @@ describe('buildMobileNav – mobileList – wireAccordion', () => {
 // ── buildBreadcrumbs ──────────────────────────────────────────────────────────
 
 describe('buildBreadcrumbs', () => {
+  test.each([1, 2, 3, 4])('mobile CSS hides the leaf and keeps nearest parents (%i parents)', (parents) => {
+    const css = readFileSync(resolve(__dirname, '../../../blocks/header/header.css'), 'utf8');
+    const mobile = css.slice(css.lastIndexOf('@media (width < 768px)'));
+    const hideRules = [...mobile.matchAll(/([^{}]+)\{\s*display:\s*none;\s*\}/g)];
+    const selector = hideRules.map((match) => match[1].trim()).join(', ');
+    const header = document.createElement('header');
+    const list = document.createElement('ol');
+    list.className = 'nav-breadcrumb-list';
+    header.append(list);
+    if (parents > 2) {
+      const marker = document.createElement('li');
+      marker.className = 'nav-breadcrumb-collapsed';
+      list.append(marker);
+    }
+    for (let i = 0; i <= parents; i += 1) {
+      const item = document.createElement('li');
+      item.textContent = i === parents ? 'Current page' : `Parent ${i}`;
+      if (i === parents) item.setAttribute('aria-current', 'page');
+      list.append(item);
+    }
+    const shown = [...list.children].filter((item) => !item.matches(selector));
+    expect(shown.map((item) => item.textContent)).toEqual([
+      ...(parents > 2 ? [''] : []),
+      ...Array.from({ length: Math.min(parents, 2) }, (_, i) => `Parent ${Math.max(0, parents - 2) + i}`),
+    ]);
+    expect(list.lastElementChild.matches(selector)).toBe(true);
+  });
+
   test('no breadcrumb element when metadata absent', async () => {
     loadFragment.mockResolvedValue(buildNavFragment());
     const block = document.createElement('div');
