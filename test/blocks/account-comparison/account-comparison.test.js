@@ -109,6 +109,101 @@ describe('account-comparison decorate — smoke test', () => {
     expect(groups[2].nextElementSibling.hidden).toBe(true);
   });
 
+  test.each([
+    ['Transactions', 'Accessing Your Account', 'Open Account', 'Learn More'],
+    ['Opérations', 'Accès à vos comptes', 'Ouvrir un compte', 'Renseignez-vous'],
+  ])('starts collapsed groups independently for %s / %s', async (first, second, open, learn) => {
+    const block = makeBlock(
+      ['Feature', 'Account A', 'Account B', 'Account C'],
+      ['Monthly fee', 'Free', 'Free', 'Free'],
+      [first],
+      ['Transfers', '<a href="/transfers">Free transfers</a>'],
+      ['Debit fee', '$2', '$3', '$4'],
+      [second],
+      ['Online banking', 'Free', 'Free', 'Free'],
+      ['', `<a href="/open-a">${open}</a>`, `<a href="/open-b">${open}</a>`, `<a href="/open-c">${open}</a>`],
+      ['', `<a href="/account-a">${learn}</a>`, `<a href="/account-b">${learn}</a>`, `<a href="/account-c">${learn}</a>`],
+    );
+    block.classList.add('collapsed');
+    await decorate(block);
+
+    const rows = [...block.querySelectorAll('tbody tr')];
+    const buttons = [...block.querySelectorAll('.account-comparison-group button')];
+    expect(rows.map((row) => row.hidden)).toEqual([
+      false, false, true, true, false, true, true, false,
+    ]);
+    expect(buttons.map((button) => button.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
+    expect(rows[2].querySelector('td[data-span]').colSpan).toBe(3);
+    expect(rows.at(-1).classList.contains('account-comparison-footer')).toBe(true);
+
+    buttons[0].click();
+    expect(rows.map((row) => row.hidden)).toEqual([
+      false, false, false, false, false, true, true, false,
+    ]);
+    buttons[1].click();
+    expect(rows.every((row) => !row.hidden)).toBe(true);
+    buttons[0].click();
+    expect(buttons.map((button) => button.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
+    expect(rows[2].hidden).toBe(true);
+    expect(rows[3].hidden).toBe(true);
+    expect(rows[5].hidden).toBe(false);
+    buttons[1].click();
+    expect(rows[6].hidden).toBe(true);
+    expect(rows.at(-1).hidden).toBe(false);
+
+    const [select] = block.querySelectorAll('select');
+    select.value = '3';
+    select.dispatchEvent(new Event('change'));
+    expect(rows[2].hidden).toBe(true);
+    expect(rows.at(-1).hidden).toBe(false);
+  });
+
+  test('collapses additional groups without treating a lone action row as a footer', async () => {
+    const block = makeBlock(
+      ['Feature', 'Account A'],
+      ['Group 1'],
+      ['Fee', '$1'],
+      ['Group 2'],
+      ['Fee', '$2'],
+      ['Group 3'],
+      ['Fee', '$3'],
+      ['', '<a href="/open">Open Account</a>'],
+    );
+    block.classList.add('collapsed');
+    await decorate(block);
+
+    const groups = [...block.querySelectorAll('.account-comparison-group')];
+    expect(groups).toHaveLength(3);
+    groups.forEach((group) => {
+      expect(group.querySelector('button').getAttribute('aria-expanded')).toBe('false');
+      expect(group.nextElementSibling.hidden).toBe(true);
+    });
+    expect(block.querySelector('.account-comparison-footer')).toBeNull();
+    expect(block.querySelector('tbody').lastElementChild.hidden).toBe(true);
+  });
+
+  test('leaves overview rows visible when collapsed content has no groups', async () => {
+    const block = makeBlock(['Feature', 'Account A'], ['Monthly fee', 'Free']);
+    block.classList.add('collapsed');
+    await decorate(block);
+    expect(block.querySelector('.account-comparison-group')).toBeNull();
+    expect(block.querySelector('tbody tr').hidden).toBe(false);
+  });
+
+  test('does not change final action row grouping without the collapsed variant', async () => {
+    const block = makeBlock(
+      ['Feature', 'Account A'],
+      ['Group 1'],
+      ['Group 2'],
+      ['Group 3'],
+      ['', '<a href="/open">Open Account</a>'],
+      ['', '<a href="/account">Learn More</a>'],
+    );
+    await decorate(block);
+    expect(block.querySelector('.account-comparison-footer')).toBeNull();
+    expect(block.querySelector('tbody').lastElementChild.hidden).toBe(true);
+  });
+
   test('keeps mobile column selection and swapping working with empty corner cells', async () => {
     const block = makeBlock(
       ['', 'Account A', 'Account B', 'Account C', 'Account D'],
