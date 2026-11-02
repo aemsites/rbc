@@ -568,18 +568,21 @@ main img {
   vertical-align: -0.15em;
 }
 
-main .default-content-wrapper :is(a, button) > .icon {
+main .default-content-wrapper :is(a, button) > .icon,
+main .link-wrapper > a > .icon {
   width: 20px;
   height: 20px;
   margin-inline: var(--space-2xs);
   vertical-align: -0.3em;
 }
 
-main .default-content-wrapper :is(a, button) > .icon svg [fill]:not([fill="none"], [fill="white"]) {
+main .default-content-wrapper :is(a, button) > .icon svg [fill]:not([fill="none"], [fill="white"]),
+main .link-wrapper > a > .icon svg [fill]:not([fill="none"], [fill="white"]) {
   fill: currentcolor;
 }
 
-main .default-content-wrapper :is(a, button) > .icon svg [stroke]:not([stroke="none"]) {
+main .default-content-wrapper :is(a, button) > .icon svg [stroke]:not([stroke="none"]),
+main .link-wrapper > a > .icon svg [stroke]:not([stroke="none"]) {
   stroke: currentcolor;
 }
 
