@@ -144,7 +144,7 @@ function arrange(block) {
   block.classList.add('hero-backdrop');
 }
 
-export default function decorate(block) {
+export default async function decorate(block) {
   normalizeImage(block);
   arrange(block);
   offerBox(block);
@@ -179,7 +179,6 @@ export default function decorate(block) {
     if (!p.querySelector('a')) p.classList.add('hero-tagline');
   });
   trackHeroPromotion(block);
-  if (block.classList.contains('carousel')) {
-    import('./carousel.js').then(({ default: carousel }) => carousel(block));
-  }
+  // the first section reveals only once its slides are a carousel, so nothing stacks then collapses
+  if (block.classList.contains('carousel')) await (await import('./carousel.js')).default(block);
 }

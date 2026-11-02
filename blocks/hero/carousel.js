@@ -1,7 +1,7 @@
 import { loadCSS } from '../../scripts/aem.js';
 import { createElement } from '../../utils/dom.js';
 
-loadCSS(`${window.hlx.codeBasePath}/blocks/hero/carousel.css`);
+const styles = loadCSS(`${window.hlx.codeBasePath}/blocks/hero/carousel.css`);
 
 const INTERVAL = 5000;
 const SWIPE = 50;
@@ -203,8 +203,9 @@ function build(first) {
 
 let built = false;
 
-export default function carousel(block) {
+export default async function carousel(block) {
   if (built) return;
   built = true;
+  await styles;
   build(block.closest('.section'));
 }

@@ -301,6 +301,16 @@ describe('decorate – full nav', () => {
     expect(block.querySelector('.nav-mega')).toBeNull();
   });
 
+  test('omits the mega menu but keeps the rest of the header for header: no-main-menu', async () => {
+    getMetadata.mockImplementation((k) => (k === 'header' ? 'no-main-menu' : null));
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-mega')).toBeNull();
+    expect(block.querySelector('.nav-lob')).not.toBeNull();
+    expect(block.querySelector('.nav-main')).not.toBeNull();
+  });
+
   test('uses existing tools element from fragment', async () => {
     loadFragment.mockResolvedValue(buildNavFragment({ includeTools: true }));
     const block = document.createElement('div');
@@ -1028,7 +1038,7 @@ describe('buildBreadcrumbs', () => {
     expect(block.querySelector('.nav-breadcrumb')).toBeNull();
   });
 
-  test('adds a collapsed ancestor marker when more than two parents exist', async () => {
+  test('adds a collapsed ancestor marker when more than one parent exists', async () => {
     getMetadata.mockImplementation((k) => (k === 'breadcrumb'
       ? 'Personal|/personal, Bank Accounts|/bank-accounts, Savings Accounts|/savings'
       : null));
@@ -1051,9 +1061,9 @@ describe('buildBreadcrumbs', () => {
     expect(items[0].getAttribute('aria-hidden')).toBe('true');
   });
 
-  test('does not add a collapsed ancestor marker when two or fewer parents exist', async () => {
+  test('does not add a collapsed ancestor marker when only one parent exists', async () => {
     getMetadata.mockImplementation((k) => (k === 'breadcrumb'
-      ? 'Bank Accounts|/bank-accounts, Savings Accounts|/savings'
+      ? 'Bank Accounts|/bank-accounts'
       : null));
     loadFragment.mockResolvedValue(buildNavFragment());
     const block = document.createElement('div');

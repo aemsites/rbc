@@ -11,6 +11,10 @@ main > .hero-carousel {
   padding: 0;
 }
 
+main > .hero-carousel:not(:has(> .hero-carousel-slides > [data-section-status="loaded"])) {
+  display: none;
+}
+
 .hero-carousel-sr {
   position: absolute;
   width: 1px;
