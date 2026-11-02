@@ -422,7 +422,13 @@ async function loadEager(doc) {
       const slots = main.querySelectorAll('.section[data-pzn-slot]');
       slots.forEach((s) => s.classList.add('pzn-loading'));
       // the hold ends once Conductrics loads, and Conductrics waits on consent
-      if (slots.length) import('./consent-check.js');
+      if (slots.length) {
+        // Initialize data layer before early consent/personalization events;
+        // other pages defer this.
+        const { initDataLayer } = await import('./gtm.js');
+        initDataLayer();
+        import('./consent-check.js');
+      }
     }
     await loadTemplate(main);
     document.body.classList.add('appear');

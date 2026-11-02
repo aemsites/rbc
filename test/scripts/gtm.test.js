@@ -56,7 +56,7 @@ describe('DataLayer initialization and GTM startup', () => {
     expect(initEcommerce).not.toHaveBeenCalled();
   });
 
-  test('initializes page context once without starting GTM or tracking', () => {
+  test('initializes all global context once without starting GTM or tracking', () => {
     initDataLayer();
     initDataLayer();
 
@@ -70,8 +70,11 @@ describe('DataLayer initialization and GTM startup', () => {
         page_language: 'en',
         business_segment: 'personal',
         environment: 'dev',
-        last_updated: '10292026',
+        last_updated: '20261102',
       },
+      user: { user_id: null, user_id_primary: null, user_type: null },
+      marketing: {},
+      query_params: {},
     }]);
     expect(loadScript).not.toHaveBeenCalled();
     expect(initEcommerce).not.toHaveBeenCalled();
@@ -98,35 +101,76 @@ describe('DataLayer initialization and GTM startup', () => {
     expect(queue.filter((entry) => entry.event === 'page_view')).toHaveLength(1);
     expect(loadScript).toHaveBeenCalledTimes(1);
     expect(loadScript).toHaveBeenCalledWith(
-      'https://www.googletagmanager.com/gtm.js?id=GTM-KPSBBC6',
+      'https://www.googletagmanager.com/gtm.js?id=GTM-M9MNZZ9D',
       { async: true },
     );
     expect(initEcommerce).toHaveBeenCalledTimes(1);
   });
 
-  test('keeps user, query, selector queue and tracking setup in delayed startup', () => {
+  test('initializes user and query context before consent while keeping tracking delayed', () => {
     window.history.replaceState({}, '', '/bank-accounts?utm_source=test&product=chequing');
     const queued = { event: 'tool_start' };
     window.rbcDataLayerQueue = [queued];
     initDataLayer();
 
     expect(window.dataLayer).toHaveLength(1);
-    expect(window.rbcDataLayerQueue).toEqual([queued]);
-
-    loadGtm();
-
-    expect(window.dataLayer[2]).toEqual({
+    expect(window.dataLayer[0]).toMatchObject({
       user: { user_id: null, user_id_primary: null, user_type: null },
       marketing: { utm_source: 'test' },
       query_params: { product: 'chequing' },
     });
+    expect(window.rbcDataLayerQueue).toEqual([queued]);
+    window.dataLayer.push({ event: 'OneTrustOnConsentUpdated' });
+
+    loadGtm();
+
+    expect(window.dataLayer[1].event).toBe('OneTrustOnConsentUpdated');
+    expect(window.dataLayer[2].event).toBe('gtm.js');
     expect(window.dataLayer[3]).toBe(queued);
+    expect(window.dataLayer.filter((entry) => entry.user)).toHaveLength(1);
     expect(window.rbcDataLayerQueue).toEqual([]);
     expect(window.rbcDataLayerReady).toBe(true);
     expect(documentListeners.mock.calls.map(([type]) => type)).toEqual(
       expect.arrayContaining(['click', 'auxclick']),
     );
     expect(windowListeners.mock.calls.map(([type]) => type)).toContain('pageshow');
+  });
+
+  test('separates marketing from remaining query parameters and excludes transport parameters', () => {
+    window.history.replaceState({}, '', '/bank-accounts?utm_source=email&utm_medium=newsletter'
+      + '&utm_campaign=fall&utm_content=hero&utm_term=accounts&utm_dc=dc&utm_custom=custom'
+      + '&dclid=double&msclkid=microsoft&fbclid=facebook&fcclickid=fc'
+      + '&product=chequing&empty=&_ga=tracking&_ot=handoff#offers');
+    initDataLayer();
+
+    expect(window.dataLayer[0].marketing).toEqual({
+      utm_source: 'email',
+      utm_medium: 'newsletter',
+      utm_campaign: 'fall',
+      utm_content: 'hero',
+      utm_term: 'accounts',
+      utm_dc: 'dc',
+      utm_custom: 'custom',
+      dclid: 'double',
+      msclkid: 'microsoft',
+      fbclid: 'facebook',
+      fcclickid: 'fc',
+    });
+    expect(window.dataLayer[0].query_params).toEqual({ product: 'chequing', empty: '' });
+  });
+
+  test('uses the content language and a fixed analytics-change date', () => {
+    document.documentElement.lang = 'fr-CA';
+    jest.useFakeTimers().setSystemTime(new Date('2030-01-01T00:00:00Z'));
+    try {
+      initDataLayer();
+      expect(window.dataLayer[0].page).toMatchObject({
+        page_language: 'fr',
+        last_updated: '20261102',
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test('retains the account selector page overrides and suppresses its generic page view', () => {

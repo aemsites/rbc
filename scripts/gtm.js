@@ -2,13 +2,12 @@ import { getMetadata, loadScript } from './aem.js';
 import { initEcommerce } from './ecommerce-analytics.js';
 import { SHEETS } from '../utils/placeholders.js';
 
-// GTM owns child-container routing; page.lob is pushed before loading the root container.
-const GTM_ID = 'GTM-KPSBBC6';
+const GTM_ID = 'GTM-M9MNZZ9D';
 const PROD_HOSTS = ['main--rbc--aemsites.aem.live', 'www.rbcroyalbank.com'];
 const SECURITY_TYPE = 'public';
 const CMS_TYPE = 'aem';
-// Manually maintained DataLayer change date (MMDDYYYY); see AGENTS.md.
-const LAST_UPDATED = '10292026';
+// Manually maintained DataLayer change date (YYYYMMDD); see AGENTS.md.
+const LAST_UPDATED = '20261102';
 // V6's exact domain list is for analytics classification, not navigation or security.
 const RBC_MANAGED_HOSTS = new Set([
   'www.rbcroyalbank.com',
@@ -160,7 +159,7 @@ function isAccountSelectorTool() {
   return Boolean(document.querySelector('main .account-selector:not(.short):not(.slider)'));
 }
 
-// Nested page keys follow the v6 reference table.
+// Nested page keys follow the v7 reference table.
 // lob / page-type / content-group / business-segment are page metadata that must be authored
 // per-page or bulk-applied via the metadata sheet.
 function initialPushData() {
@@ -193,10 +192,7 @@ function queryData() {
   const queryParams = Object.fromEntries([...params.keys()]
     .filter((key) => !marketingKeys.includes(key) && !['_ga', '_ot'].includes(key))
     .map((key) => [key, params.get(key)]));
-  return {
-    ...(Object.keys(marketing).length ? { marketing } : {}),
-    ...(Object.keys(queryParams).length ? { query_params: queryParams } : {}),
-  };
+  return { marketing, query_params: queryParams };
 }
 
 function cleanUrl() {
@@ -286,7 +282,15 @@ let gtmStarted = false;
 export function initDataLayer() {
   if (dataLayerInitialized) return;
   window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push(initialPushData());
+  window.dataLayer.push({
+    ...initialPushData(),
+    user: {
+      user_id: null,
+      user_id_primary: null,
+      user_type: null,
+    },
+    ...queryData(),
+  });
   dataLayerInitialized = true;
 }
 
@@ -296,16 +300,6 @@ export default function loadGtm() {
   gtmStarted = true;
   window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   loadScript(`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`, { async: true });
-
-  // Pushed as soon as it's available, before the page_view event fires below.
-  window.dataLayer.push({
-    user: {
-      user_id: null,
-      user_id_primary: null,
-      user_type: null,
-    },
-    ...queryData(),
-  });
 
   flushAccountSelectorQueue();
   trackPageView();
