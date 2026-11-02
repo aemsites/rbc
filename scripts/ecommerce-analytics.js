@@ -65,7 +65,7 @@ function push(event, data, iabCompliant = false) {
   window.dataLayer.push({ event, iab_compliant: iabCompliant, ...data });
 }
 
-function pushProductSelection(registration, event = 'product_selected') {
+function pushProductSelection(registration, event = 'product_select') {
   const group = registrations.get(registration.listTarget)
     ?.find((item) => item.kind === 'product_list');
   const title = registration.list && listName(registration.list, group?.listTitle);
@@ -132,12 +132,12 @@ function impression(registration) {
         `Product list name "${title.name}" uses a preceding-section heading.`,
       );
     }
-    push('product_list_viewed', { product_list_name: title.name, products }, true);
+    push('product_list_view', { product_list_name: title.name, products }, true);
   } else if (registration.kind === 'promotion') {
-    push('promotion_viewed', { promotion: registration.payload }, true);
+    push('promotion_view', { promotion: registration.payload }, true);
     viewedPromotions.add(registration.target);
   } else {
-    push('product_viewed', { products: [registration.payload] }, !registration.detail);
+    push('product_view', { products: [registration.payload] }, !registration.detail);
   }
   return true;
 }
@@ -405,7 +405,7 @@ function select(event) {
   for (let element = link; element; element = element.parentElement) {
     const promotion = registrations.get(element)?.find((item) => item.kind === 'promotion');
     if (promotion?.link === link) {
-      push('promotion_selected', { promotion: promotion.payload });
+      push('promotion_select', { promotion: promotion.payload });
       return;
     }
   }
@@ -416,7 +416,7 @@ function select(event) {
       const url = resolveUrl(link.getAttribute('href'), link);
       if (!url) return;
       if (url === registration.urls.funnel) {
-        pushProductSelection(registration, 'product_funnel_selected');
+        pushProductSelection(registration, 'product_funnel_select');
         return;
       }
       if (url === registration.urls.detail) {

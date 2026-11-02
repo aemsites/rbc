@@ -3,7 +3,7 @@ import { decorateRateCode, decorateRates } from '../utils/rates.js';
 import linkFootnotes, { revealLegalHash } from '../utils/footnotes.js';
 import decorateTooltips from '../utils/tooltips.js';
 import decorateDisclosures from '../utils/disclosures.js';
-import fetchLocalPlaceholders from '../utils/placeholders.js';
+import fetchLocalPlaceholders, { SHEETS } from '../utils/placeholders.js';
 // eslint-disable-next-line import/no-cycle
 import decorateAlertBanner from '../utils/alert-banner.js';
 import {
@@ -397,6 +397,52 @@ async function loadTemplate(main) {
   }
 }
 
+// Manually maintained DataLayer change date (YYYYMMDD); see AGENTS.md.
+const LAST_UPDATED = '20261102';
+let dataLayerInitialized = false;
+
+export function initDataLayer() {
+  if (dataLayerInitialized) return;
+  const { hostname } = window.location;
+  let environment = 'dev';
+  if (['main--rbc--aemsites.aem.live', 'www.rbcroyalbank.com'].includes(hostname)) {
+    environment = 'prod';
+  } else if (hostname.endsWith('.aem.page')) {
+    environment = 'staging';
+  }
+  const page = Object.fromEntries(Object.entries({
+    lob: getMetadata('lob'),
+    page_type: getMetadata('page-type'),
+    content_group: getMetadata('content-group'),
+    security_type: 'public',
+    cms_type: 'aem',
+    page_language: SHEETS[document.documentElement.lang]
+      || (document.documentElement.lang || 'en').split('-')[0],
+    business_segment: getMetadata('business-segment'),
+    environment,
+    last_updated: LAST_UPDATED,
+    error_code: window.isErrorPage ? window.errorCode : undefined,
+  }).filter(([, value]) => value !== undefined && value !== null && value !== ''));
+  const params = new URLSearchParams(window.location.search);
+  const clickIds = ['dclid', 'msclkid', 'fbclid', 'fcclickid'];
+  const marketingKeys = [...params.keys()]
+    .filter((key) => key.startsWith('utm_') || clickIds.includes(key));
+  const marketing = Object.fromEntries(marketingKeys
+    .filter((key) => params.get(key) !== '')
+    .map((key) => [key, params.get(key)]));
+  const queryParams = Object.fromEntries([...params.keys()]
+    .filter((key) => !marketingKeys.includes(key) && !['_ga', '_ot'].includes(key))
+    .map((key) => [key, params.get(key)]));
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({
+    page,
+    user: { user_id: null, user_id_primary: null, user_type: null },
+    marketing,
+    query_params: queryParams,
+  });
+  dataLayerInitialized = true;
+}
+
 // ?martech=off keeps OneTrust, Conductrics and GTM off the page, for performance testing;
 const PAGE_PARAMS = new URLSearchParams(window.location.search);
 const MARTECH_OFF = PAGE_PARAMS.get('martech') === 'off' || PAGE_PARAMS.has('quick-edit');
@@ -422,7 +468,11 @@ async function loadEager(doc) {
       const slots = main.querySelectorAll('.section[data-pzn-slot]');
       slots.forEach((s) => s.classList.add('pzn-loading'));
       // the hold ends once Conductrics loads, and Conductrics waits on consent
-      if (slots.length) import('./consent-check.js');
+      if (slots.length) {
+        // Context must precede early consent/personalization events without awaiting GTM.
+        initDataLayer();
+        import('./consent-check.js');
+      }
     }
     await loadTemplate(main);
     document.body.classList.add('appear');
@@ -508,9 +558,7 @@ async function loadPage() {
   await loadEager(document);
   await loadLazy(document);
   if (!MARTECH_OFF) {
-    const { initDataLayer } = await import('./gtm.js');
     initDataLayer();
-    // Consent events must enter the queue after page context, but before delayed GTM startup.
     import('./consent-check.js');
   }
   setTimeout(loadDelayed, MARTECH_DELAY_MS);
