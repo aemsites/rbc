@@ -584,7 +584,7 @@ main :is(.default-content-wrapper, .cards-card-body) :is(a, button) > .icon svg 
 }
 
 a > :is(.icon-external, .icon-pdf),
-main .default-content-wrapper a > :is(.icon-external, .icon-pdf) {
+main :is(.default-content-wrapper, .cards-card-body) a > :is(.icon-external, .icon-pdf) {
   width: 0.8em;
   height: 0.8em;
   margin-inline: 0.3em 0;
@@ -596,7 +596,7 @@ a > .icon-external svg path {
 }
 
 a > .icon-pdf,
-main .default-content-wrapper a > .icon-pdf {
+main :is(.default-content-wrapper, .cards-card-body) a > .icon-pdf {
   width: 1.1em;
   height: 1.1em;
 }
