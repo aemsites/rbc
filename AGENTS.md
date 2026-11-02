@@ -40,8 +40,8 @@ Edge Delivery Services. Read a block first. Omissions are in the repo or known.
   The PR template's `Fix #<gh-issue-id>` placeholder is not a requirement to link
   an issue; replace it with a plain-language UAT reference when appropriate.
 
-## DataLayer (`scripts/gtm.js`, `scripts/consent-check.js`)
-- Maintain `LAST_UPDATED` in `scripts/gtm.js` as the DataLayer's change date,
+## DataLayer (`scripts/scripts.js`, `scripts/gtm.js`, `scripts/consent-check.js`)
+- Maintain `LAST_UPDATED` in `scripts/scripts.js` as the DataLayer's change date,
   formatted `YYYYMMDD` (for example, `20261006` for October 6, 2026).
   Emit it as `page.last_updated`, independently of `package.json`.
 - Update `LAST_UPDATED` to the current date when DataLayer payloads or behavior

@@ -1,4 +1,4 @@
-import loadGtm, { initDataLayer } from '../../scripts/gtm.js';
+import loadGtm from '../../scripts/gtm.js';
 import { getMetadata, loadSection, loadSections } from '../../scripts/aem.js';
 
 jest.mock('../../scripts/aem.js', () => ({
@@ -25,19 +25,19 @@ jest.mock('../../utils/tooltips.js', () => ({ __esModule: true, default: jest.fn
 jest.mock('../../utils/disclosures.js', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../utils/alert-banner.js', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../utils/pzn.js', () => ({}));
-jest.mock('../../scripts/gtm.js', () => ({
-  __esModule: true,
-  initDataLayer: jest.fn(() => {
-    window.dataLayer ||= [{ page: { cms_type: 'aem' } }];
-  }),
-  default: jest.fn(),
-}));
+jest.mock('../../scripts/gtm.js', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../scripts/consent-check.js', () => {
   window.dataLayer.push({ event: 'OneTrustOnConsentUpdated' });
   return {};
 });
 
 const flush = () => new Promise((resolve) => { jest.requireActual('timers').setImmediate(resolve); });
+const context = expect.objectContaining({
+  page: expect.objectContaining({ cms_type: 'aem', last_updated: '20261102' }),
+  user: { user_id: null, user_id_primary: null, user_type: null },
+  marketing: expect.any(Object),
+  query_params: expect.any(Object),
+});
 
 describe('page analytics startup order', () => {
   beforeEach(() => {
@@ -61,42 +61,45 @@ describe('page analytics startup order', () => {
     getMetadata.mockImplementation((key) => (key === 'lang' ? 'fr-CA' : ''));
     let finishEager;
     loadSection.mockImplementationOnce(() => new Promise((resolve) => { finishEager = resolve; }));
+    loadSections.mockImplementationOnce(() => {
+      expect(window.dataLayer).toBeUndefined();
+      return Promise.resolve();
+    });
     await jest.isolateModulesAsync(async () => {
       await import('../../scripts/scripts.js');
       await flush();
-      expect(initDataLayer).not.toHaveBeenCalled();
       expect(window.dataLayer).toBeUndefined();
       expect(document.documentElement.lang).toBe('fr-CA');
       expect(loadGtm).not.toHaveBeenCalled();
       finishEager();
       await flush();
     });
-    expect(initDataLayer.mock.invocationCallOrder[0])
-      .toBeGreaterThan(loadSections.mock.invocationCallOrder[0]);
+    expect(loadSections).toHaveBeenCalled();
     expect(window.dataLayer).toEqual([
-      { page: { cms_type: 'aem' } },
+      context,
       { event: 'OneTrustOnConsentUpdated' },
     ]);
   });
 
-  test('initializes context before the early personalization consent path', async () => {
+  test('initializes context on the early personalization path without waiting for GTM', async () => {
     window.history.replaceState({}, '', '/bank-accounts?visitor-segment=student');
     document.querySelector('main').innerHTML = '<div class="section" data-pzn-slot="hero"></div>';
-    loadSection.mockImplementationOnce(() => {
-      expect(window.dataLayer).toEqual([
-        { page: { cms_type: 'aem' } },
-        { event: 'OneTrustOnConsentUpdated' },
-      ]);
-      return Promise.resolve();
-    });
+    let finishEager;
+    loadSection.mockImplementationOnce(() => new Promise((resolve) => { finishEager = resolve; }));
     await jest.isolateModulesAsync(async () => {
       await import('../../scripts/scripts.js');
       await flush();
+      expect(window.dataLayer).toEqual([
+        context,
+        { event: 'OneTrustOnConsentUpdated' },
+      ]);
+      expect(loadGtm).not.toHaveBeenCalled();
+      finishEager();
+      await flush();
     });
     expect(document.querySelector('[data-pzn-slot]').classList.contains('pzn-loading')).toBe(true);
-    expect(initDataLayer).toHaveBeenCalled();
     expect(window.dataLayer).toEqual([
-      { page: { cms_type: 'aem' } },
+      context,
       { event: 'OneTrustOnConsentUpdated' },
     ]);
   });
@@ -112,9 +115,8 @@ describe('page analytics startup order', () => {
       await import('../../scripts/scripts.js');
       await flush();
 
-      expect(initDataLayer).toHaveBeenCalledTimes(1);
       expect(window.dataLayer).toEqual([
-        { page: { cms_type: 'aem' } },
+        context,
         { event: 'OneTrustOnConsentUpdated' },
       ]);
       expect(loadGtm).not.toHaveBeenCalled();
@@ -135,7 +137,6 @@ describe('page analytics startup order', () => {
     });
 
     expect(window.dataLayer).toBeUndefined();
-    expect(initDataLayer).not.toHaveBeenCalled();
     expect(loadGtm).not.toHaveBeenCalled();
   });
 });

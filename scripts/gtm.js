@@ -1,13 +1,7 @@
-import { getMetadata, loadScript } from './aem.js';
+import { loadScript } from './aem.js';
 import { initEcommerce } from './ecommerce-analytics.js';
-import { SHEETS } from '../utils/placeholders.js';
 
 const GTM_ID = 'GTM-M9MNZZ9D';
-const PROD_HOSTS = ['main--rbc--aemsites.aem.live', 'www.rbcroyalbank.com'];
-const SECURITY_TYPE = 'public';
-const CMS_TYPE = 'aem';
-// Manually maintained DataLayer change date (YYYYMMDD); see AGENTS.md.
-const LAST_UPDATED = '20261102';
 // V6's exact domain list is for analytics classification, not navigation or security.
 const RBC_MANAGED_HOSTS = new Set([
   'www.rbcroyalbank.com',
@@ -144,55 +138,8 @@ const RBC_MANAGED_HOSTS = new Set([
   'www.bat2rbcexpressonline.ca',
 ]);
 
-const defined = (obj) => Object.fromEntries(
-  Object.entries(obj).filter(([, value]) => value !== undefined && value !== null && value !== ''),
-);
-
-function environment() {
-  const { hostname } = window.location;
-  if (PROD_HOSTS.includes(hostname)) return 'prod';
-  if (hostname.endsWith('.aem.page')) return 'staging';
-  return 'dev';
-}
-
 function isAccountSelectorTool() {
   return Boolean(document.querySelector('main .account-selector:not(.short):not(.slider)'));
-}
-
-// Nested page keys follow the v7 reference table.
-// lob / page-type / content-group / business-segment are page metadata that must be authored
-// per-page or bulk-applied via the metadata sheet.
-function initialPushData() {
-  const accountSelector = isAccountSelectorTool();
-  return {
-    page: defined({
-      lob: accountSelector ? 'accounts' : getMetadata('lob'),
-      page_type: accountSelector ? 'tools & calculators' : getMetadata('page-type'),
-      content_group: accountSelector ? 'chequing accounts : account selector tool' : getMetadata('content-group'),
-      security_type: SECURITY_TYPE,
-      cms_type: CMS_TYPE,
-      page_language: SHEETS[document.documentElement.lang]
-        || (document.documentElement.lang || 'en').split('-')[0],
-      business_segment: accountSelector ? 'personal' : getMetadata('business-segment'),
-      environment: environment(),
-      last_updated: LAST_UPDATED,
-      error_code: window.isErrorPage ? window.errorCode : undefined,
-    }),
-  };
-}
-
-function queryData() {
-  const params = new URLSearchParams(window.location.search);
-  const clickIds = ['dclid', 'msclkid', 'fbclid', 'fcclickid'];
-  const marketingKeys = [...params.keys()]
-    .filter((key) => key.startsWith('utm_') || clickIds.includes(key));
-  const marketing = defined(Object.fromEntries(
-    marketingKeys.map((key) => [key, params.get(key)]),
-  ));
-  const queryParams = Object.fromEntries([...params.keys()]
-    .filter((key) => !marketingKeys.includes(key) && !['_ga', '_ot'].includes(key))
-    .map((key) => [key, params.get(key)]));
-  return { marketing, query_params: queryParams };
 }
 
 function cleanUrl() {
@@ -276,27 +223,10 @@ function flushAccountSelectorQueue() {
   queued.splice(0).forEach((event) => window.dataLayer.push(event));
 }
 
-let dataLayerInitialized = false;
 let gtmStarted = false;
-
-export function initDataLayer() {
-  if (dataLayerInitialized) return;
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    ...initialPushData(),
-    user: {
-      user_id: null,
-      user_id_primary: null,
-      user_type: null,
-    },
-    ...queryData(),
-  });
-  dataLayerInitialized = true;
-}
 
 export default function loadGtm() {
   if (gtmStarted) return;
-  initDataLayer();
   gtmStarted = true;
   window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   loadScript(`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`, { async: true });
