@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personalization preview</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./pzn-preview.css">
+  <script type="module" src="./pzn-preview.js"></script>
+</head>
+<body>
+  <main class="pzn">
+    <header>
+      <h1>Personalization preview</h1>
+      <p class="pzn-page"></p>
+    </header>
+    <p class="pzn-status" role="status" aria-live="polite">Loading…</p>
+
+    <form class="pzn-form" hidden>
+      <fieldset>
+        <legend>Visitor</legend>
+        <label>Audience <select name="audience"></select></label>
+        <label class="pzn-detail" hidden><span></span> <input name="detail"></label>
+        <label class="pzn-inline"><input type="checkbox" name="quebec"> Quebec visitor (no consent)</label>
+      </fieldset>
+
+      <fieldset class="pzn-slots">
+        <legend>Show a variant</legend>
+        <p class="pzn-hint">Leave a slot empty to let Conductrics decide. Unpublished fragments work.</p>
+      </fieldset>
+
+      <div class="pzn-actions">
+        <button type="submit">Open preview</button>
+        <button type="button" name="check">Check decision</button>
+        <button type="button" name="copy">Copy link</button>
+        <button type="button" name="reset">New visitor</button>
+      </div>
+    </form>
+
+    <section class="pzn-result" hidden>
+      <h2>Decision</h2>
+      <dl></dl>
+    </section>
+
+    <section class="pzn-agents" hidden>
+      <h2>Agents on this page</h2>
+      <p class="pzn-hint">From <code>/pzn-config</code>. Check asks every agent as each audience would.</p>
+      <button type="button" name="check-all">Check all audiences</button>
+      <table>
+        <thead><tr><th>Slot</th><th>Audience</th><th>Agent</th><th>Variants</th><th>Result</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

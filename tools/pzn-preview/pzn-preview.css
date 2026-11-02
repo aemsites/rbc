@@ -1,0 +1,156 @@
+:root {
+  color-scheme: light;
+
+  --text: #1d1d1d;
+  --muted: #5c5c5c;
+  --line: #d4d4d4;
+  --field: #fff;
+  --accent: #005daa;
+  --good: #1a7f37;
+  --bad: #c42b1c;
+
+  background: #f8f8f8;
+  color: var(--text);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --text: #ebebeb;
+  --muted: #a8a8a8;
+  --line: #4a4a4a;
+  --field: #2b2b2b;
+  --accent: #6cb4ff;
+  --good: #5cc97a;
+  --bad: #ff7b72;
+
+  background: #1e1e1e;
+}
+
+body {
+  margin: 0;
+}
+
+.pzn {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.pzn-page,
+.pzn-hint,
+small {
+  margin: 0;
+  color: var(--muted);
+}
+
+.pzn-status:empty {
+  display: none;
+}
+
+fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+}
+
+.pzn-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pzn-detail[hidden] {
+  display: none;
+}
+
+input:not([type="checkbox"]),
+select {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+}
+
+.pzn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button {
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+button[type="submit"] {
+  background: var(--accent);
+  color: var(--field);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+  white-space: pre-line;
+  word-break: break-all;
+}
+
+table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.pzn-good {
+  color: var(--good);
+}
+
+.pzn-bad {
+  color: var(--bad);
+  font-weight: 600;
+}

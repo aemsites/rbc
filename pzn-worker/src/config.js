@@ -1,0 +1,108 @@
+export const CONFIG_PATH = '/pzn-config.json';
+const CONFIG_TTL_MS = 60000;
+
+// how RBC's systems work rather than what a test does, so these live here and not in the sheet
+
+export const SETTINGS = {
+  budgetMs: 1000,
+  sessionTtl: 1800,
+  // the pure-prospect test shows a non-personalized creative, so RBC runs it without consent
+  pureProspectWithoutConsent: true,
+};
+
+// first match wins: Quebec opts out, everyone else opts in (RBC's Consent.pm)
+export const CONSENT = [
+  { country: '*', region: 'QC', allow: false },
+  { country: '*', region: '*', allow: true },
+];
+
+// RBC's prospect-signals.json: URL keywords that become Prospect Engine indicator flags
+export const SIGNALS = [
+  ['utm_campaign', 'student', 'segment', 'student'],
+  ['utm_campaign', 'newcomer', 'segment', 'newcomer'],
+  ['utm_campaign', 'ipad', 'trait', 'offer'],
+  ['path', 'student', 'segment', 'student'],
+  ['path', 'newcomer', 'segment', 'newcomer'],
+  ['path', 'etudiant', 'segment', 'student'],
+  ['path', 'offer', 'trait', 'offer'],
+  ['path', 'offre', 'trait', 'offer'],
+].map(([source, keyword, kind, value]) => ({
+  source, keyword, kind, value,
+}));
+
+// which Rules Engine question a page asks; every page that isn't the homepage is a banking page
+const FAMILIES = {
+  homepage: { mapper: 'homepage', decisionLogic: 'HqHFUELLCdXm|AGrQuIjdEunH|BeIHCgQcdhxs' },
+  pba: { mapper: 'pba', decisionLogic: 'AGrQuIjdEunH|pIXOKGSsEcqf' },
+};
+const familyOf = (path) => (/^(\/fr)?\/personal$/.test(path) ? FAMILIES.homepage : FAMILIES.pba);
+
+// rows on these slots run RBC's prospect chain instead of filling a section
+export const PROSPECT_TEST = 'prospect-test';
+export const PROSPECT_ENGINE = 'prospect-engine';
+
+export const canonicalPath = (pathname) => pathname.replace(/(.)\/$/, '$1');
+
+export const list = (value) => String(value || '').split(',').map((v) => v.trim()).filter(Boolean);
+
+/** `B: student, C: student-offer` → Map { B => 'student', C => 'student-offer' } */
+export function parseArms(value) {
+  return new Map(list(value).map((pair) => {
+    const [arm, ...rest] = pair.split(':');
+    return [arm.trim(), rest.join(':').trim()];
+  }).filter(([arm, target]) => arm && target));
+}
+
+/**
+ * The `pzn-config` sheet: one row per test, `page | slot | agent`, in priority order.
+ * Optional `audience` and `variants` columns cover agents whose targeting and arm names
+ * don't carry that yet; a `<PZN_ENV>-agent` column overrides `agent` for that deployment.
+ * @returns {{pages: Map<string, object>}} each page's family, test rows and prospect chain
+ */
+export function parseConfig(json, env = {}) {
+  // EDS serves a one-tab sheet flat (`data: [...]`) or, in DA's own format, as tab `data`
+  const sheet = (Array.isArray(json?.data) && json.data)
+    || json?.data?.data || json?.[json?.[':names']?.[0]]?.data || [];
+  const pages = new Map();
+  sheet.forEach((row) => {
+    const path = canonicalPath(String(row.page || '').trim());
+    const agent = String((env.PZN_ENV && row[`${env.PZN_ENV}-agent`]) || row.agent || '').trim();
+    if (!path || !agent) return;
+    if (!pages.has(path)) {
+      pages.set(path, {
+        path, family: familyOf(path), rows: [], prospectTest: null, prospectEngine: null,
+      });
+    }
+    const page = pages.get(path);
+    const test = {
+      slot: String(row.slot || 'hero').trim(),
+      agent,
+      audience: String(row.audience || '').trim() || null,
+      arms: parseArms(row.variants),
+    };
+    if (test.slot === PROSPECT_TEST) page.prospectTest = test;
+    else if (test.slot === PROSPECT_ENGINE) page.prospectEngine = test;
+    else page.rows.push(test);
+  });
+  return { pages };
+}
+
+let memo = null;
+
+/** Loads the sheet, memoized per isolate unless `fresh`; null means personalize nothing. */
+export async function loadConfig(origin, env, fresh = false) {
+  const memoized = memo && memo.origin === origin && Date.now() - memo.at < CONFIG_TTL_MS;
+  if (!fresh && memoized) return memo.value;
+  let value = null;
+  try {
+    const res = await fetch(`${origin}${CONFIG_PATH}`, {
+      cf: fresh ? undefined : { cacheEverything: true, cacheTtl: 60 },
+    });
+    if (res.ok) value = parseConfig(await res.json(), env);
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error(`pzn config unreadable: ${err.message}`);
+  }
+  memo = { origin, at: Date.now(), value };
+  return value;
+}

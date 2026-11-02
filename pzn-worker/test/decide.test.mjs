@@ -1,0 +1,277 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import decide from '../src/decide.js';
+import { parseConfig } from '../src/config.js';
+import { createBudget } from '../src/clients.js';
+import {
+  WORKBOOK, ENV, stubFetch, conductricsAnswer, like,
+} from './fixtures.js';
+
+const config = parseConfig(WORKBOOK);
+const CONSENTED = { OptanonConsent: 'groups=1:1,3:1' };
+const VID = '11111111-1111-4111-8111-111111111111';
+
+function run(path, {
+  jar = CONSENTED, handlers = {}, slots = ['hero', 'tiles', 'tab'], geo = { country: 'CA', region: 'ON' },
+  session = null, budgetMs = 1000, query = '', env = ENV,
+} = {}) {
+  const stub = stubFetch(handlers);
+  globalThis.fetch = stub.fetch;
+  const page = config.pages.get(path);
+  const url = new URL(`https://www.example.com${path}${query}`);
+  return decide({
+    page,
+    env,
+    testing: true,
+    budget: createBudget(budgetMs),
+    jar,
+    url,
+    geo,
+    ip: '24.114.0.10',
+    userAgent: 'Mozilla/5.0',
+    isBot: false,
+    session,
+    vid: VID,
+    slots: Promise.resolve(new Set(slots)),
+  }).then((decision) => ({ decision, calls: stub.calls }));
+}
+
+const traits = (value) => ({ ...CONSENTED, 'c-traits-list': encodeURIComponent(value) });
+const names = (calls) => calls.map((c) => c.name);
+
+test('a client known from c-traits-list costs one Conductrics call and no Rules call', async () => {
+  const { decision, calls } = await run('/bank-accounts/chequing-accounts', {
+    jar: traits('visitorsegment:student-c,pixokgssecqf:pba'),
+    handlers: { conductrics: conductricsAnswer({ 'a-student': 'B' }) },
+  });
+  assert.deepEqual(names(calls), ['conductrics']);
+  assert.ok(calls[0].body.traits.includes('visitorsegment:student-c'));
+  assert.deepEqual(decision.slots, { hero: 'student' });
+  like(decision.experiments[0], { agent: 'a-student', arm: 'B', item: ['r', 'a-student name', 'B name'] });
+  assert.equal(decision.persist, true);
+});
+
+test('a rules client gets its agent; control arm A keeps the default', async () => {
+  const { decision, calls } = await run('/bank-accounts/chequing-accounts', {
+    jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
+    handlers: {
+      rules: () => ({ AGrQuIjdEunH: 'student', pIXOKGSsEcqf: 'pba' }),
+      conductrics: conductricsAnswer({ 'a-student': 'A' }),
+    },
+  });
+  assert.deepEqual(names(calls), ['rules', 'conductrics']);
+  assert.deepEqual(calls[0].body, { gaClientId: '123.456', decisionLogic: 'AGrQuIjdEunH|pIXOKGSsEcqf' });
+  assert.equal(decision.rules, 'ok');
+  assert.deepEqual(decision.slots, {});
+});
+
+test('rules null runs the prospect chain: pure-prospect A, gate B, engine, then the segment agent', async () => {
+  const { decision, calls } = await run('/bank-accounts/chequing-accounts', {
+    jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
+    handlers: {
+      rules: () => new Response('null'),
+      pe: () => ({ xieyqfbtfmAZ: 'newcomer', xVDyzSDAiclQ: 'feature', WgneDCQtAOzb: 'fee' }),
+      conductrics: conductricsAnswer({ 'a-pure': 'A', 'a-gate': 'B', 'a-p-newcomer': 'B' }),
+    },
+  });
+  assert.deepEqual(names(calls), ['rules', 'conductrics', 'conductrics', 'pe', 'conductrics']);
+  assert.deepEqual(calls[3].body, {
+    ipAddress: '24.114.0.10', campaignInd: 0, studentInd: 0, newcomerInd: 0,
+  });
+  assert.deepEqual(calls[4].body.traits, ['visitorsegment:newcomer-p', 'segment-source:prospect', 'xvdyzsdaiclq:feature', 'wgnedcqtaozb:fee']);
+  assert.deepEqual(decision.strategy.map((s) => s.action), ['next', 'engine']);
+  like(decision.profile, { kind: 'prospect', audience: 'prospect_newcomer', source: 'pe' });
+  assert.deepEqual(decision.slots, { hero: 'newcomer' });
+});
+
+test('the engine only runs where the page has a prospect-engine row', async () => {
+  const { decision, calls } = await run('/fr/comptes-bancaires/comptes-de-cheques', {
+    handlers: { conductrics: conductricsAnswer({ 'a-pure': 'A', 'a-gate': 'B' }) },
+  });
+  assert.deepEqual(names(calls), ['conductrics']);
+  like(decision.profile, { kind: 'prospect', audience: null });
+});
+
+test('a pure-prospect B shows the prospect banner on every slot that has one', async () => {
+  const { decision } = await run('/bank-accounts/chequing-accounts', {
+    handlers: { conductrics: conductricsAnswer({ 'a-pure': 'B' }) },
+  });
+  assert.deepEqual(decision.slots, { '*': 'prospect' });
+});
+
+test('no consent still runs the non-personalized pure-prospect test, nothing else', async () => {
+  const { decision, calls } = await run('/bank-accounts/chequing-accounts', {
+    jar: {},
+    geo: { country: 'CA', region: 'QC' },
+    handlers: { conductrics: conductricsAnswer({ 'a-pure': 'C' }) },
+  });
+  assert.deepEqual(names(calls), ['conductrics']);
+  assert.equal(calls[0].body.traits, undefined);
+  like(decision.consent, { has: false, region: 'QC' });
+  assert.deepEqual(decision.slots, { '*': 'prospect' });
+  assert.equal(decision.persist, undefined);
+});
+
+test('every agent the visitor qualifies for is asked in one call', async () => {
+  const { decision, calls } = await run('/bank-accounts', {
+    jar: traits('visitorsegment:student-p'),
+    handlers: { conductrics: conductricsAnswer({ 'a-tiles-student': 'C' }) },
+  });
+  assert.deepEqual(calls[0].body.commands, [{ a: 'a-p-student' }, { a: 'a-tiles-student' }]);
+  assert.deepEqual(decision.slots, { tiles: 'student-offer-driven' });
+});
+
+test('agents for slots the page lacks are never asked', async () => {
+  const { calls } = await run('/bank-accounts', {
+    jar: traits('visitorsegment:student'),
+    slots: ['tab'],
+    handlers: { conductrics: conductricsAnswer({ 'a-p-student': 'B' }) },
+  });
+  assert.deepEqual(calls[0].body.commands, [{ a: 'a-p-student' }]);
+});
+
+test('a remembered session answers without any call', async () => {
+  const session = {
+    profiles: {
+      pba: {
+        kind: 'client', lob: 'student', audience: 'student', segment: 'student', vars: { segment: 'student' },
+      },
+    },
+    arms: { 'a-student': ['B', 'r', 'n', 'c'] },
+  };
+  const { decision, calls } = await run('/bank-accounts/chequing-accounts', { session });
+  assert.deepEqual(calls, []);
+  assert.deepEqual(decision.slots, { hero: 'student' });
+  assert.equal(decision.experiments[0].status, 'cached');
+});
+
+test('a slow engine misses the budget: default, and nothing is remembered', async () => {
+  const { decision } = await run('/bank-accounts/chequing-accounts', {
+    jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
+    budgetMs: 50,
+    handlers: {
+      rules: (body, init) => new Promise((resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(Object.assign(new Error('t'), { name: 'TimeoutError' })));
+      }),
+      conductrics: conductricsAnswer({}),
+    },
+  });
+  assert.equal(decision.rules, 'timeout');
+  assert.deepEqual(decision.slots, {});
+  assert.equal(decision.persist, false);
+});
+
+test('a 403 from the engines host is a failure, not an answer', async () => {
+  const { decision } = await run('/bank-accounts/chequing-accounts', {
+    jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
+    handlers: {
+      rules: () => new Response('Access Denied', { status: 403 }),
+      conductrics: conductricsAnswer({ 'a-pure': 'A', 'a-gate': 'A' }),
+    },
+  });
+  assert.equal(decision.rules, 'http_403');
+  assert.equal(decision.persist, false);
+});
+
+test('homepage nba_cards picks the card variant from the model output', async () => {
+  const { decision } = await run('/personal', {
+    jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
+    slots: ['hero'],
+    handlers: {
+      rules: () => ({ HqHFUELLCdXm: 'nba_cards', AGrQuIjdEunH: 'mass', nba_cards: 'IAV-ION-MC1' }),
+      conductrics: conductricsAnswer({ 'a-cards': 'B' }),
+    },
+  });
+  assert.deepEqual(decision.slots, { hero: 'nba-cards-iav' });
+});
+
+test('help-me-choose selects its tab without asking anyone', async () => {
+  const { decision, calls } = await run('/bank-accounts', { jar: traits('visitorsegment:help-me-choose') });
+  assert.deepEqual(calls, []);
+  assert.deepEqual(decision.slots, { tab: 'help-me-choose' });
+});
+
+test('Conductrics preview params force arms and keep the session untouched', async () => {
+  const preview = (agent) => `c-conductrics-preview=${btoa(agent)}`;
+  const { decision, calls } = await run('/bank-accounts/chequing-accounts', {
+    jar: traits('visitorsegment:student-c,pixokgssecqf:pba'),
+    query: `?${preview('a-student:B')}&${preview('a-pure:A')}`,
+  });
+  assert.deepEqual(calls, []);
+  assert.deepEqual(decision.slots, { hero: 'student' });
+  assert.equal(decision.persist, false);
+});
+
+test('a model override stands in for the Rules Engine on preview deployments', async () => {
+  const { decision, calls } = await run('/personal', {
+    slots: ['hero'],
+    query: '?model=HqHFUELLCdXm:nba_cards,nba_cards:MC4-IAV',
+    handlers: { conductrics: conductricsAnswer({ 'a-cards': 'B' }) },
+  });
+  assert.deepEqual(names(calls), ['conductrics']);
+  assert.deepEqual(decision.slots, { hero: 'nba-cards-mc4' });
+  assert.equal(decision.profileSource, 'forced');
+});
+
+test('rows without an audience are asked for everyone, with every trait the visitor has', async () => {
+  const { decision, calls } = await run('/bank-accounts/savings-accounts', {
+    jar: {
+      ...CONSENTED,
+      'c-traits-list': encodeURIComponent('visitorsegment:student-c,pixokgssecqf:pba'),
+      'pzn-traits': encodeURIComponent('cust/lastviewedsavings:hisa'),
+    },
+    handlers: { conductrics: conductricsAnswer({ 'a-savings': 'B' }) },
+  });
+  assert.deepEqual(calls[0].body.commands, [{ a: 'a-savings' }, { a: 'a-named' }]);
+  assert.deepEqual(calls[0].body.traits, [
+    'visitorsegment:student-c', 'pixokgssecqf:pba',
+    'cust/visitorsegment:student-c', 'cust/pixokgssecqf:pba', 'cust/lastviewedsavings:hisa',
+  ]);
+  assert.deepEqual(decision.slots, { hero: 'hisa' });
+});
+
+test('an arm named after its fragment is its own variant; a control name is the default', async () => {
+  const named = await run('/bank-accounts/savings-accounts', {
+    handlers: { conductrics: conductricsAnswer({ 'a-named': 'C' }, { 'a-named': 'us-hisa' }) },
+  });
+  assert.deepEqual(named.decision.slots, { hero: 'us-hisa' });
+  const control = await run('/bank-accounts/savings-accounts', {
+    handlers: { conductrics: conductricsAnswer({ 'a-named': 'A' }, { 'a-named': 'Control' }) },
+  });
+  assert.deepEqual(control.decision.slots, {});
+});
+
+test('the Rules Engine answer goes to Conductrics as traits', async () => {
+  const { calls } = await run('/personal', {
+    jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
+    slots: ['hero'],
+    handlers: {
+      rules: () => ({ HqHFUELLCdXm: 'nba_cards', AGrQuIjdEunH: 'mass', nba_cards: 'IAV-ION' }),
+      conductrics: conductricsAnswer({ 'a-cards': 'B' }),
+    },
+  });
+  assert.deepEqual(calls[1].body.traits, ['hqhfuellcdxm:nba_cards', 'agrquijdeunh:mass', 'nba_cards:iav-ion']);
+});
+
+test('a variant needing a model value the visitor lacks shows the default', async () => {
+  const { decision } = await run('/personal', {
+    slots: ['hero'],
+    query: '?model=HqHFUELLCdXm:nba_cards',
+    handlers: { conductrics: conductricsAnswer({ 'a-cards': 'B' }) },
+  });
+  assert.deepEqual(decision.slots, {});
+});
+
+test('agents not yet on the server-side target are also asked on the Express one', async () => {
+  const env = { ...ENV, CONDUCTRICS_EXPRESS_URL: 'https://conductrics.test/agent-api?apikey=express' };
+  const { decision, calls } = await run('/bank-accounts/savings-accounts', {
+    env,
+    handlers: {
+      // the agent only exists on the Express target
+      conductrics: (body, init, url) => conductricsAnswer(url.includes('apikey=express') ? { 'a-savings': 'B' } : {})(body),
+    },
+  });
+  assert.equal(calls.length, 2);
+  assert.ok(calls.some((c) => c.url.startsWith(env.CONDUCTRICS_EXPRESS_URL)));
+  assert.deepEqual(decision.slots, { hero: 'hisa' });
+});

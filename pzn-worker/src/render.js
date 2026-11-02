@@ -1,0 +1,181 @@
+import { list } from './config.js';
+import { decode } from './session.js';
+
+// section metadata a variant fragment brings along, replacing what the default slot had
+const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background'];
+
+/** Every `pzn-slot` section: its folder (`pzn-fragments`) and explicit `pzn-<variant>` rows. */
+export function slotsIn(html) {
+  const slots = new Map();
+  [...html.matchAll(/<div\b[^>]*\sdata-pzn-slot="([^"]*)"[^>]*>/g)].forEach(([tag, name]) => {
+    const slot = { folder: null, variants: {} };
+    [...tag.matchAll(/\sdata-pzn-([a-z0-9-]+)="([^"]*)"/g)].forEach(([, key, value]) => {
+      const path = value.trim().replace(/\/$/, '');
+      if (key === 'fragments') slot.folder = path;
+      else if (key !== 'slot' && key !== 'decided' && key !== 'applied') slot.variants[key] = path;
+    });
+    slots.set(name.trim(), slot);
+  });
+  return slots;
+}
+
+export function fragmentPath(slot, variant) {
+  if (!slot || !variant) return null;
+  return slot.variants[variant] || (slot.folder ? `${slot.folder}/${variant}` : null);
+}
+
+// each row's link names a tab and its second cell the keys that select it, as tabs.js reads them
+async function tabRows(html) {
+  const rows = [];
+  let cell = null;
+  await new HTMLRewriter()
+    .on('div[class~="tabs"][class~="sections"] > div > div', {
+      element(el) {
+        cell = { tab: null, keys: '' };
+        el.onEndTag(() => {
+          if (cell.tab) rows.push({ tab: cell.tab, activatedBy: [cell.tab] });
+          else if (rows.length) {
+            const keys = list(cell.keys).filter((k) => k !== 'scroll');
+            if (keys.length) rows[rows.length - 1].activatedBy = keys;
+          }
+          cell = null;
+        });
+      },
+      text(chunk) {
+        if (cell && !cell.tab) cell.keys += chunk.text;
+      },
+    })
+    .on('div[class~="tabs"][class~="sections"] > div > div > a[href^="#"]', {
+      element(el) {
+        if (cell) cell.tab = decode((el.getAttribute('href') || '').slice(1));
+      },
+    })
+    .transform(new Response(html))
+    .arrayBuffer();
+  return rows;
+}
+
+// mirrors tabs.js currentTab, except an unclaimed key is left to the stylesheet's default
+export function resolveTab(rows, key) {
+  if (!rows || !key) return null;
+  if (rows.some((r) => r.tab === key)) return key;
+  return rows.find((r) => r.activatedBy.includes(key))?.tab || null;
+}
+
+// the alias map lets the head script resolve a #hash to its tab the same way, before first paint
+function tabAliasMap(rows) {
+  const map = {};
+  rows.forEach(({ tab, activatedBy }) => {
+    activatedBy.forEach((keyword) => { if (!(keyword in map)) map[keyword] = tab; });
+  });
+  rows.forEach(({ tab }) => { map[tab] = tab; });
+  return map;
+}
+
+function tabVisibilityCss(rows, values) {
+  const shows = (value, key) => list(value).includes(key);
+  return [...new Set(['default', ...rows.map((r) => r.tab)])].map((key) => {
+    const kept = values.filter((value) => shows(value, key)).map((value) => `[data-tab="${value}"]`).join(',');
+    const scope = `html[data-pzn-tab="${key}"] [data-tab]`;
+    return `${kept ? `${scope}:not(${kept})` : scope}{display:none}`;
+  }).join('');
+}
+
+/** What the page offers to personalize: its slots and, on tab pages, the tab rows. */
+export async function pageHints(fetchPlain) {
+  const html = await fetchPlain();
+  if (html === null) return { slots: new Map(), rows: [], values: [] };
+  const values = [...new Set([...html.matchAll(/\sdata-tab="([^"]*)"/g)].map(([, v]) => v))];
+  return { slots: slotsIn(html), rows: await tabRows(html), values };
+}
+
+/** A fragment's inner HTML and the section metadata on its wrapper. */
+export function unwrapFragment(html) {
+  const [, attrs = '', inner = html] = /^\s*<div\b([^>]*)>([\s\S]*)<\/div>\s*$/.exec(html) || [];
+  const meta = {};
+  // section `style` arrives as the wrapper's class, and belongs to the creative like the rest
+  const [, classes] = /\sclass="([^"]*)"/.exec(attrs) || [];
+  if (classes !== undefined) meta.class = classes;
+  CARRIED.forEach((name) => {
+    const [, value] = new RegExp(`\\sdata-${name}="([^"]*)"`).exec(attrs) || [];
+    if (value !== undefined) meta[name] = value;
+  });
+  return { html: inner.trim(), meta };
+}
+
+/**
+ * Streams the page with the decision applied.
+ * @param {Response} upstream the EDS page
+ * @param {object} opts `inlined` maps slot name → {path, html, meta}; `decided` marks slots the
+ *   worker settled (so the client hold skips them); `payload` becomes `window.pzn`
+ */
+export function compose(upstream, {
+  inlined, decided, payload, tab, hints, nonce,
+}) {
+  const attr = nonce ? ` nonce="${nonce}"` : '';
+  const { rows, values } = hints;
+  const tabCss = decided && rows.length && values.length ? tabVisibilityCss(rows, values) : '';
+  const aliasJson = tabCss ? JSON.stringify(tabAliasMap(rows)) : '';
+
+  return new HTMLRewriter()
+    .on('[data-pzn-slot]', {
+      element(el) {
+        if (!decided) return;
+        el.setAttribute('data-pzn-decided', '');
+        const hit = inlined.get((el.getAttribute('data-pzn-slot') || '').trim());
+        if (!hit) return;
+        el.setInnerContent(hit.html, { html: true });
+        el.setAttribute('data-pzn-applied', hit.path);
+        // the inlined creative reports its own promo and preview, not the default's
+        CARRIED.forEach((name) => {
+          if (hit.meta[name] !== undefined) el.setAttribute(`data-${name}`, hit.meta[name]);
+          else el.removeAttribute(`data-${name}`);
+        });
+        if (hit.meta.class) el.setAttribute('class', hit.meta.class);
+        else el.removeAttribute('class');
+      },
+    })
+    .on('body', {
+      element(el) {
+        if (tab) el.setAttribute('data-preselect', tab);
+        if (!tabCss) return;
+        // after parsing, hand the choice to the classes tabs.js owns and drop the edge's rules
+        el.onEndTag((end) => end.before(
+          `<script${attr}>(function(){var d=document.documentElement,`
+          + "t=d.getAttribute('data-pzn-tab');if(!t)return;"
+          + "document.querySelectorAll('[data-tab]').forEach(function(s){"
+          + "s.classList.toggle('tab-hidden',(s.getAttribute('data-tab')||'').split(',')"
+          + '.map(function(x){return x.trim()}).indexOf(t)<0)});'
+          + "d.classList.add('tab-js');"
+          + "var c=document.getElementById('pzn-tab-css');if(c)c.remove()})();</script>",
+          { html: true },
+        ));
+      },
+    })
+    .on('html', {
+      element(el) {
+        if (!tab) return;
+        el.setAttribute('class', `${el.getAttribute('class') || ''} tab-js`.trim());
+        el.setAttribute('data-pzn-tab', tab);
+      },
+    })
+    .on('head', {
+      element(el) {
+        if (payload) {
+          // `<` escaped so model output can never close the script early
+          const json = JSON.stringify(payload).replace(/</g, '\\u003c');
+          el.append(`<script${attr}>window.pzn=${json};</script>`, { html: true });
+        }
+        if (!tabCss) return;
+        // a #hash is the visitor's own choice and wins over the segment, before anything paints
+        el.append(
+          `<style id="pzn-tab-css">${tabCss}</style><script${attr}>(function(){var h=location.hash.slice(1);`
+          + 'if(!h)return;try{h=decodeURIComponent(h)}catch(e){}'
+          + `var d=document.documentElement;d.setAttribute('data-pzn-tab',(${aliasJson})[h]||'default');`
+          + "d.classList.add('tab-js')})();</script>",
+          { html: true },
+        );
+      },
+    })
+    .transform(upstream);
+}

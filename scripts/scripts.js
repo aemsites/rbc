@@ -465,7 +465,8 @@ async function loadEager(doc) {
     decorateMain(main);
     // slots wait behind a spinner for their Conductrics decision, so the default never flashes
     if (PZN_HOLD) {
-      const slots = main.querySelectorAll('.section[data-pzn-slot]');
+      // the edge worker marks the slots it already settled; only the rest wait for Conductrics
+      const slots = main.querySelectorAll('.section[data-pzn-slot]:not([data-pzn-decided])');
       slots.forEach((s) => s.classList.add('pzn-loading'));
       // the hold ends once Conductrics loads, and Conductrics waits on consent
       if (slots.length) {

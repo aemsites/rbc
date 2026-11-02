@@ -1,0 +1,33 @@
+{
+  "name": "rbc-pzn",
+  "main": "src/index.js",
+  "compatibility_date": "2025-08-23",
+
+  // CONDUCTRICS_URL, CONDUCTRICS_EXPRESS_URL, RULES_KEY, PE_KEY and PZN_SECRET are secrets: `wrangler secret put`, never here
+  "vars": {
+    "ORIGIN": "http://localhost:3000"
+  },
+  "env": {
+    // the demo fronts the pzn branch and uses RBC's DEV agents (`stage-agent`), keeping test
+    // traffic out of production experiment reports
+    "preview": {
+      "workers_dev": true,
+      "vars": {
+        "ORIGIN": "https://pzn--rbc--aemsites.aem.page",
+        "PZN_ENV": "stage",
+        "CANONICAL_ORIGIN": "https://main--rbc--aemsites.aem.page",
+        "RULES_URL": "https://ssgtmactivation.rbc.com/rules-engine",
+        "PROSPECT_ENGINE_URL": "https://ssgtmactivation.rbc.com/pba-engine"
+      }
+    },
+    // routes are bound in RBC's account; the location reported is the request's own host
+    "production": {
+      "vars": {
+        "ORIGIN": "https://main--rbc--aemsites.aem.live",
+        "PZN_ENV": "production",
+        "RULES_URL": "https://ssgtmactivation.rbc.com/rules-engine",
+        "PROSPECT_ENGINE_URL": "https://ssgtmactivation.rbc.com/pba-engine"
+      }
+    }
+  }
+}
