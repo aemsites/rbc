@@ -190,7 +190,7 @@
   }
 
   .account-comparison thead tr > :first-child {
-    width: auto;
+    display: none;
   }
 }
 
