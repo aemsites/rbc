@@ -156,7 +156,7 @@ body.appear > main {
 }
 
 header {
-  --header-nav: var(--nav-height);
+  --header-nav: 60px;
   --header-section: 0px;
   --header-breadcrumb: 0px;
 
@@ -179,7 +179,7 @@ header.nav-none {
   }
 
   header.nav-has-section {
-    --header-section: 64px;
+    --header-section: 60px;
   }
 }
 

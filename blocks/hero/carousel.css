@@ -279,7 +279,6 @@ main > .hero-carousel:not(:has(> .hero-carousel-slides > [data-section-status="l
     text-align: left;
     overflow: hidden;
     cursor: pointer;
-    opacity: 0.85;
     transition: opacity 0.3s;
   }
 
@@ -289,7 +288,7 @@ main > .hero-carousel:not(:has(> .hero-carousel-slides > [data-section-status="l
   }
 
   .hero-carousel-preview img {
-    align-self: flex-end;
+    align-self: center;
     max-width: 96px;
     max-height: 56px;
     object-fit: contain;
@@ -305,7 +304,7 @@ main > .hero-carousel:not(:has(> .hero-carousel-slides > [data-section-status="l
   .hero-carousel-preview .hero-carousel-progress {
     inset: 0 auto auto 0;
     height: 4px;
-    background-color: var(--rbc-yellow, #fedf01);
+    background-color: var(--rbc-yellow);
   }
 
   .hero-carousel-pause-desktop {
