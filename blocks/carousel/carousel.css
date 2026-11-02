@@ -131,6 +131,26 @@
   left: calc(50% - 2px);
 }
 
+.dark-background .carousel:not(.single, .vantage) .carousel-progress {
+  background-color: rgb(255 255 255 / 40%);
+}
+
+.dark-background .carousel:not(.single, .vantage) .carousel-progress > div {
+  background-color: var(--rbc-white);
+}
+
+.dark-background .carousel:not(.single, .vantage) .carousel-navigation-buttons button {
+  border-color: var(--rbc-white);
+  background-color: transparent;
+  color: var(--rbc-white);
+}
+
+.dark-background .carousel:not(.single, .vantage) .carousel-navigation-buttons button:hover,
+.dark-background .carousel:not(.single, .vantage) .carousel-navigation-buttons button:focus-visible {
+  background-color: var(--rbc-white);
+  color: var(--rbc-blue);
+}
+
 @media (width >= 768px) {
   .carousel .carousel-slide {
     --slide-width: calc((100% - var(--space-l)) / 2);
