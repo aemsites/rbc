@@ -108,7 +108,7 @@ describe('savings calculator result', () => {
       'title', 'intro', 'start-label', 'start-hint', 'freq-label', 'freq-hint',
       'monthly', 'weekly', 'bi-weekly', 'yearly', 'amount-label', 'amount-hint',
       'years-label', 'years-hint', 'years-1', 'years-2', 'years-3', 'years-5',
-      'years-10', 'years-15', 'years-20', 'rate-label', 'rate-hint', 'save-label',
+      'years-10', 'rate-label', 'rate-hint', 'save-label',
       'over-label', 'years-unit', 'deposits-label', 'interest-label', 'total-label', 'cta-label',
     ];
     const block = authoredBlock();
@@ -145,6 +145,236 @@ describe('savings calculator result', () => {
     expect(block.querySelector('.savings-calculator-chart li').dataset.label).toBe('1');
     expect(block.querySelector('.savings-calculator-amount').textContent).toBe('$14,402');
   });
+});
+
+describe.each(['en-CA', 'fr-CA'])('savings calculator validation in %s', (locale) => {
+  const maxima = [['start', 100000], ['amount', 5000], ['rate', 5]];
+  const copy = {
+    'start-limit-message': 'Starting deposit adjusted to 100000.',
+    'amount-limit-message': 'Contribution adjusted to 5000.',
+    'rate-limit-message': 'Rate adjusted to 5.',
+    'years-limit-message': 'Choose 1, 2, 3, 5 or 10 years.',
+    'invalid-number-message': 'Enter a valid number.',
+    'nonnegative-message': 'Enter zero or a positive number.',
+  };
+  let block;
+  let form;
+  let result;
+  let warn;
+  const feedback = (name) => block.querySelector(`#calc-${name}-feedback`);
+  const amount = () => block.querySelector('.savings-calculator-amount').textContent;
+  const money = (value) => new Intl.NumberFormat(locale, {
+    style: 'currency', currency: 'CAD', maximumFractionDigits: 0,
+  }).format(value);
+  const change = (name, value, type = 'input') => {
+    form.elements[name].value = value;
+    form.elements[name].dispatchEvent(new Event(type, { bubbles: true }));
+  };
+  const setup = (defaults = {}, withCopy = true) => {
+    block = document.createElement('div');
+    const config = { ...(withCopy ? copy : {}), ...defaults };
+    block.innerHTML = Object.entries(config).map(([key, value]) => (
+      `<div><div>${key}</div><div>${value}</div></div>`
+    )).join('');
+    document.body.append(block);
+    decorate(block);
+    form = block.querySelector('form');
+    result = block.querySelector('.savings-calculator-result');
+  };
+
+  beforeEach(() => {
+    document.documentElement.lang = locale;
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    document.body.replaceChildren();
+    document.documentElement.lang = '';
+    warn.mockRestore();
+  });
+
+  test.each(maxima)('enforces the exact %s maximum of %s without changing valid decimals', (name, max) => {
+    setup();
+    expect(form.elements[name].max).toBe(String(max));
+    [max - 0.01, max, max + 0.01, max * 100].forEach((value) => {
+      change(name, String(value));
+      const expected = Math.min(value, max);
+      expect(Number(form.elements[name].value.replace(',', '.'))).toBe(expected);
+      expect(form.elements[name].validity.valid).toBe(true);
+      expect(form.elements[name].getAttribute('aria-invalid')).toBe('false');
+      expect(result.hidden).toBe(false);
+      const values = {
+        start: 2000, amount: 200, rate: 1, [name]: expected,
+      };
+      const projection = project(values.start, values.amount, 12, 5, values.rate);
+      expect(amount()).toBe(money(projection.at(-1).value));
+      expect(feedback(name).textContent).toBe(value > max ? copy[`${name}-limit-message`] : '');
+    });
+  });
+
+  test('keeps an adjustment visible through blur and unrelated edits, then clears on correction', () => {
+    setup();
+    change('amount', '5001');
+    const status = feedback('amount');
+    expect(status.getAttribute('role')).toBe('status');
+    expect(status.getAttribute('aria-live')).toBe('polite');
+    expect(form.elements.amount.getAttribute('aria-describedby')).toContain(status.id);
+    form.elements.amount.dispatchEvent(new Event('focusout', { bubbles: true }));
+    change('start', '3000');
+    expect(status.textContent).toBe(copy['amount-limit-message']);
+    change('amount', '4000');
+    expect(status.textContent).toBe('');
+  });
+
+  test('requires every field to be valid before restoring results', () => {
+    setup();
+    change('start', '-1');
+    change('amount', '-2');
+    expect(result.hidden).toBe(true);
+    expect(feedback('start').textContent).toBe(copy['nonnegative-message']);
+    expect(form.elements.start.getAttribute('aria-invalid')).toBe('true');
+    change('rate', '6');
+    expect(form.elements.rate.value).toBe('5');
+    expect(result.hidden).toBe(true);
+    change('start', '2000');
+    expect(result.hidden).toBe(true);
+    change('amount', '200');
+    expect(result.hidden).toBe(false);
+    expect(amount()).toBe(money(project(2000, 200, 12, 5, 5).at(-1).value));
+  });
+
+  test('preserves zero, blank-as-zero and finite scientific input', () => {
+    setup();
+    maxima.forEach(([name]) => change(name, '0'));
+    expect(amount()).toBe(money(0));
+    maxima.forEach(([name]) => change(name, ''));
+    expect(amount()).toBe(money(0));
+    expect(result.hidden).toBe(false);
+    change('start', '1e2');
+    expect(form.elements.start.value).toBe('1e2');
+    expect(amount()).toBe(money(100));
+  });
+
+  test('restricts years to the existing supported options and guards injected options', () => {
+    setup();
+    expect([...form.elements.years.options].map((o) => Number(o.value))).toEqual([1, 2, 3, 5, 10]);
+    change('years', '10', 'change');
+    expect(block.querySelectorAll('.savings-calculator-chart li')).toHaveLength(10);
+    [15, 20].forEach((years) => {
+      const option = document.createElement('option');
+      option.value = years;
+      form.elements.years.append(option);
+      change('years', String(years));
+      expect(result.hidden).toBe(true);
+      expect(feedback('years').textContent).toBe(copy['years-limit-message']);
+    });
+    change('years', '5');
+    expect(result.hidden).toBe(false);
+  });
+
+  test.each(['15', '20', '4', '0', 'oops'])('validates authored maxima and announces unsupported authored years %s', (years) => {
+    setup({
+      start: '100001', amount: '5001', rate: '6', years,
+    });
+    expect(form.elements.start.value).toBe('100000');
+    expect(form.elements.amount.value).toBe('5000');
+    expect(form.elements.rate.value).toBe('5');
+    expect(form.elements.years.value).toBe('5');
+    expect(feedback('years').textContent).toBe(copy['years-limit-message']);
+    expect(amount()).toBe(money(project(100000, 5000, 12, 5, 5).at(-1).value));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('unsupported authored years'));
+  });
+
+  test.each(['NaN', 'Infinity', '1e309', 'oops'])('does not silently turn an invalid authored value %s into zero', (value) => {
+    setup({ start: value });
+    expect(result.hidden).toBe(true);
+    expect(feedback('start').textContent).toBe(copy['invalid-number-message']);
+    change('amount', '100');
+    expect(result.hidden).toBe(true);
+    change('start', '2000');
+    expect(result.hidden).toBe(false);
+  });
+
+  test('keeps negative authored defaults invalid until corrected', () => {
+    setup({ start: '-1' });
+    expect(result.hidden).toBe(true);
+    expect(feedback('start').textContent).toBe(copy['nonnegative-message']);
+    change('amount', '5000');
+    expect(result.hidden).toBe(true);
+    change('start', '0');
+    expect(result.hidden).toBe(false);
+  });
+
+  test('validates on submission, blur, change and Enter without navigating', () => {
+    setup();
+    ['change', 'focusout', 'submit'].forEach((type) => {
+      form.elements.amount.value = '6000';
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      form.elements.amount.dispatchEvent(event);
+      expect(form.elements.amount.value).toBe('5000');
+      if (type === 'submit') expect(event.defaultPrevented).toBe(true);
+    });
+    form.elements.start.value = '-1';
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    form.elements.start.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(result.hidden).toBe(true);
+    expect(form.checkValidity()).toBe(false);
+  });
+
+  test('warns and uses numeric feedback if new authored messages are missing', () => {
+    setup({}, false);
+    change('amount', '5001');
+    expect(feedback('amount').textContent).toBe('5001 \u2192 5000');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('missing authored amount-limit-message'));
+    change('amount', '-1');
+    expect(feedback('amount').textContent.length).toBeGreaterThan(0);
+    expect(result.hidden).toBe(true);
+  });
+
+  if (locale === 'fr-CA') {
+    test.each(['1,25', '1.25', '1\u00a0234,56', '1 234.56', '1\u202f234,56'])('parses the complete French value %s', (value) => {
+      setup();
+      change('start', value);
+      const expected = value.includes('234') ? 1234.56 : 1.25;
+      expect(amount()).toBe(money(project(expected, 200, 12, 5, 1).at(-1).value));
+      expect(form.elements.start.type).toBe('text');
+      expect(form.elements.start.inputMode).toBe('decimal');
+    });
+
+    test.each(['1,2.3', '1,2,3', '12 34,56', 'abc12', '1e', 'Infinity', '1e309', '--1'])('rejects malformed or non-finite French value %s', (value) => {
+      setup();
+      change('rate', value);
+      expect(result.hidden).toBe(true);
+      expect(feedback('rate').textContent).toBe(copy['invalid-number-message']);
+      expect(form.elements.rate.validity.valid).toBe(false);
+    });
+
+    test('caps French comma decimals without rounding accepted values', () => {
+      setup();
+      change('rate', '4,999');
+      expect(form.elements.rate.value).toBe('4,999');
+      expect(amount()).toBe(money(project(2000, 200, 12, 5, 4.999).at(-1).value));
+      change('rate', '5,001');
+      expect(form.elements.rate.value).toBe('5');
+      expect(feedback('rate').textContent).toBe(copy['rate-limit-message']);
+    });
+  }
+
+  if (locale === 'en-CA') {
+    test('distinguishes browser badInput from an intentionally blank field', () => {
+      setup();
+      const input = form.elements.rate;
+      input.value = '';
+      const validity = jest.spyOn(input, 'validity', 'get').mockReturnValue({ badInput: true });
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(result.hidden).toBe(true);
+      expect(feedback('rate').textContent).toBe(copy['invalid-number-message']);
+      validity.mockRestore();
+      change('rate', '');
+      expect(result.hidden).toBe(false);
+      expect(feedback('rate').textContent).toBe('');
+    });
+  }
 });
 
 describe('project', () => {
