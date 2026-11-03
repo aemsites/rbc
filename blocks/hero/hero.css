@@ -542,6 +542,10 @@ main > .section.hero-container:has(
     color: var(--rbc-grey-200);
   }
 
+  .hero.hero-backdrop.dark p > sub:only-child {
+    color: var(--rbc-grey-200);
+  }
+
   .hero.hero-backdrop.dark .hero-eyebrow {
     color: var(--rbc-grey-900);
   }
