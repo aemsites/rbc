@@ -27,7 +27,7 @@ async function fetchRate(code) {
 }
 
 export function rateSpan(code, fallback = '') {
-  return `<span data-rate-code="${escapeHtml(code)}">${escapeHtml(fallback)}</span>`;
+  return `<span data-rate-code="${escapeHtml(code)}" aria-busy="true">${escapeHtml(fallback)}</span>`;
 }
 
 // inline code `rate 0026840006 0.550%` in authored copy becomes a live rate with its fallback
@@ -44,5 +44,6 @@ export async function decorateRates(root = document) {
     if (!requests.has(rateCode)) requests.set(rateCode, fetchRate(rateCode));
     const value = await requests.get(rateCode);
     if (value) el.textContent = `${value}${lang() === 'fr' ? ' %' : '%'}`;
+    el.removeAttribute('aria-busy');
   }));
 }

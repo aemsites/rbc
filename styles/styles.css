@@ -686,6 +686,23 @@ main > .section.pzn-loading::after {
   background: url("/icons/spinner.svg") no-repeat center / 128px;
 }
 
+[data-rate-code][aria-busy] {
+  color: transparent;
+  border-radius: 4px;
+  background: var(--rbc-grey-200);
+  animation: rate-loading 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes rate-loading {
+  to { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-rate-code][aria-busy] {
+    animation: none;
+  }
+}
+
 @media (width < 768px) {
   main .hide-mobile,
   main .default-content-wrapper:has(+ * > .hide-mobile):not(:has(p, ul, ol, table)) {
