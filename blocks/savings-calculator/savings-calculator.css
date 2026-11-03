@@ -38,6 +38,15 @@
   font-size: var(--body-font-size-xs);
 }
 
+.savings-calculator [aria-invalid="true"] {
+  outline: 2px solid var(--rbc-red);
+  outline-offset: -2px;
+}
+
+.savings-calculator .savings-calculator-result[hidden] {
+  display: none;
+}
+
 .savings-calculator .savings-calculator-input {
   display: flex;
   margin-top: var(--space-2xs);
