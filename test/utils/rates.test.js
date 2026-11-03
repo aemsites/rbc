@@ -6,11 +6,11 @@ jest.mock('../../utils/config.js', () => jest.fn().mockResolvedValue({
 
 describe('rateSpan', () => {
   test('returns a span with data-rate-code and fallback text', () => {
-    expect(rateSpan('0026', '0.55%')).toBe('<span data-rate-code="0026">0.55%</span>');
+    expect(rateSpan('0026', '0.55%')).toBe('<span data-rate-code="0026" aria-busy="true">0.55%</span>');
   });
 
   test('uses empty string as default fallback', () => {
-    expect(rateSpan('0026')).toBe('<span data-rate-code="0026"></span>');
+    expect(rateSpan('0026')).toBe('<span data-rate-code="0026" aria-busy="true"></span>');
   });
 
   test('escapes html in code', () => {
@@ -84,6 +84,27 @@ describe('decorateRates', () => {
     div.innerHTML = '<span data-rate-code="FETCHRATE01">fallback</span>';
     await decorateRates(div);
     expect(div.querySelector('[data-rate-code]').textContent).toBe('5.25%');
+  });
+
+  test('clears the loading state once the rate resolves', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ result_code: '0', result_content: { Value: '4.10' } }),
+    });
+    const div = document.createElement('div');
+    div.innerHTML = '<span data-rate-code="BUSYRATE01" aria-busy="true">fallback</span>';
+    await decorateRates(div);
+    expect(div.querySelector('[data-rate-code]').hasAttribute('aria-busy')).toBe(false);
+  });
+
+  test('clears the loading state and keeps the fallback when the fetch fails', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('network error'));
+    const div = document.createElement('div');
+    div.innerHTML = '<span data-rate-code="BUSYRATE02" aria-busy="true">fallback</span>';
+    await decorateRates(div);
+    const span = div.querySelector('[data-rate-code]');
+    expect(span.hasAttribute('aria-busy')).toBe(false);
+    expect(span.textContent).toBe('fallback');
   });
 
   test('does not update element text when fetch returns non-zero result_code', async () => {
