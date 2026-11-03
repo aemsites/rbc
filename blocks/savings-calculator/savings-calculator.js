@@ -120,7 +120,6 @@ function readNumber(value, french) {
 }
 
 // Rows: `key | value`; numeric keys set defaults, text/link rows supply all visible copy.
-// Validation uses *-limit-message, invalid-number-message and nonnegative-message rows.
 export default function decorate(block) {
   const config = applyConfig(block, TEMPLATE);
   const form = block.querySelector('form');
@@ -129,22 +128,11 @@ export default function decorate(block) {
   const locale = document.documentElement.lang || 'en-CA';
   const french = /^fr(?:-|$)/i.test(locale);
   const money = (n) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(n);
-  const number = (n) => new Intl.NumberFormat(locale, {
-    useGrouping: false, maximumFractionDigits: 20,
-  }).format(n);
-  const notices = new Map();
-  const feedback = new Map();
   const invalidDefaults = new Map();
-  const warned = new Set();
-  const message = (key, fallback) => {
-    if (config[key]) return config[key];
-    if (!warned.has(key)) {
-      // eslint-disable-next-line no-console
-      console.warn(`savings-calculator: missing authored ${key}; using numeric validation feedback.`);
-      warned.add(key);
-    }
-    return fallback;
-  };
+  // Use browser-generated validation text for French text fields as well as native number fields.
+  const validation = createElement('input', {
+    type: 'number', min: '0', step: 'any', required: '',
+  });
   const names = ['start', 'amount', 'years', 'rate', 'freq'];
   names.forEach((name) => {
     const input = form.elements[name];
@@ -157,21 +145,11 @@ export default function decorate(block) {
     }
     const hint = input.closest('.savings-calculator-field').querySelector('small');
     hint.id = `${input.id}-hint`;
-    const status = createElement('p', {
-      id: `${input.id}-feedback`,
-      class: 'savings-calculator-feedback',
-      role: 'status',
-      'aria-live': 'polite',
-      'aria-atomic': 'true',
-    });
-    input.closest('.savings-calculator-field').append(status);
-    input.setAttribute('aria-describedby', `${hint.id} ${status.id}`);
-    feedback.set(name, status);
+    input.setAttribute('aria-describedby', hint.id);
     if (config[name] === undefined) return;
     if (name === 'years' && !YEARS.includes(Number(config[name]))) {
       // eslint-disable-next-line no-console
       console.warn('savings-calculator: unsupported authored years; using 5 years.');
-      notices.set(name, message('years-limit-message', `${config[name]} \u2192 5`));
       return;
     }
     input.value = config[name];
@@ -189,7 +167,6 @@ export default function decorate(block) {
 
   const update = (event) => {
     if (event?.type === 'input') {
-      notices.delete(event.target.name);
       invalidDefaults.delete(event.target.name);
     }
     const values = {};
@@ -199,31 +176,19 @@ export default function decorate(block) {
       input.setCustomValidity('');
       let value = invalidDefaults.has(name) || input.validity.badInput
         ? NaN : readNumber(input.value, french);
-      let error = '';
       if (name in LIMITS) {
-        const range = `0 \u2264 ${input.labels[0]?.textContent || name} \u2264 ${number(LIMITS[name])}`;
-        if (!Number.isFinite(value)) {
-          error = message('invalid-number-message', input.validationMessage || range);
-        } else if (value < 0) {
-          error = message('nonnegative-message', input.validationMessage || range);
-        } else if (value > LIMITS[name]) {
-          const previous = input.value;
+        if (Number.isFinite(value) && value > LIMITS[name]) {
           value = LIMITS[name];
-          input.value = french ? number(value) : String(value);
-          notices.set(name, message(`${name}-limit-message`, `${previous} \u2192 ${number(value)}`));
+          input.value = String(value);
         }
       } else {
         const supported = name === 'years' ? YEARS : FREQUENCIES;
-        if (!supported.includes(value)) {
-          error = message(name === 'years' ? 'years-limit-message' : 'invalid-number-message', supported.join(', '));
-        }
+        if (!supported.includes(value)) value = NaN;
       }
+      validation.value = Number.isFinite(value) ? String(value) : '';
+      const error = input.validationMessage || validation.validationMessage;
       input.setCustomValidity(error);
       input.setAttribute('aria-invalid', String(Boolean(error)));
-      const status = feedback.get(name);
-      const text = error || notices.get(name) || '';
-      if (status.textContent !== text) status.textContent = text;
-      status.classList.toggle('is-error', Boolean(error));
       if (error) valid = false;
       values[name] = value;
     });
