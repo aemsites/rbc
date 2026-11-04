@@ -2,6 +2,7 @@
   "name": "rbc-pzn",
   "main": "src/index.js",
   "compatibility_date": "2025-08-23",
+  "observability": { "enabled": true },
 
   // CONDUCTRICS_URL, RULES_KEY, PE_KEY and PZN_SECRET are secrets: `wrangler secret put`, never here
   "vars": {

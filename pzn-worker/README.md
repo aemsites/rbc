@@ -83,7 +83,7 @@ the Quebec consent rule, the Prospect Engine URL signals, the time budget and se
 | `ORIGIN` | The EDS origin to fetch from |
 | `PUSH_INVALIDATION` | `disabled` outside production, as Adobe's worker; otherwise EDS tags responses for purging on publish |
 | `ORIGIN_AUTHENTICATION` | Secret, optional. The EDS site token, if the origin requires site authentication |
-| `PZN_ENV` | Unset or `production`: overrides off, trace logged. Anything else: the overrides below work and every response carries an `x-pzn-trace` header |
+| `PZN_ENV` | Unset or `production`: overrides off. Anything else: the overrides below work and every response carries an `x-pzn-trace` header. The trace is logged to Workers Logs either way |
 | `CANONICAL_ORIGIN` | Optional. The host reported to Conductrics when it isn't the one the worker answers on |
 | `RULES_URL`, `PROSPECT_ENGINE_URL` | Engine endpoints |
 | `CONDUCTRICS_URL` | Secret. RBC's server-side agent-api URL with its `/dt-…` deploy target and apikey |
