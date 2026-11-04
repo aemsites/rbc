@@ -206,6 +206,35 @@ describe('product-rail decorate', () => {
     expect(rateSpan).not.toHaveBeenCalled();
   });
 
+  test.each([
+    ['no image', ''],
+    ['direct picture', '<picture><img src="offer.png" alt="Offer"></picture>'],
+    ['picture paragraph', '<p><picture><img src="offer.png" alt="Offer"></picture></p>'],
+  ].flatMap(([name, image]) => [true, false].map((productBacked) => [name, productBacked, image])))('marks only the offer headline with %s (product-backed: %s)', async (name, productBacked, image) => {
+    const body = `${image}<p>Offer headline<sup><a href="#legal-1">1</a></sup></p><p>Offer expires December 8, 2026.</p><p class="link-wrapper"><a href="/offer">Learn More</a></p>`;
+    const block = makeBlock();
+    if (productBacked) {
+      getProduct.mockResolvedValue({ ...BASE });
+      offerCells.mockReturnValue(['<p>Offer</p>', body]);
+    } else {
+      getProduct.mockResolvedValue(undefined);
+      const row = document.createElement('div');
+      row.innerHTML = `<div><p>Offer</p></div><div>${body}</div>`;
+      block.append(row);
+    }
+    placeInDocument(block);
+    await decorate(block);
+    const offer = block.querySelector('.product-rail-offer');
+    const headlines = offer.querySelectorAll('.product-rail-offer-headline');
+    expect(headlines).toHaveLength(1);
+    expect(headlines[0].textContent).toBe('Offer headline1');
+    expect(offer.querySelector('picture')?.closest('p')?.className || '').toBe('');
+    headlines[0].classList.remove('product-rail-offer-headline');
+    headlines[0].removeAttribute('class');
+    expect(offer.lastElementChild.innerHTML).toBe(body);
+    expect(block.querySelector('.product-rail-fee .product-rail-offer-headline')).toBeNull();
+  });
+
   test('always renders offer details inline and uses the authored URL for Learn More', async () => {
     getProduct.mockResolvedValue({
       ...BASE, offerHeadline: 'Special offer', offerDetailsUrl: '/offers/test',
