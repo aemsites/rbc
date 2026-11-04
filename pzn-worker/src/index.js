@@ -231,7 +231,7 @@ export default {
     const headers = new Headers(out.headers);
     if (testing) withTrace(headers, trace, request);
     // eslint-disable-next-line no-console
-    else console.log(JSON.stringify({ path, ...trace }));
+    console.log(JSON.stringify({ path, ...trace }));
 
     // union so republishing an inlined fragment purges every page that inlined it
     const tagHeader = TAG_HEADER[cdnType(env)];
