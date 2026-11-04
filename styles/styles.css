@@ -93,14 +93,72 @@
 /* fallback fonts */
 @font-face {
   font-family: rbc-display-fallback;
-  size-adjust: 96.226%;
-  src: local('Arial');
+  font-weight: 400;
+  size-adjust: 100.989%;
+  ascent-override: 91.091%;
+  descent-override: 29.977%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('Liberation Sans');
+}
+
+@font-face {
+  font-family: rbc-display-fallback;
+  font-weight: 500;
+  size-adjust: 103.694%;
+  ascent-override: 88.998%;
+  descent-override: 29.854%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('Liberation Sans');
+}
+
+@font-face {
+  font-family: rbc-display-fallback;
+  font-weight: 700;
+  size-adjust: 98.589%;
+  ascent-override: 94.349%;
+  descent-override: 32.094%;
+  line-gap-override: 0%;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
 }
 
 @font-face {
   font-family: roboto-fallback;
-  size-adjust: 99.529%;
-  src: local('Arial');
+  font-weight: 300;
+  size-adjust: 97.703%;
+  ascent-override: 94.954%;
+  descent-override: 24.988%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('Liberation Sans');
+}
+
+@font-face {
+  font-family: roboto-fallback;
+  font-weight: 400;
+  size-adjust: 99.327%;
+  ascent-override: 93.402%;
+  descent-override: 24.580%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('Liberation Sans');
+}
+
+@font-face {
+  font-family: roboto-fallback;
+  font-weight: 500;
+  size-adjust: 100.368%;
+  ascent-override: 92.433%;
+  descent-override: 24.325%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('Liberation Sans');
+}
+
+@font-face {
+  font-family: roboto-fallback;
+  font-weight: 700;
+  size-adjust: 94.022%;
+  ascent-override: 98.672%;
+  descent-override: 25.966%;
+  line-gap-override: 0%;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
 }
 
 @media (width >= 768px) {
