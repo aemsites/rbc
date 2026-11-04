@@ -1,0 +1,14 @@
+# Copy to .dev.vars (gitignored) and fill from the RBC handover web.config.
+RULES_URL=https://ssgtmactivation.rbc.com/rules-engine
+RULES_KEY=
+# RBC's server-side agent-api URL, deploy target included (web.config `conductrics_api_url`).
+CONDUCTRICS_URL=https://api-rbc.conductrics.com/ac-VyDHnrdzqf/v3/agent-api/dt-…?apikey=
+# Reads the preview-agent column in /pzn-config, and turns on the URL overrides and trace header.
+PZN_ENV=preview
+# The host the agents target, when it isn't the one the worker answers on.
+CANONICAL_ORIGIN=https://main--rbc--aemsites.aem.page
+# The Prospect Engine; PE_KEY is sent as x-pzn-key once RBC requires one.
+PROSPECT_ENGINE_URL=https://ssgtmactivation.rbc.com/pba-engine
+PE_KEY=
+# Signs the pzn session cookie; any long random string, e.g. `openssl rand -hex 32`.
+PZN_SECRET=

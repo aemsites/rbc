@@ -19,3 +19,7 @@ content
 # importer build output (regenerated on every run)
 tools/importer/*.bundle.js
 tools/importer/reports/
+
+pzn-worker/.dev.vars
+pzn-worker/.wrangler
+pzn-worker/node_modules

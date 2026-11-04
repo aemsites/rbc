@@ -398,7 +398,7 @@ async function loadTemplate(main) {
 }
 
 // Manually maintained DataLayer change date (YYYYMMDD); see AGENTS.md.
-const LAST_UPDATED = '20261102';
+const LAST_UPDATED = '20261103';
 let dataLayerInitialized = false;
 
 export function initDataLayer() {
@@ -447,6 +447,9 @@ export function initDataLayer() {
 const PAGE_PARAMS = new URLSearchParams(window.location.search);
 const MARTECH_OFF = PAGE_PARAMS.get('martech') === 'off' || PAGE_PARAMS.has('quick-edit');
 
+// personalization preview is for authors, so only preview hosts get the panel and ?pzn-variant
+const PZN_PREVIEW_HOST = /\.aem\.page$|^localhost$/.test(window.location.hostname);
+
 // Conductrics knows a visitor only by one of these, so without one no decision can beat the hold
 const PZN_HOLD = !MARTECH_OFF && (/(?:^|;\s*)(?:_ga|design_test_vid)=/.test(document.cookie)
   || ['visitor-segment', 'visitorsegment', 'visitorSegment'].some((p) => PAGE_PARAMS.has(p)));
@@ -462,10 +465,14 @@ async function loadEager(doc) {
   decorateAlertBanner(doc);
   const main = doc.querySelector('main');
   if (main) {
+    if (PZN_PREVIEW_HOST && PAGE_PARAMS.has('pzn-variant')) {
+      await (await import('../utils/pzn-preview.js')).default(main);
+    }
     decorateMain(main);
     // slots wait behind a spinner for their Conductrics decision, so the default never flashes
     if (PZN_HOLD) {
-      const slots = main.querySelectorAll('.section[data-pzn-slot]');
+      // the edge worker marks the slots it already settled; only the rest wait for Conductrics
+      const slots = main.querySelectorAll('.section[data-pzn-slot]:not([data-pzn-decided])');
       slots.forEach((s) => s.classList.add('pzn-loading'));
       // the hold ends once Conductrics loads, and Conductrics waits on consent
       if (slots.length) {
@@ -527,6 +534,7 @@ async function loadLazy(doc) {
 
   const main = doc.querySelector('main');
   import('../utils/pzn.js');
+  if (PZN_PREVIEW_HOST) import('../utils/pzn-preview.js').then(({ initPanel }) => initPanel());
   await loadSections(main);
   decorateExternalLinks(main);
   decorateRates(main);

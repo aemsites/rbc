@@ -11,3 +11,4 @@ jest.setup.js
 tools/importer/*
 migration-work/*
 migrated-content/*
+pzn-worker

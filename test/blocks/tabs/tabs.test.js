@@ -405,6 +405,36 @@ describe('decorate – sections mode', () => {
     expect(nested.hidden).toBe(true);
   });
 
+  test('a key owned by a nested strip further down is honoured before that strip decorates', () => {
+    document.body.dataset.preselect = 'student-international';
+    const [canadian, both, international] = ['student', 'student,student-international', 'student-international']
+      .map((tab) => {
+        const section = document.createElement('div');
+        section.dataset.tab = tab;
+        return section;
+      });
+    document.body.append(canadian, both, international);
+    bodyNodes.push(canadian, both, international);
+
+    const parent = buildSectionsBlock([
+      { text: 'New to RBC', href: '#new-to-rbc', activatedBy: 'default, new-to-rbc' },
+      { text: 'Student', href: '#student', activatedBy: 'student, student-international' },
+    ]);
+    const nested = buildSectionsBlock([
+      { text: 'Canadian', href: '#student', activatedBy: 'student' },
+      { text: 'International', href: '#student-international', activatedBy: 'student-international, international-student' },
+    ], ['nested']);
+    bodyNodes.push(parent, nested);
+
+    // only the parent strip has decorated so far, as when the nested one sits in a later section
+    decorate(parent);
+    const shown = () => [canadian, both, international].map((s) => !s.classList.contains('tab-hidden'));
+    expect(shown()).toEqual([false, true, true]);
+
+    decorate(nested);
+    expect(shown()).toEqual([false, true, true]);
+  });
+
   // ---------------------------------------------------------------
   // Sticky class (stickStrip / watchStuck)
   // ---------------------------------------------------------------
