@@ -15,8 +15,16 @@
     <fieldset class="picker-modes">
       <legend>Insert type</legend>
       <label><input type="radio" name="mode" value="products" checked> Products</label>
-      <label><input type="radio" name="mode" value="offers"> Offers</label>
+      <label><input type="radio" name="mode" value="offers"> Offers (analytics tracking)</label>
     </fieldset>
+    <div class="picker-offer-settings" hidden>
+      <p>Insert an offer name and ID for analytics tracking only. The output is Name:ID, not visible offer content, a CTA, or a product association.</p>
+      <fieldset class="picker-offer-sources">
+        <legend>Offer ID source</legend>
+        <label><input type="radio" name="offer-source" value="catalog" checked> Select a product offer</label>
+        <label><input type="radio" name="offer-source" value="manual"> Enter manually</label>
+      </fieldset>
+    </div>
     <label class="picker-search-label">Search
       <input class="picker-search" type="search" placeholder="Name, path, product code, or offer ID">
     </label>
@@ -39,20 +47,16 @@
   </div>
   <main class="picker-panels">
     <section class="picker-manual" aria-labelledby="picker-manual-title" hidden>
-      <h2 id="picker-manual-title">Manual promotion</h2>
-      <p>Use the promotion name and ID confirmed by the analytics team. No product record is required.</p>
-      <div class="picker-promo-fields">
-        <label>Promo Name
-          <input class="picker-promo-name" type="text" autocomplete="off" disabled>
+      <h2 id="picker-manual-title">Enter offer details</h2>
+      <p>Use the offer name and ID confirmed by the analytics team. No product record is required.</p>
+      <div class="picker-offer-fields">
+        <label>Offer Name
+          <input class="picker-offer-name" type="text" autocomplete="off" disabled>
         </label>
-        <label>Promo ID
-          <input class="picker-promo-id" type="text" autocomplete="off" disabled>
+        <label>Offer ID
+          <input class="picker-offer-id" type="text" autocomplete="off" disabled>
         </label>
       </div>
-      <p>This inserts analytics metadata only, not visible offer copy or a product association.</p>
-      <h3>Exact insertion output</h3>
-      <pre class="picker-promo-preview" id="picker-promo-preview" aria-live="polite">Enter Promo Name and Promo ID to enable Insert.</pre>
-      <button class="picker-promo-insert" type="button" aria-describedby="picker-promo-preview" disabled>Insert Promotion</button>
     </section>
     <section class="picker-results" aria-label="Search results" aria-busy="true">
       <ul class="picker-list" aria-label="Products and offers"></ul>

@@ -22,10 +22,16 @@ function chooseMode(value) {
   input.dispatchEvent(new Event('change'));
 }
 
-function enterPromotion(name, id) {
-  find('promo-name').value = name;
-  find('promo-id').value = id;
-  find('promo-id').dispatchEvent(new Event('input'));
+function chooseOfferSource(value) {
+  const input = document.querySelector(`[name="offer-source"][value="${value}"]`);
+  input.checked = true;
+  input.dispatchEvent(new Event('change'));
+}
+
+function enterOffer(name, id) {
+  find('offer-name').value = name;
+  find('offer-id').value = id;
+  find('offer-id').dispatchEvent(new Event('input'));
 }
 
 beforeEach(async () => {
@@ -84,72 +90,120 @@ test('connects from another DA site and uses its catalog for product and offer i
   expect(actions.sendText).toHaveBeenCalledWith('Site-specific offer:welcome');
 });
 
-test('formats a manual promotion as plain text without a product association', async () => {
+test('uses one analytics insertion button for mutually exclusive offer sources', async () => {
   expect(document.querySelectorAll('[name="mode"]')).toHaveLength(2);
   expect(find('manual').hidden).toBe(true);
   chooseMode('offers');
-  expect(find('manual').hidden).toBe(false);
+  expect(find('offer-settings').hidden).toBe(false);
+  expect(find('offer-settings').textContent).toContain('analytics tracking only');
+  expect(document.body.textContent).not.toMatch(/promo(?:tion)?/i);
+  expect(find('insert').textContent).toBe('Insert Offer ID');
+  expect([...document.querySelectorAll('button')].filter((button) => button.textContent.startsWith('Insert')))
+    .toHaveLength(1);
+  expect(find('manual').hidden).toBe(true);
   expect(find('results').hidden).toBe(false);
   expect(find('filters').hidden).toBe(false);
-  expect(find('promo-insert').disabled).toBe(true);
+  expect(find('insert').disabled).toBe(true);
   expect(find('instructions').textContent).toContain('Section Metadata');
   document.querySelector('.picker-list button').click();
-  enterPromotion('  Offre spéciale: <img src=x> & bonus  ', '  promo-42  ');
-  expect(find('promo-preview').textContent)
-    .toBe('Offre spéciale: <img src=x> & bonus:promo-42');
-  expect(find('promo-preview').querySelector('img')).toBeNull();
   expect(find('detail-content').querySelector('pre').textContent)
     .toBe('Site-specific offer:welcome');
-  expect(find('promo-insert').disabled).toBe(false);
-  find('promo-insert').click();
+  chooseOfferSource('manual');
+  expect(find('manual').hidden).toBe(false);
+  expect(find('results').hidden).toBe(true);
+  expect(find('filters').hidden).toBe(true);
+  expect(find('search-label').hidden).toBe(true);
+  expect(find('insert').disabled).toBe(true);
+  enterOffer('  Offre spéciale: <img src=x> & bonus  ', '  offer-42  ');
+  expect(find('detail-content').querySelector('pre').textContent)
+    .toBe('Offre spéciale: <img src=x> & bonus:offer-42');
+  expect(find('detail-content').querySelector('img')).toBeNull();
+  expect(find('insert').disabled).toBe(false);
+  find('insert').click();
   await tick();
-  expect(actions.sendText).toHaveBeenCalledWith('Offre spéciale: <img src=x> & bonus:promo-42');
+  expect(actions.sendText).toHaveBeenCalledWith('Offre spéciale: <img src=x> & bonus:offer-42');
   expect(actions.sendHTML).not.toHaveBeenCalled();
+  chooseOfferSource('catalog');
+  expect(find('manual').hidden).toBe(true);
+  expect(find('results').hidden).toBe(false);
+  expect(find('filters').hidden).toBe(false);
+  expect(find('detail-content').querySelector('pre').textContent)
+    .toBe('Site-specific offer:welcome');
   find('insert').click();
   await tick();
   expect(actions.sendText).toHaveBeenLastCalledWith('Site-specific offer:welcome');
 
+  chooseOfferSource('manual');
+  expect(find('offer-id').value).toBe('  offer-42  ');
   chooseMode('products');
   expect(find('manual').hidden).toBe(true);
+  expect(find('offer-settings').hidden).toBe(true);
   expect(find('results').hidden).toBe(false);
-  expect(find('promo-insert').disabled).toBe(true);
+  expect(find('insert').textContent).toBe('Insert Product');
+  expect(find('insert').disabled).toBe(true);
   chooseMode('offers');
-  expect(find('promo-id').value).toBe('  promo-42  ');
-  expect(find('promo-insert').disabled).toBe(false);
+  expect(find('offer-id').value).toBe('  offer-42  ');
+  expect(find('insert').disabled).toBe(false);
 });
 
 test.each([
-  [' ', 'promo', 'required'],
-  ['Promotion', '', 'required'],
-  ['Promotion', 'bad:id', 'colon'],
-])('rejects invalid manual promotion values (%j, %j)', (name, id, message) => {
+  [' ', 'offer', 'required'],
+  ['Offer', '', 'required'],
+  ['Offer', 'bad:id', 'colon'],
+])('rejects invalid manual offer values (%j, %j)', (name, id, message) => {
   chooseMode('offers');
-  enterPromotion(name, id);
-  expect(find('promo-insert').disabled).toBe(true);
-  expect(find('promo-preview').textContent).toContain(message);
-  find('promo-insert').click();
+  chooseOfferSource('manual');
+  enterOffer(name, id);
+  expect(find('insert').disabled).toBe(true);
+  expect(find('selection').textContent).toContain(message);
+  find('insert').click();
   expect(actions.sendText).not.toHaveBeenCalled();
 });
 
-test('manual promotion insertion does not wait for the product catalog', async () => {
+test('an incomplete catalog offer does not block a valid manual offer', async () => {
+  global.fetch.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      data: [{ path: '/fr/products/advantage-banking', offerName: 'Missing ID' }],
+    }),
+  });
+  find('retry').click();
+  await tick();
+  chooseMode('offers');
+  document.querySelector('.picker-list button').click();
+  expect(find('insert').disabled).toBe(true);
+  expect(find('selection').textContent).toContain('required');
+  chooseOfferSource('manual');
+  enterOffer('Complete offer', 'manual-id');
+  expect(find('insert').disabled).toBe(false);
+  expect(find('selection').textContent).not.toContain('required');
+  find('insert').click();
+  await tick();
+  expect(actions.sendText).toHaveBeenCalledWith('Complete offer:manual-id');
+  chooseOfferSource('catalog');
+  expect(find('insert').disabled).toBe(true);
+});
+
+test('manual offer insertion does not wait for the product catalog', async () => {
   let finishLoading;
   global.fetch.mockImplementation(() => new Promise((resolve) => {
     finishLoading = resolve;
   }));
   find('retry').click();
   chooseMode('offers');
-  enterPromotion('Standalone offer', 'independent');
-  expect(find('promo-insert').disabled).toBe(false);
-  find('promo-insert').click();
+  chooseOfferSource('manual');
+  enterOffer('Standalone offer', 'independent');
+  expect(find('insert').disabled).toBe(false);
+  find('insert').click();
   await tick();
   expect(actions.sendText).toHaveBeenCalledWith('Standalone offer:independent');
   finishLoading({ ok: true, json: async () => ({ data: [] }) });
   await tick();
-  expect(find('promo-id').value).toBe('independent');
-  expect(find('promo-insert').disabled).toBe(false);
+  expect(find('offer-id').value).toBe('independent');
+  expect(find('insert').disabled).toBe(false);
 });
 
-test('manual promotion insertion remains available when the catalog fails to reload', async () => {
+test('manual offer insertion remains available when the catalog fails to reload', async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   global.fetch.mockRejectedValue(new Error('Catalog offline'));
   find('retry').click();
@@ -157,9 +211,10 @@ test('manual promotion insertion remains available when the catalog fails to rel
   expect(find('error').textContent).toContain('Catalog offline');
   expect(document.querySelector('[value="offers"]').disabled).toBe(false);
   chooseMode('offers');
-  enterPromotion('Standalone offer', 'independent');
-  expect(find('promo-insert').disabled).toBe(false);
-  find('promo-insert').click();
+  chooseOfferSource('manual');
+  enterOffer('Standalone offer', 'independent');
+  expect(find('insert').disabled).toBe(false);
+  find('insert').click();
   await tick();
   expect(actions.sendText).toHaveBeenCalledWith('Standalone offer:independent');
 });
@@ -171,17 +226,16 @@ test('prevents duplicate insertion and reports an editor failure without losing 
     rejectInsertion = reject;
   }));
   chooseMode('offers');
-  document.querySelector('.picker-list button').click();
-  enterPromotion('Standalone offer', 'independent');
-  find('promo-insert').click();
-  find('promo-insert').click();
+  chooseOfferSource('manual');
+  enterOffer('Standalone offer', 'independent');
   find('insert').click();
-  expect(find('promo-name').disabled).toBe(true);
+  find('insert').click();
+  expect(find('offer-name').disabled).toBe(true);
+  expect(document.querySelector('[name="offer-source"][value="catalog"]').disabled).toBe(true);
   expect(actions.sendText).toHaveBeenCalledTimes(1);
   rejectInsertion(new Error('Editor unavailable'));
   await tick();
   expect(find('error').textContent).toContain('Editor unavailable');
-  expect(find('promo-id').value).toBe('independent');
-  expect(find('promo-insert').disabled).toBe(false);
+  expect(find('offer-id').value).toBe('independent');
   expect(find('insert').disabled).toBe(false);
 });
