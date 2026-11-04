@@ -156,3 +156,8 @@
   margin: 0 0 var(--space-xs);
   font-weight: 500;
 }
+
+.product-rail .product-rail-offer > div:last-child > p:first-of-type:not(:has(picture)),
+.product-rail .product-rail-offer > div:last-child > p:has(> picture:only-child) + p {
+  font-weight: 700;
+}
