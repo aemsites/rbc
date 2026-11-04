@@ -44,14 +44,44 @@ function addDetail(list, label, value) {
   list.append(createElement('dt', {}, label), createElement('dd', {}, value));
 }
 
+function manualOffer() {
+  return { offerName: find('promo-name').value, offerId: find('promo-id').value };
+}
+
+function renderManualPromotion() {
+  const isOffer = mode() === 'offers';
+  find('manual').hidden = !isOffer;
+  ['promo-name', 'promo-id'].forEach((name) => {
+    find(name).disabled = !state.actions || state.inserting;
+  });
+  const button = find('promo-insert');
+  const preview = find('promo-preview');
+  button.disabled = !isOffer || !state.actions || state.inserting;
+  preview.classList.remove('picker-invalid');
+  const offer = manualOffer();
+  if (!offer.offerName && !offer.offerId) {
+    button.disabled = true;
+    preview.textContent = 'Enter Promo Name and Promo ID to enable Insert.';
+    return;
+  }
+  try {
+    preview.textContent = offerValue(offer);
+  } catch (error) {
+    button.disabled = true;
+    preview.textContent = `Cannot insert: ${error.message}`;
+    preview.classList.add('picker-invalid');
+  }
+}
+
 function renderDetails() {
+  renderManualPromotion();
   const content = find('detail-content');
   const button = find('insert');
   find('actionbar').hidden = !state.selected;
   const selection = find('selection');
   const isOffer = mode() === 'offers';
   button.textContent = isOffer ? 'Insert Offer' : 'Insert Product';
-  button.disabled = !state.selected || state.loading || state.inserting;
+  button.disabled = !state.selected || !state.actions || state.loading || state.inserting;
   selection.classList.remove('picker-invalid');
   if (state.inserting) {
     selection.textContent = 'Sending selection to the editor...';
@@ -63,7 +93,7 @@ function renderDetails() {
     selection.textContent = `Select ${isOffer ? 'an offer' : 'a product'} to enable Insert.`;
   }
   find('instructions').textContent = isOffer
-    ? 'Place the cursor in the value cell of a promo or offer Section Metadata row. Only Name:ID is inserted; no row, copy, or CTA is created. Existing values do not update automatically.'
+    ? 'Place the cursor in the value cell of a promo or offer Section Metadata row in the hero section, then insert. Only Name:ID is inserted; no row, copy, CTA, or product association is created. Select a product offer below, or use the Manual promotion section for values supplied by the analytics team without a product record. Existing values do not update automatically.'
     : 'Use product references in product-summary, cards (product), product-rail, product-picker, account-selector, and account-comparison. Place the cursor in the intended product-reference cell before inserting. For cards (product) and product-picker, use one product per row. This inserts a structured product link, not a product page link.';
   if (!state.selected) {
     content.replaceChildren(createElement('p', {}, `Select ${isOffer ? 'an offer' : 'a product'} to review its details.`));
@@ -185,7 +215,7 @@ function setLoading(loading) {
   find('results').setAttribute('aria-busy', loading);
   controls.forEach((name) => { find(name).disabled = loading || !state.loaded; });
   root.querySelectorAll('[name="mode"]').forEach((input) => {
-    input.disabled = loading || !state.loaded;
+    input.disabled = input.value === 'offers' ? !state.actions : loading || !state.loaded;
   });
   find('clear').disabled = loading || !state.loaded;
   find('retry').disabled = loading || !state.actions;
@@ -225,13 +255,15 @@ async function refresh() {
   }
 }
 
-async function insert() {
-  if (!state.selected || state.loading || state.inserting || find('insert').disabled) return;
+async function insert(manual = false) {
+  const selected = manual ? { offer: manualOffer() } : state.selected;
+  const button = find(manual ? 'promo-insert' : 'insert');
+  if (!selected || !state.actions || state.inserting || button.disabled) return;
   showError();
   state.inserting = true;
   renderDetails();
   try {
-    const { product, offer } = state.selected;
+    const { product, offer } = selected;
     if (offer) {
       await state.actions.sendText(offerValue(offer));
     } else {
@@ -300,7 +332,11 @@ find('clear').addEventListener('click', () => {
   find('search').focus();
 });
 find('retry').addEventListener('click', refresh);
-find('insert').addEventListener('click', insert);
+find('insert').addEventListener('click', () => insert());
+find('promo-insert').addEventListener('click', () => insert(true));
+['promo-name', 'promo-id'].forEach((name) => {
+  find(name).addEventListener('input', renderManualPromotion);
+});
 new ResizeObserver(() => {
   root.style.setProperty('--picker-action-height', `${find('actionbar').offsetHeight}px`);
 }).observe(find('actionbar'));

@@ -38,6 +38,22 @@
     <details class="picker-warnings" hidden><summary>Skipped index records</summary><ul></ul></details>
   </div>
   <main class="picker-panels">
+    <section class="picker-manual" aria-labelledby="picker-manual-title" hidden>
+      <h2 id="picker-manual-title">Manual promotion</h2>
+      <p>Use the promotion name and ID confirmed by the analytics team. No product record is required.</p>
+      <div class="picker-promo-fields">
+        <label>Promo Name
+          <input class="picker-promo-name" type="text" autocomplete="off" disabled>
+        </label>
+        <label>Promo ID
+          <input class="picker-promo-id" type="text" autocomplete="off" disabled>
+        </label>
+      </div>
+      <p>This inserts analytics metadata only, not visible offer copy or a product association.</p>
+      <h3>Exact insertion output</h3>
+      <pre class="picker-promo-preview" id="picker-promo-preview" aria-live="polite">Enter Promo Name and Promo ID to enable Insert.</pre>
+      <button class="picker-promo-insert" type="button" aria-describedby="picker-promo-preview" disabled>Insert Promotion</button>
+    </section>
     <section class="picker-results" aria-label="Search results" aria-busy="true">
       <ul class="picker-list" aria-label="Products and offers"></ul>
     </section>

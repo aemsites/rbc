@@ -105,6 +105,7 @@
 }
 
 .rbc-picker .picker-filters label,
+.rbc-picker .picker-manual label,
 .rbc-picker .picker-search-label {
   display: flex;
   flex-direction: column;
@@ -120,6 +121,22 @@
   margin-bottom: 12px;
 }
 
+.rbc-picker .picker-manual label {
+  margin-bottom: 12px;
+}
+
+.rbc-picker .picker-manual {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--picker-border);
+}
+
+.rbc-picker .picker-promo-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rbc-picker input[type="text"],
 .rbc-picker input[type="search"],
 .rbc-picker select,
 .rbc-picker button {
@@ -131,7 +148,8 @@
   font: inherit;
 }
 
-.rbc-picker input[type="search"] {
+.rbc-picker input[type="search"],
+.rbc-picker input[type="text"] {
   width: 100%;
   min-width: 0;
 }
@@ -183,6 +201,7 @@
 }
 
 .rbc-picker .picker-results,
+.rbc-picker .picker-manual,
 .rbc-picker .picker-details {
   padding: 20px;
   min-width: 0;

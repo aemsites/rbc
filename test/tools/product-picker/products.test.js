@@ -33,6 +33,13 @@ describe('DA site context', () => {
   );
 });
 
+test.each([
+  ['Promotion\nname', 'promo'],
+  ['Promotion', 'promo\rid'],
+])('rejects multiline promotion metadata (%j, %j)', (offerName, offerId) => {
+  expect(() => offerValue({ offerName, offerId })).toThrow('single line');
+});
+
 test('leaves out offers past their end date', () => {
   jest.useFakeTimers({ now: new Date('2026-10-29T03:30:00Z') });
   const row = {
