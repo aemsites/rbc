@@ -117,6 +117,8 @@ export default async function decorate(block) {
     if (second.querySelector('picture, a:not(sup a)') || second.children.length > 1 || second.textContent.trim().length > 60) {
       r.className = 'product-rail-offer offer-box';
       first.className = 'product-rail-eyebrow offer-label';
+      [...second.querySelectorAll(':scope > p')]
+        .find((p) => !p.querySelector('picture'))?.classList.add('product-rail-offer-headline');
       return;
     }
     r.className = 'product-rail-fee';

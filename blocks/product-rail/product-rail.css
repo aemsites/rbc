@@ -156,3 +156,7 @@
   margin: 0 0 var(--space-xs);
   font-weight: 500;
 }
+
+.product-rail .product-rail-offer-headline {
+  font-weight: 400;
+}
