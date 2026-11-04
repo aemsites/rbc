@@ -17,6 +17,10 @@
       <label><input type="radio" name="mode" value="products" checked> Products</label>
       <label><input type="radio" name="mode" value="offers"> Offers (analytics tracking)</label>
     </fieldset>
+    <details class="picker-help">
+      <summary>Usage instructions: supported blocks and where to insert</summary>
+      <p class="picker-instructions">Use product references in product-summary, cards (product), product-rail, product-picker, account-selector, and account-comparison. Place the cursor in the intended product-reference cell before inserting. For cards (product) and product-picker, use one product per row. This inserts a structured product link, not a product page link.</p>
+    </details>
     <div class="picker-offer-settings" hidden>
       <p>Insert an offer name and ID for analytics tracking only. The output is Name:ID, not visible offer content, a CTA, or a product association.</p>
       <fieldset class="picker-offer-sources">
@@ -30,16 +34,17 @@
     </label>
     <div class="picker-filters">
       <label>Language
-        <select class="picker-language" aria-label="Content language"><option value="en">English</option><option value="fr">French</option></select>
+        <select class="picker-language" aria-label="Content language">
+          <option value="en">English</option>
+          <option value="fr">French</option>
+          <option value="sc">Simplified Chinese</option>
+          <option value="tc">Traditional Chinese</option>
+        </select>
       </label>
       <label>Category<select class="picker-category"><option value="">All categories</option></select></label>
       <label>Persona<select class="picker-persona"><option value="">All personas</option></select></label>
       <button class="picker-clear" type="button" disabled>Clear filters</button>
     </div>
-    <details class="picker-help">
-      <summary>Usage instructions: supported blocks and where to insert</summary>
-      <p class="picker-instructions">Use product references in product-summary, cards (product), product-rail, product-picker, account-selector, and account-comparison. Place the cursor in the intended product-reference cell before inserting. For cards (product) and product-picker, use one product per row. This inserts a structured product link, not a product page link.</p>
-    </details>
     <p class="picker-status" role="status" aria-live="polite">Connecting to DA...</p>
     <div class="picker-error" role="alert" hidden></div>
     <button class="picker-retry" type="button" hidden>Retry loading</button>

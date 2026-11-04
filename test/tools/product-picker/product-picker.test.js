@@ -34,7 +34,7 @@ function enterOffer(name, id) {
   find('offer-id').dispatchEvent(new Event('input'));
 }
 
-beforeEach(async () => {
+async function openPicker(path = '/fr/bank-accounts') {
   jest.resetModules();
   const html = readFileSync(join(__dirname, '../../../tools/product-picker/product-picker.html'), 'utf8');
   const { body } = new DOMParser().parseFromString(html, 'text/html');
@@ -44,20 +44,24 @@ beforeEach(async () => {
   global.fetch = jest.fn().mockResolvedValue({
     ok: true,
     json: async () => ({
-      data: [{
-        path: '/fr/products/advantage-banking',
+      data: ['', '/fr', '/sc', '/tc'].map((prefix) => ({
+        path: `${prefix}/products/advantage-banking`,
         name: 'Site-specific account',
         offerName: 'Site-specific offer',
         offerId: 'welcome',
-      }],
+      })),
     }),
   });
   // eslint-disable-next-line import/no-unresolved
   const { default: sdk } = await import('https://da.live/nx/utils/sdk.js');
-  ({ actions } = await sdk);
+  const editor = await sdk;
+  editor.context.path = path;
+  ({ actions } = editor);
   await import('../../../tools/product-picker/product-picker.js');
   await tick();
-});
+}
+
+beforeEach(() => openPicker());
 
 afterEach(() => {
   global.fetch = originalFetch;
@@ -65,6 +69,53 @@ afterEach(() => {
   document.body.className = originalBodyClass;
   document.body.replaceChildren();
   jest.restoreAllMocks();
+});
+
+test.each([
+  ['sc', 'Simplified Chinese'],
+  ['tc', 'Traditional Chinese'],
+])('uses the %s editor language for product and offer insertion', async (language, label) => {
+  await openPicker(`/${language}/bank-accounts`);
+  expect(find('language').value).toBe(language);
+  expect(find('language').selectedOptions[0].textContent).toBe(label);
+  expect(find('warnings').hidden).toBe(true);
+  expect(document.querySelectorAll('.picker-list button')).toHaveLength(1);
+  document.querySelector('.picker-list button').click();
+  find('insert').click();
+  await tick();
+  expect(actions.sendHTML).toHaveBeenCalledWith(
+    `<a href="https://main--banking--royal-bank.aem.live/${language}/products/advantage-banking">/${language}/products/advantage-banking</a>`,
+  );
+  chooseMode('offers');
+  expect(document.querySelectorAll('.picker-list button')).toHaveLength(1);
+  expect(document.querySelector('.picker-list button').textContent)
+    .toContain(`/${language}/products/advantage-banking`);
+  find('list').querySelector('button').click();
+  find('insert').click();
+  await tick();
+  expect(actions.sendText).toHaveBeenCalledWith('Site-specific offer:welcome');
+  const otherLanguage = language === 'sc' ? 'tc' : 'sc';
+  find('language').value = otherLanguage;
+  find('language').dispatchEvent(new Event('change'));
+  expect(find('insert').disabled).toBe(true);
+  expect(document.querySelector('.picker-list button').textContent)
+    .toContain(`/${otherLanguage}/products/advantage-banking`);
+});
+
+test('keeps usage instructions immediately below the insert types for both offer sources', () => {
+  const modes = document.querySelector('.picker-modes');
+  const help = find('help');
+  expect(modes.nextElementSibling).toBe(help);
+  expect(help.parentElement).toBe(modes.parentElement);
+  expect(help.hidden).toBe(false);
+  expect(find('instructions').textContent).toContain('product references');
+  chooseMode('offers');
+  expect(modes.nextElementSibling).toBe(help);
+  expect(help.hidden).toBe(false);
+  expect(find('instructions').textContent).toContain('analytics tracking');
+  chooseOfferSource('manual');
+  expect(modes.nextElementSibling).toBe(help);
+  expect(help.hidden).toBe(false);
 });
 
 test('connects from another DA site and uses its catalog for product and offer insertion', async () => {
