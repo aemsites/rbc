@@ -1629,6 +1629,10 @@ header .nav-campaign .nav-main {
 }
 
 @media (width < 768px) {
+  :is(header, main) .nav-breadcrumb {
+    --crumb-gutter: 15px;
+  }
+
   :is(header, main) .nav-breadcrumb:has(.nav-breadcrumb-list > li:only-child) {
     display: none;
   }
