@@ -23,3 +23,5 @@ tools/importer/reports/
 pzn-worker/.dev.vars
 pzn-worker/.wrangler
 pzn-worker/node_modules
+
+.hlx/.da-token*.json

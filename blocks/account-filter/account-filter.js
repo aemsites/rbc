@@ -1,14 +1,16 @@
 import { createElement } from '../../utils/dom.js';
 
 const norm = (s) => s.replace(/\s+/g, ' ').trim().toLowerCase();
-const savingsPaths = [
-  '/bank-accounts/savings-accounts/compare-savings-accounts',
-  '/fr/comptes-bancaires/comptes-depargne/comparer-les-comptes-depargne',
-];
-
 export default function decorate(block) {
+  const configRows = [...block.children]
+    .filter((row) => norm(row.firstElementChild?.textContent || '') === 'recommendation rules');
+  const rules = configRows.length ? norm(configRows[0].children[1]?.textContent || '') : 'intersection';
+  if (configRows.length > 1 || !['intersection', 'savings'].includes(rules)) {
+    throw new Error('account-filter: use one Recommendation rules row with savings or intersection.');
+  }
+  configRows.forEach((row) => row.remove());
   const form = createElement('form', { class: 'account-filter-form' });
-  const savings = savingsPaths.includes(window.location.pathname.replace(/\.html$|\/$/g, ''));
+  const savings = rules === 'savings';
 
   // a row with only a label is the live count of accounts that match the choices
   const counterRow = [...block.children].find((row) => row.children.length === 1);

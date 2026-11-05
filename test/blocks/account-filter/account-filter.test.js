@@ -204,7 +204,7 @@ describe('account-filter decorate — change event filters comparison table', ()
 });
 
 describe('account-filter savings recommendations with the comparison decorator', () => {
-  const savingsPath = '/bank-accounts/savings-accounts/compare-savings-accounts';
+  const savingsPath = '/drafts/renamed-savings-comparison';
   const products = [
     'RBC High Interest eSavings',
     'RBC Enhanced Savings',
@@ -217,13 +217,16 @@ describe('account-filter savings recommendations with the comparison decorator',
     window.history.replaceState({}, '', savingsPath);
   });
 
-  async function makeSavings() {
+  async function makeSavings(rules = 'savings') {
     const filter = makeBlock(
       ['Type of Currency', option('Canadian', [0, 1, 2]), option('U.S.', [3])],
       ['Number of Monthly ATM/Cash Withdrawals<sup>2</sup>', option('Less Than 2', [0, 3]), option('2 or More', [1, 2])],
       ['Average Monthly Balance', option('$5,000 or less', [0, 2, 3]), option('$5,000 +', [0, 1, 3])],
       ['Number of Accounts That Match Criteria'],
     );
+    if (rules !== null) {
+      filter.prepend(makeBlock(['Recommendation rules', rules]).firstElementChild);
+    }
     const comparison = makeBlock(
       ['Account Details', 'High Interest', 'Enhanced Savings', 'Day to Day', 'U.S. Savings'],
       ['', ...products.map((name) => `<h3><a href="/account">${name}</a></h3><p><a class="button" href="/open">Open Account</a></p>`)],
@@ -393,7 +396,7 @@ describe('account-filter savings recommendations with the comparison decorator',
       .toBe(String(checked.length ? matches.length : 4));
   });
 
-  test('uses the same rules with French labels, product names and page path', async () => {
+  test('uses authored savings rules with French labels and product names', async () => {
     window.history.replaceState({}, '', '/fr/comptes-bancaires/comptes-depargne/comparer-les-comptes-depargne');
     const savings = await makeSavings();
     const translated = ['Compte A', 'Compte B', 'Compte C', 'Compte US'];
@@ -405,6 +408,7 @@ describe('account-filter savings recommendations with the comparison decorator',
       ['Retraits', '<p>Moins de 2</p><ul><li>Compte A</li><li>Compte US</li></ul>', '<p>2 ou plus</p><ul><li>Compte B</li><li>Compte C</li></ul>'],
       ['Solde', '<p>Faible</p><ul><li>Compte A</li><li>Compte C</li><li>Compte US</li></ul>', '<p>Élevé</p><ul><li>Compte A</li><li>Compte B</li><li>Compte US</li></ul>'],
       ['Comptes correspondants'],
+      ['Recommendation rules', 'savings', ''],
     );
     savings.filter.replaceWith(filter);
     savings.filter = filter;
@@ -433,12 +437,42 @@ describe('account-filter savings recommendations with the comparison decorator',
     expect(savings.comparison.querySelectorAll('.account-comparison-match')).toHaveLength(0);
   });
 
-  test('retains authored intersection behavior on other comparison pages', async () => {
-    window.history.replaceState({}, '', '/other-comparison?currencyOf=us');
-    const savings = await makeSavings();
+  test.each([
+    ['/bank-accounts/savings-accounts/compare-savings-accounts', null],
+    ['/fr/comptes-bancaires/comptes-depargne/comparer-les-comptes-depargne', null],
+    ['/bank-accounts/chequing-accounts/compare-chequing-accounts', null],
+    ['/other-comparison', 'intersection'],
+  ])('retains intersection behavior without savings configuration at %s', async (path, rules) => {
+    window.history.replaceState({}, '', `${path}?currencyOf=us`);
+    const savings = await makeSavings(rules);
     expect(savings.inputs.some((input) => input.checked)).toBe(false);
     savings.inputs[1].click();
     savings.inputs[3].click();
     expectMatches(savings, []);
+  });
+
+  test('consumes the configuration row without rendering a question or changing the counter', async () => {
+    const savings = await makeSavings(' Savings ');
+    expect(savings.filter.querySelectorAll('fieldset')).toHaveLength(3);
+    expect(savings.filter.querySelectorAll('input')).toHaveLength(6);
+    expect(savings.filter.textContent).not.toContain('Recommendation rules');
+    expect(savings.filter.querySelector('.account-filter-count > p').textContent)
+      .toBe('Number of Accounts That Match Criteria');
+    savings.inputs[1].click();
+    savings.inputs[3].click();
+    expectMatches(savings, [3]);
+  });
+
+  test.each(['', 'unsupported'])('reports invalid authored recommendation rules: %s', (rules) => {
+    const block = makeBlock(['Recommendation rules', rules]);
+    expect(() => decorate(block)).toThrow('account-filter: use one Recommendation rules row');
+  });
+
+  test('reports conflicting duplicate configuration rows', () => {
+    const block = makeBlock(
+      ['Recommendation rules', 'savings'],
+      ['Recommendation rules', 'intersection'],
+    );
+    expect(() => decorate(block)).toThrow('account-filter: use one Recommendation rules row');
   });
 });
