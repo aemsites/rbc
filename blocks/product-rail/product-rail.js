@@ -18,8 +18,22 @@ const picture = (src, alt, eager) => {
 const cell = (html) => `<div>${html}</div>`;
 const row = (...cells) => `<div>${cells.map(cell).join('')}</div>`;
 
-// the fee note's marker can't reuse a label from the page's legal list (live uses + on savings)
-function noteMarker() {
+function noteMarker(copy) {
+  const normalizeCopy = (text) => text.replace(/\s+/g, ' ').trim();
+  const feeCopy = normalizeCopy(copy);
+  const feeDisclaimer = [...document.querySelectorAll('.disclaimers > div, .disclaimers li[data-label]')]
+    .find((item) => {
+      const decorated = 'label' in item.dataset;
+      const label = decorated
+        ? item.dataset.label : normalizeLabel(item.firstElementChild?.textContent || '');
+      const text = decorated
+        ? item.textContent.replace(/^\s*\*\)\s*/, '') : item.children[1]?.textContent || '';
+      return label === '*' && feeCopy && normalizeCopy(text).startsWith(feeCopy);
+    });
+  if (feeDisclaimer) {
+    return '<a href="#legal-asterisk" class="footnote" data-label="*">*</a>';
+  }
+  // Keep a separate marker when the page's legal list does not contain this fee note.
   const taken = new Set([...document.querySelectorAll('.disclaimers > div > div:first-child, .disclaimers li[data-label]')]
     .map((el) => el.dataset.label || normalizeLabel(el.textContent)));
   return ['*', '+', '**'].find((mark) => !taken.has(mark));
@@ -43,8 +57,7 @@ function railRows(product, ph, eager) {
       : escapeHtml(product.rateFallbackValue);
     rows.push(row(`<p>${expandRefs(escapeHtml(product.rateLabel), product.productPage)}</p>`, `<p>${value}</p>`));
   }
-  // the regular fee's marker points at the fee note below, not the legal list
-  const note = product.feeDisclaimer ? `<sup>${noteMarker()}</sup>` : '';
+  const note = product.feeDisclaimer ? `<sup>${noteMarker(product.feeDisclaimer)}</sup>` : '';
   const calculator = modalUrl(product.calculatorUrl);
   product.fees.forEach((fee, i) => {
     const href = (isRebateFee(fee) && calculator) || fee.detailUrl;
