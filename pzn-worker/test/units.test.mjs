@@ -4,7 +4,7 @@ import consentFor from '../src/consent.js';
 import { parseTraits, signalsFor } from '../src/traits.js';
 import { MAPPERS, conductricsTraits } from '../src/mappers.js';
 import {
-  parseConfig, loadConfig, CONSENT, SIGNALS,
+  parseConfig, loadConfig, CONSENT,
 } from '../src/config.js';
 import {
   identityKey, readSession, sessionCookie, cookies, gaClientId,
@@ -190,9 +190,47 @@ describe('config and signals', () => {
     }
   });
 
-  test('URL keywords become Prospect Engine flags', () => {
+  test('the signals tab keeps only rows the engine can use, and no tab means no signals', () => {
+    assert.deepEqual(parseConfig(WORKBOOK).signals, []);
+    const { signals } = parseConfig({
+      ':names': ['data', 'signals'],
+      data: { data: WORKBOOK.data },
+      signals: {
+        data: [
+          { source: 'UTM_Campaign', keyword: ' Avion ', kind: 'trait', value: 'offer' },
+          { source: 'path', keyword: 'nouveaux-arrivants', kind: 'segment', value: 'newcomer' },
+          { source: 'path', keyword: 'senior', kind: 'segment', value: 'senior' },
+          { source: 'referrer', keyword: 'google', kind: 'trait', value: 'offer' },
+          { source: 'path', keyword: '', kind: 'trait', value: 'offer' },
+        ],
+      },
+    });
+    assert.deepEqual(signals, [
+      {
+        source: 'utm_campaign', keyword: 'avion', kind: 'trait', value: 'offer',
+      },
+      {
+        source: 'path', keyword: 'nouveaux-arrivants', kind: 'segment', value: 'newcomer',
+      },
+    ]);
     assert.deepEqual(
-      signalsFor(new URL('https://x/fr/etudiant?utm_campaign=ipad-q3'), SIGNALS),
+      signalsFor(new URL('https://x/fr/nouveaux-arrivants?utm_campaign=avion-q4'), signals),
+      { campaignInd: 1, studentInd: 0, newcomerInd: 1 },
+    );
+    assert.deepEqual(parseConfig({ data: { data: [] }, signals: { data: [] } }).signals, []);
+  });
+
+  test('URL keywords become Prospect Engine flags', () => {
+    const signals = [
+      {
+        source: 'path', keyword: 'etudiant', kind: 'segment', value: 'student',
+      },
+      {
+        source: 'utm_campaign', keyword: 'ipad', kind: 'trait', value: 'offer',
+      },
+    ];
+    assert.deepEqual(
+      signalsFor(new URL('https://x/fr/etudiant?utm_campaign=ipad-q3'), signals),
       { campaignInd: 1, studentInd: 1, newcomerInd: 0 },
     );
   });

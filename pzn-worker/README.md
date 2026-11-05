@@ -75,10 +75,17 @@ Until RBC's agents carry that targeting and those arm names, optional columns fi
 | `<PZN_ENV>-agent` | This deployment's agent code, e.g. `stage-agent` for RBC's DEV agents on the QA worker |
 | `decision-keys` | Extra Rules Engine decision keys, e.g. `newKey, otherKey`, asked on every page of the row's family (homepage or banking). Each answer reaches Conductrics as a trait (`newkey:value`) for agent targeting; a visitor's remembered profile picks them up on their next session |
 
+A `signals` tab lists the URL keywords that become Prospect Engine hints, so a new campaign
+needs no release: `source` (`path` or `utm_campaign`), `keyword`, `kind` (`segment` or
+`trait`) and `value` (`student` or `newcomer` for a segment). A `segment` row sets that
+segment's indicator, any `trait` row sets `campaignInd`, and rows outside those values are
+ignored. Without the tab there are no signals. Preview the sheet for stage, publish it for
+production.
+
 Everything that describes how RBC's systems work, rather than a test, is in `src/config.js`: the
 base Rules Engine keys per page family (`/personal` is the homepage, everything else banking),
 which the worker needs to tell clients from prospects, so the sheet can only add to them;
-the Quebec consent rule, the Prospect Engine URL signals, the time budget and session length.
+the Quebec consent rule, the time budget and session length.
 
 ## Environments
 

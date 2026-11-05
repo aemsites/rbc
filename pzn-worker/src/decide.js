@@ -3,7 +3,7 @@ import { parseTraits, signalsFor, cookieTraits } from './traits.js';
 import {
   MAPPERS, prospect, conductricsTraits, modelTraits,
 } from './mappers.js';
-import { SETTINGS, CONSENT, SIGNALS } from './config.js';
+import { SETTINGS, CONSENT } from './config.js';
 import { gaClientId } from './session.js';
 import {
   rulesEngine, prospectEngine, conductrics, FAILED,
@@ -60,7 +60,7 @@ function previewArms(url, jar) {
  *   slot, and what to remember in the session cookie
  */
 export default async function decide({
-  page, env, testing, budget,
+  page, env, testing, budget, signals = [],
   jar, url, geo, ip, userAgent, isBot, session, vid, slots: slotsPromise,
 }) {
   const out = {
@@ -134,7 +134,7 @@ export default async function decide({
       action = await step(page.prospectEngine, consented);
     }
     if (action === 'engine' && consented) {
-      const pe = await prospectEngine(env, budget, { ip, signals: signalsFor(url, SIGNALS) });
+      const pe = await prospectEngine(env, budget, { ip, signals: signalsFor(url, signals) });
       out.pe = pe.status;
       // calls skipped before the network (no IP, private IP) still belong in the trace
       if (!budget.stages.some((s) => s.name === 'prospect-engine')) {
