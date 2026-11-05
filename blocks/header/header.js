@@ -97,7 +97,7 @@ function buildLanguage() {
     href, label, lang, key,
   }) => {
     let destination = href;
-    // Keep translated-page navigation on the current host; leave SEO links and custom fallbacks intact.
+    // Keep translations on the current host; leave SEO links and custom fallbacks intact.
     if (!key && /^https:\/\/www\.rbcroyalbank\.com(?:\/|$)/i.test(href)) {
       const url = new URL(href);
       destination = `${url.pathname}${url.search}${url.hash}`;
