@@ -583,6 +583,52 @@ describe('buildLanguage', () => {
     expect(block.querySelector('.nav-language')).not.toBeNull();
   });
 
+  test.each(['fr-CA', 'fr-ca', 'FR-CA'])('keeps production hreflang %s on current host', async (locale) => {
+    const link = document.createElement('link');
+    link.rel = 'alternate';
+    link.hreflang = locale;
+    link.href = 'https://www.rbcroyalbank.com/fr/comptes-bancaires?test=1#details';
+    document.head.append(link);
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-language a[hreflang="fr-CA"]').getAttribute('href'))
+      .toBe('/fr/comptes-bancaires?test=1#details');
+    expect(link.getAttribute('href'))
+      .toBe('https://www.rbcroyalbank.com/fr/comptes-bancaires?test=1#details');
+  });
+
+  test('preserves fallback metadata destinations, including same-production-host fallbacks', async () => {
+    getMetadata.mockImplementation((key) => ({
+      'alternate-zh': 'https://www.rbcroyalbank.com/zh/newcomers/new-to-canada/',
+      'alternate-us': 'https://www.rbcbank.com/index.html',
+    }[key] || null));
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-language a[hreflang="zh-Hans"]').getAttribute('href'))
+      .toBe('https://www.rbcroyalbank.com/zh/newcomers/new-to-canada/');
+    expect(block.querySelector('.nav-language a[hreflang="en-US"]').getAttribute('href'))
+      .toBe('https://www.rbcbank.com/index.html');
+  });
+
+  test('preserves genuine external and relative hreflang destinations', async () => {
+    [['fr-CA', '/fr/comptes-bancaires'], ['zh-Hant', 'https://example.com/tc/page']].forEach(([locale, href]) => {
+      const link = document.createElement('link');
+      link.rel = 'alternate';
+      link.hreflang = locale;
+      link.href = href;
+      document.head.append(link);
+    });
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-language a[hreflang="fr-CA"]').getAttribute('href'))
+      .toBe('/fr/comptes-bancaires');
+    expect(block.querySelector('.nav-language a[hreflang="zh-Hant"]').getAttribute('href'))
+      .toBe('https://example.com/tc/page');
+  });
+
   test('uses getMetadata for alternate-us key', async () => {
     getMetadata.mockImplementation((k) => (k === 'alternate-us' ? '/us/' : null));
     document.documentElement.lang = 'en-CA';

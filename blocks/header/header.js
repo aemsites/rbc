@@ -78,7 +78,7 @@ function dropdown(label, panel) {
 function buildLanguage() {
   const pageLang = document.documentElement.lang;
   const links = new Map([...document.head.querySelectorAll('link[rel="alternate"][hreflang]')]
-    .map((link) => [link.getAttribute('hreflang'), link.getAttribute('href')]));
+    .map((link) => [link.getAttribute('hreflang').toLowerCase(), link.getAttribute('href')]));
   const alternates = LANGUAGES
     .map((l) => ({ ...l, href: l.key ? getMetadata(l.key) : links.get(l.hreflang) }))
     .filter((l) => l.href && l.lang !== pageLang);
@@ -93,8 +93,16 @@ function buildLanguage() {
     ul.append(current);
   }
 
-  alternates.forEach(({ href, label, lang }) => {
-    const a = el('a', { href, hreflang: lang, lang }, label);
+  alternates.forEach(({
+    href, label, lang, key,
+  }) => {
+    let destination = href;
+    // Keep translations on the current host; leave SEO links and custom fallbacks intact.
+    if (!key && /^https:\/\/www\.rbcroyalbank\.com(?:\/|$)/i.test(href)) {
+      const url = new URL(href);
+      destination = `${url.pathname}${url.search}${url.hash}`;
+    }
+    const a = el('a', { href: destination, hreflang: lang, lang }, label);
     const li = el('li');
     li.append(a);
     ul.append(li);
