@@ -225,6 +225,93 @@ describe('decorate', () => {
     expect(block.querySelector('.carousel-progress')).toBeNull();
   });
 
+  // ── vantage, collapsible ──────────────────────────────────────────────────
+
+  const collapsibleLead = '<p><picture><img src="logo.svg" alt="RBC Vantage"></picture></p>'
+    + '<p>Your bank account unlocks <a href="/vantage">more</a>.</p>'
+    + '<h2>Unlock More</h2><p>Lead copy.</p>';
+
+  const makeCollapsible = (lead = collapsibleLead) => makeBlock(
+    ['vantage', 'collapsible'],
+    [lead],
+    ['<h3>Avion Rewards</h3><p>Offers</p>', '<picture><img src="a.png" alt=""></picture>'],
+    ['<h3>Card Lock</h3><p>Lock it</p>', '<picture><img src="b.png" alt=""></picture>'],
+  );
+
+  test('collapsible: the lines before the lead heading become a collapsed toggle', async () => {
+    const block = makeCollapsible();
+    await decorate(block);
+    const toggle = block.querySelector(':scope > button.carousel-toggle');
+    const panel = block.querySelector(':scope > .carousel-panel');
+    expect(toggle.type).toBe('button');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe(panel.id);
+    expect(panel.hidden).toBe(true);
+    expect(toggle.querySelector('.carousel-toggle-logo img').alt).toBe('RBC Vantage');
+    expect(toggle.querySelector('.carousel-toggle-text').textContent).toBe('Your bank account unlocks more.');
+    expect(toggle.querySelector('a, p, h2')).toBeNull();
+    expect(panel.querySelector('.carousel-lead h2').textContent).toBe('Unlock More');
+    expect(panel.querySelector('.carousel-slides')).not.toBeNull();
+    expect(panel.querySelector('.slide-next')).not.toBeNull();
+  });
+
+  test('collapsible: the panel is the labelled carousel region', async () => {
+    const block = makeCollapsible();
+    await decorate(block);
+    const toggle = block.querySelector('.carousel-toggle');
+    const panel = block.querySelector('.carousel-panel');
+    expect(block.hasAttribute('role')).toBe(false);
+    expect(panel.getAttribute('role')).toBe('region');
+    expect(panel.getAttribute('aria-roledescription')).toBe('Carousel');
+    expect(panel.getAttribute('aria-labelledby')).toBe(toggle.id);
+  });
+
+  test('collapsible: the toggle opens and closes the panel, repeatedly', async () => {
+    const block = makeCollapsible();
+    await decorate(block);
+    const toggle = block.querySelector('.carousel-toggle');
+    const panel = block.querySelector('.carousel-panel');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.hidden).toBe(false);
+    expect(panel.inert).toBe(false);
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.hidden).toBe(true);
+    for (let i = 0; i < 5; i += 1) toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.hidden).toBe(false);
+  });
+
+  test('collapsible: stays expanded when the lead has no heading or nothing before it', async () => {
+    const noHeading = makeCollapsible('<p>Only a line</p><p>And copy</p>');
+    const nothingBefore = makeCollapsible('<h2>Unlock More</h2><p>Lead copy.</p>');
+    await decorate(noHeading);
+    await decorate(nothingBefore);
+    [noHeading, nothingBefore].forEach((block) => {
+      expect(block.querySelector('.carousel-toggle')).toBeNull();
+      expect(block.querySelector('.carousel-panel')).toBeNull();
+      expect(block.getAttribute('role')).toBe('region');
+      expect(block.querySelector(':scope > .carousel-lead')).not.toBeNull();
+    });
+  });
+
+  test('collapsible: ignored on carousels without a vantage lead', async () => {
+    const block = makeBlock(['collapsible'], ['<h2>Slide 1</h2>'], ['<h2>Slide 2</h2>']);
+    await decorate(block);
+    expect(block.querySelector('.carousel-toggle')).toBeNull();
+  });
+
+  test('vantage without collapsible keeps its lead and controls expanded', async () => {
+    const block = makeBlock(['vantage'], [collapsibleLead], ['<h3>S1</h3>'], ['<h3>S2</h3>']);
+    await decorate(block);
+    expect(block.querySelector('.carousel-toggle')).toBeNull();
+    const lead = block.querySelector(':scope > .carousel-lead');
+    expect(lead.textContent).toContain('Your bank account unlocks more.');
+    expect(lead.querySelector('h2')).not.toBeNull();
+    expect(block.getAttribute('role')).toBe('region');
+  });
+
   // ── slide column classes ──────────────────────────────────────────────────
 
   test('image-only column gets carousel-slide-image class', async () => {
