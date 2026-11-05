@@ -184,9 +184,27 @@ describe('account-filter decorate — change event filters comparison table', ()
 
     section.remove();
   });
+
+  test('finds a comparison block inserted after the filter decorates', () => {
+    const section = document.createElement('div');
+    section.className = 'section';
+    const filter = makeBlock(['Type', '<p>Basic</p><ul><li>Day to Day Banking</li></ul>']);
+    section.append(filter);
+    document.body.append(section);
+    decorate(filter);
+    const comparison = document.createElement('div');
+    comparison.className = 'account-comparison';
+    comparison.append(makeComparisonTable(['Day to Day Banking']));
+    section.append(comparison);
+    filter.querySelector('input').click();
+    expect(comparison.querySelector('thead [data-col="1"]')
+      .classList.contains('account-comparison-match')).toBe(true);
+    section.remove();
+  });
 });
 
 describe('account-filter savings recommendations with the comparison decorator', () => {
+  const savingsPath = '/bank-accounts/savings-accounts/compare-savings-accounts';
   const products = [
     'RBC High Interest eSavings',
     'RBC Enhanced Savings',
@@ -194,6 +212,10 @@ describe('account-filter savings recommendations with the comparison decorator',
     'RBC U.S. High Interest eSavings',
   ];
   const option = (text, indices) => `<p>${text}</p><ul>${indices.map((i) => `<li>${products[i]}</li>`).join('')}</ul>`;
+
+  beforeEach(() => {
+    window.history.replaceState({}, '', savingsPath);
+  });
 
   async function makeSavings() {
     const filter = makeBlock(
@@ -225,6 +247,7 @@ describe('account-filter savings recommendations with the comparison decorator',
 
   afterEach(() => {
     document.body.replaceChildren();
+    window.history.replaceState({}, '', '/');
   });
 
   test('starts with no selection or highlights and a count of all four accounts', async () => {
@@ -248,14 +271,14 @@ describe('account-filter savings recommendations with the comparison decorator',
     expectMatches(savings, matches);
   });
 
-  test('Canadian plus Less Than 2 highlights High Interest, not Enhanced (defect 30)', async () => {
+  test('Canadian plus Less Than 2 highlights High Interest, not Enhanced (SAV-CSA-031)', async () => {
     const savings = await makeSavings();
     savings.inputs[0].click();
     savings.inputs[2].click();
     expectMatches(savings, [0]);
   });
 
-  test.each([0, 2, 4])('replaces the choice in section starting at option %i (defect 31)', async (index) => {
+  test.each([0, 2, 4])('replaces the choice in section starting at option %i (SAV-CSA-032)', async (index) => {
     const savings = await makeSavings();
     const first = savings.inputs[index];
     const second = savings.inputs[index + 1];
@@ -281,11 +304,12 @@ describe('account-filter savings recommendations with the comparison decorator',
     ]);
   });
 
-  test('preserves intersection rules rather than giving U.S. currency precedence', async () => {
+  test('gives U.S. currency precedence over withdrawals and balance', async () => {
     const savings = await makeSavings();
     savings.inputs[1].click();
     savings.inputs[3].click();
-    expectMatches(savings, []);
+    savings.inputs[4].click();
+    expectMatches(savings, [3]);
   });
 
   test('uses column identities rather than product cell positions', async () => {
@@ -305,5 +329,116 @@ describe('account-filter savings recommendations with the comparison decorator',
     expect(second.inputs[1].checked).toBe(true);
     expectMatches(first, [0, 1, 2]);
     expectMatches(second, [3]);
+  });
+
+  // Measured in both production languages. Indices: High Interest, Enhanced, Day to Day, U.S.
+  const matrix = [
+    [0, 0, 0, [], 4],
+    [0, 0, 1, [0, 2, 3], 3],
+    [0, 0, 2, [0, 1, 3], 3],
+    [0, 1, 0, [0, 3], 2],
+    [0, 1, 1, [0, 3], 2],
+    [0, 1, 2, [0, 3], 2],
+    [0, 2, 0, [1, 2], 2],
+    [0, 2, 1, [2], 2],
+    [0, 2, 2, [1, 3], 2],
+    [1, 0, 0, [0, 1, 2], 3],
+    [1, 0, 1, [0, 2], 2],
+    [1, 0, 2, [0, 1], 2],
+    [1, 1, 0, [0], 1],
+    [1, 1, 1, [0], 1],
+    [1, 1, 2, [0], 1],
+    [1, 2, 0, [1, 2], 2],
+    [1, 2, 1, [2], 1],
+    [1, 2, 2, [1], 1],
+    [2, 0, 0, [3], 1],
+    [2, 0, 1, [3], 1],
+    [2, 0, 2, [3], 1],
+    [2, 1, 0, [3], 1],
+    [2, 1, 1, [3], 1],
+    [2, 1, 2, [3], 1],
+    [2, 2, 0, [3], 1],
+    [2, 2, 1, [3], 1],
+    [2, 2, 2, [3], 1],
+  ];
+
+  test.each(matrix)('matches production for currency %i, withdrawals %i, balance %i in every selection order', async (currency, withdrawals, balance, matches, count) => {
+    const savings = await makeSavings();
+    const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+    orders.forEach((order) => {
+      savings.inputs.forEach((input) => { input.checked = false; });
+      savings.filter.querySelector('form').dispatchEvent(new Event('change'));
+      const values = [currency, withdrawals, balance];
+      order.forEach((group) => {
+        if (values[group]) savings.inputs[group * 2 + values[group] - 1].click();
+      });
+      expect([...savings.comparison.querySelectorAll('thead .account-comparison-match')]
+        .map((cell) => Number(cell.dataset.col) - 1)).toEqual(matches);
+      expect(savings.filter.querySelector('.account-filter-count-value').textContent).toBe(String(count));
+    });
+  });
+
+  test.each([
+    ['currencyOf=us&numberOf=more2&balanceOf=less5000', [1, 3, 4], [3]],
+    ['CURRENCYOF=canadian&NUMBEROF=less2&BALANCEOF=more5000', [0, 2, 5], [0]],
+    ['numberOf=more2&balanceOf=more5000', [3, 5], [1, 3]],
+    ['currencyOf=unsupported&numberOf=unsupported&balanceOf=unsupported', [], []],
+  ])('initializes production URL answers before the comparison is ready: %s', async (query, checked, matches) => {
+    window.history.replaceState({}, '', `${savingsPath}?${query}`);
+    const savings = await makeSavings();
+    expect(savings.inputs.flatMap((input, i) => (input.checked ? [i] : []))).toEqual(checked);
+    expect([...savings.comparison.querySelectorAll('thead .account-comparison-match')]
+      .map((cell) => Number(cell.dataset.col) - 1)).toEqual(matches);
+    expect(savings.filter.querySelector('.account-filter-count-value').textContent)
+      .toBe(String(checked.length ? matches.length : 4));
+  });
+
+  test('uses the same rules with French labels, product names and page path', async () => {
+    window.history.replaceState({}, '', '/fr/comptes-bancaires/comptes-depargne/comparer-les-comptes-depargne');
+    const savings = await makeSavings();
+    const translated = ['Compte A', 'Compte B', 'Compte C', 'Compte US'];
+    savings.comparison.querySelectorAll('.account-comparison-products td[data-col] a:not(.button)')
+      .forEach((link, i) => { link.textContent = translated[i]; });
+    // Product data is read at decoration time, as it is for real French authored content.
+    const filter = makeBlock(
+      ['Devise', `<p>Canadien</p><ul>${translated.slice(0, 3).map((name) => `<li>${name}</li>`).join('')}</ul>`, '<p>US</p><ul><li>Compte US</li></ul>'],
+      ['Retraits', '<p>Moins de 2</p><ul><li>Compte A</li><li>Compte US</li></ul>', '<p>2 ou plus</p><ul><li>Compte B</li><li>Compte C</li></ul>'],
+      ['Solde', '<p>Faible</p><ul><li>Compte A</li><li>Compte C</li><li>Compte US</li></ul>', '<p>Élevé</p><ul><li>Compte A</li><li>Compte B</li><li>Compte US</li></ul>'],
+      ['Comptes correspondants'],
+    );
+    savings.filter.replaceWith(filter);
+    savings.filter = filter;
+    decorate(filter);
+    savings.inputs = [...filter.querySelectorAll('input')];
+    matrix.forEach(([currency, withdrawals, balance, matches, count]) => {
+      savings.inputs.forEach((input) => { input.checked = false; });
+      filter.querySelector('form').dispatchEvent(new Event('change'));
+      [currency, withdrawals, balance].forEach((value, group) => {
+        if (value) savings.inputs[group * 2 + value - 1].click();
+      });
+      expect([...savings.comparison.querySelectorAll('thead .account-comparison-match')]
+        .map((cell) => Number(cell.dataset.col) - 1)).toEqual(matches);
+      expect(filter.querySelector('.account-filter-count-value').textContent).toBe(String(count));
+    });
+  });
+
+  test('restores the initial count and highlights when the form is reset', async () => {
+    const savings = await makeSavings();
+    [1, 3, 4].forEach((i) => savings.inputs[i].click());
+    const form = savings.filter.querySelector('form');
+    form.reset();
+    await Promise.resolve();
+    expect(savings.inputs.some((input) => input.checked)).toBe(false);
+    expect(savings.filter.querySelector('.account-filter-count-value').textContent).toBe('4');
+    expect(savings.comparison.querySelectorAll('.account-comparison-match')).toHaveLength(0);
+  });
+
+  test('retains authored intersection behavior on other comparison pages', async () => {
+    window.history.replaceState({}, '', '/other-comparison?currencyOf=us');
+    const savings = await makeSavings();
+    expect(savings.inputs.some((input) => input.checked)).toBe(false);
+    savings.inputs[1].click();
+    savings.inputs[3].click();
+    expectMatches(savings, []);
   });
 });
