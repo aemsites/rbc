@@ -229,31 +229,48 @@ function trackStepView(step, previous = '') {
   return pageLocation;
 }
 
-function trackInteraction(interaction, step) {
+function trackToolEvent(event, step, parameters = {}) {
   pushSelectorEvent({
-    event: 'tool_interaction',
-    interaction_type: interaction,
+    event,
+    tool_name: 'account selector tool',
     step_name: step,
+    ...parameters,
   });
 }
 
-function trackError(errorCode, description, errorType = 'network') {
-  pushSelectorEvent({
-    event: 'error',
-    error_code: String(errorCode || ''),
+function trackNavigation(type, step, target, control) {
+  trackToolEvent('tool_navigate', step, {
+    navigation_type: type,
+    target_step_name: target,
+    navigation_name: control.textContent.trim() || control.getAttribute('aria-label'),
+  });
+}
+
+function trackError(step, description, errorType, errorCode) {
+  trackToolEvent('tool_error', step, {
     error_description: description,
     error_type: errorType,
+    ...(errorCode === undefined ? {} : { error_code: String(errorCode) }),
   });
 }
 
 export async function recommend(a) {
-  const res = await fetch(SERVICE, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(a),
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!res.ok) throw Object.assign(new Error(`Recommendation service returned HTTP ${res.status}`), { code: res.status });
+  let res;
+  try {
+    res = await fetch(SERVICE, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(a),
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch (error) {
+    throw Object.assign(error, { errorType: 'network' });
+  }
+  if (!res.ok) {
+    throw Object.assign(new Error(`Recommendation service returned HTTP ${res.status}`), {
+      code: res.status, status: res.status, errorType: 'network',
+    });
+  }
   const json = await res.json();
   if (![0, '0'].includes(json.result_code)) {
     throw Object.assign(new Error('Recommendation service returned an unsuccessful result'), { code: json.result_code });
@@ -541,7 +558,7 @@ export default async function decorate(block) {
   let currentVirtualLocation = '';
   if (!handoff) {
     currentVirtualLocation = trackStepView(currentVirtualStep);
-    pushSelectorEvent({ event: 'tool_start', step_name: currentVirtualStep });
+    trackToolEvent('tool_start', currentVirtualStep);
     window.addEventListener('account-selector:restore', () => {
       currentVirtualLocation = trackStepView(currentVirtualStep, currentVirtualLocation);
     });
@@ -660,10 +677,17 @@ export default async function decorate(block) {
   let editing = false;
   let editDialog;
   let applyEdits;
-  const reportFailure = (error) => {
+  let retryCompletion = false;
+  const reportFailure = (error, complete = false) => {
+    retryCompletion = complete;
     // eslint-disable-next-line no-console
     console.warn('Account selector recommendation failed.', error);
-    trackError(error.code || error.name, error.message);
+    trackError(
+      currentVirtualStep,
+      error.message,
+      error.errorType || 'application',
+      error.status,
+    );
     errorMessage.hidden = false;
     retry.before(edit);
     cards.hidden = true;
@@ -705,7 +729,6 @@ export default async function decorate(block) {
     const closeComparison = async (slug) => {
       comparedSlugs = [];
       selectedSlug = slug;
-      trackInteraction('close_compare', currentVirtualStep);
       try {
         await render();
         const title = cards.querySelector('h3');
@@ -765,7 +788,8 @@ export default async function decorate(block) {
     decorateTooltips(comparison);
     await resolveRefLinks(comparison);
   };
-  const refresh = async () => {
+  const refresh = async (complete = false) => {
+    retryCompletion = complete;
     requestVersion += 1;
     const version = requestVersion;
     const data = answers(form);
@@ -793,10 +817,12 @@ export default async function decorate(block) {
       if (creditNote) creditNote.hidden = true;
       results.hidden = false;
       steps.forEach((step) => { step.hidden = false; });
-      if (firstResult) {
+      if (firstResult || complete) {
         currentVirtualStep = 'recommended_product';
         currentVirtualLocation = trackStepView(currentVirtualStep, currentVirtualLocation);
-        pushSelectorEvent({ event: 'tool_complete', step_name: currentVirtualStep });
+        trackToolEvent('tool_complete', currentVirtualStep);
+      }
+      if (firstResult) {
         const title = cards.querySelector('h3');
         title.tabIndex = -1;
         title.focus({ preventScroll: true });
@@ -805,7 +831,7 @@ export default async function decorate(block) {
       cards.hidden = false;
     } catch (error) {
       if (version !== requestVersion) return;
-      reportFailure(error);
+      reportFailure(error, complete);
     } finally {
       if (version === requestVersion) {
         next.disabled = false;
@@ -936,7 +962,7 @@ export default async function decorate(block) {
         if (name === 'credit-card') setCredit(calculator.elements[name].checked, false);
         else form.querySelector(`[name="${name}"]`).checked = calculator.elements[name].checked;
       });
-      refresh();
+      refresh(true);
     });
   };
   const compareAccounts = () => {
@@ -986,7 +1012,6 @@ export default async function decorate(block) {
       if (checked.length !== 2) return;
       comparedSlugs = checked.map((input) => input.name);
       modal.close();
-      trackInteraction('compare', currentVirtualStep);
       render().then(() => {
         comparison.querySelector('.account-selector-compare-cards')?.focus({ preventScroll: true });
         block.scrollIntoView({ behavior: 'smooth' });
@@ -1051,7 +1076,7 @@ export default async function decorate(block) {
     if (!handoff && track) {
       currentVirtualStep = FLOW_STEPS[i];
       currentVirtualLocation = trackStepView(currentVirtualStep, currentVirtualLocation);
-      pushSelectorEvent({ event: 'tool_progress', step_name: currentVirtualStep });
+      trackToolEvent('tool_progress', currentVirtualStep);
     }
   };
   form.addEventListener('change', () => {
@@ -1076,22 +1101,27 @@ export default async function decorate(block) {
     }, 250);
   });
   back.addEventListener('click', () => {
-    if (!handoff) trackInteraction('back', currentVirtualStep);
+    if (!handoff) trackNavigation('back', currentVirtualStep, FLOW_STEPS[current - 1], back);
     show(current - 1);
   });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const inputs = editing
       ? [...form.querySelectorAll('input')] : [...steps[current].querySelectorAll('input')];
-    if (inputs.some((input) => !input.reportValidity())) return;
+    const invalid = inputs.find((input) => !input.checkValidity());
+    if (invalid) {
+      invalid.reportValidity();
+      if (!handoff) trackError(currentVirtualStep, invalid.validationMessage, 'field');
+      return;
+    }
     if (editing) {
       applyEdits();
       editDialog.close();
-      await refresh();
+      await refresh(true);
       return;
     }
     if (current < steps.length - 1) {
-      if (!handoff) trackInteraction('continue', currentVirtualStep);
+      if (!handoff) trackNavigation('continue', currentVirtualStep, FLOW_STEPS[current + 1], next);
       show(current + 1);
       return;
     }
@@ -1103,13 +1133,12 @@ export default async function decorate(block) {
       window.location.assign(url);
       return;
     }
-    trackInteraction('continue', currentVirtualStep);
     if (next.disabled) return;
-    await refresh();
+    trackNavigation('continue', currentVirtualStep, 'recommended_product', next);
+    await refresh(true);
   });
   edit.addEventListener('click', () => {
     if (results.getAttribute('aria-busy') === 'true') return;
-    trackInteraction('edit_details', currentVirtualStep);
     const saved = [...form.querySelectorAll('input')].map((input) => ({
       input, value: input.value, checked: input.checked, disabled: input.disabled,
     }));
@@ -1132,17 +1161,11 @@ export default async function decorate(block) {
       block.insertBefore(form, errorMessage);
     });
   });
-  retry.addEventListener('click', refresh);
+  retry.addEventListener('click', () => refresh(retryCompletion));
   results.addEventListener('click', (event) => {
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (action === 'value-program') valueProgram();
     if (action === 'compare') compareAccounts();
   });
-  block.addEventListener('toggle', (event) => {
-    if (!handoff && event.newState === 'open'
-      && event.target.matches('[role="tooltip"][popover]')) {
-      trackInteraction('tooltip_open', currentVirtualStep);
-    }
-  }, true);
   show(0, false);
 }

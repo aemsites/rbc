@@ -91,9 +91,24 @@ describe('delayed GTM startup', () => {
     expect(windowListeners.mock.calls.map(([type]) => type)).toContain('pageshow');
   });
 
-  test('suppresses generic pageviews for the full account selector', () => {
+  test('preserves queued selector events without adding a generic pageview', () => {
     document.querySelector('main').innerHTML = '<div class="account-selector"></div>';
+    const queued = [
+      { event: 'page_view', page_location: '/monthly_transaction_count' },
+      { event: 'tool_start', tool_name: 'account selector tool', step_name: 'monthly_transaction_count' },
+      {
+        event: 'tool_navigate', tool_name: 'account selector tool', step_name: 'monthly_transaction_count', navigation_type: 'continue', target_step_name: 'monthly_non_rbc_atm_usage',
+      },
+      { event: 'page_view', page_location: '/monthly_non_rbc_atm_usage' },
+      { event: 'tool_progress', tool_name: 'account selector tool', step_name: 'monthly_non_rbc_atm_usage' },
+    ];
+    window.rbcDataLayerQueue = [...queued];
     loadGtm();
-    expect(window.dataLayer.some((entry) => entry.event === 'page_view')).toBe(false);
+
+    expect(window.dataLayer[0]).toBe(context);
+    expect(window.dataLayer.slice(2)).toEqual(queued);
+    expect(window.dataLayer.filter((entry) => entry.event === 'page_view')).toHaveLength(2);
+    expect(window.rbcDataLayerQueue).toEqual([]);
+    expect(window.rbcDataLayerReady).toBe(true);
   });
 });

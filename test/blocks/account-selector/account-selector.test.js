@@ -107,6 +107,7 @@ beforeEach(() => {
   document.body.innerHTML = '';
   window.history.replaceState({}, '', '/');
   window.rbcDataLayerQueue = [];
+  delete window.dataLayer;
   delete window.rbcDataLayerReady;
   getMetadata.mockReturnValue('');
   getProduct.mockImplementation(async (ref) => PRODUCTS.find((p) => ref.endsWith(p.slug)));
@@ -191,6 +192,224 @@ describe('production fee presentation', () => {
     ['creditCardFee', 'investments', 'mortgages', 'smallBusiness'].slice(0, count).forEach((key) => { data[key] = 'Yes'; });
     expect(resultValues(PRODUCTS[0], response().result_content, data).tokens)
       .toMatchObject({ 'point-spend': spend, 'points-cap': cap });
+  });
+});
+
+describe('selector analytics', () => {
+  const steps = [
+    'monthly_transaction_count',
+    'monthly_non_rbc_atm_usage',
+    'additional_products_features',
+    'value_program_awareness',
+    'fee_savings_eligibility',
+    'recommended_product',
+  ];
+  const toolEvent = (event, step, parameters = {}) => ({
+    event, tool_name: 'account selector tool', step_name: step, ...parameters,
+  });
+
+  test.each([false, true])('preserves the six-step event sequence with dataLayer ready=%s', async (ready) => {
+    window.history.replaceState({}, '', '/bank-accounts/chequing-accounts/find-chequing-account?test=1');
+    window.rbcDataLayerReady = ready;
+    window.dataLayer = [];
+    const block = sourceBlock();
+    await decorate(block);
+    const form = block.querySelector('form');
+    const expected = [];
+    steps.forEach((step, index) => {
+      const location = `${window.location.origin}${window.location.pathname}/${step}`;
+      let lifecycle = 'tool_progress';
+      if (index === 0) lifecycle = 'tool_start';
+      if (index === 5) lifecycle = 'tool_complete';
+      expected.push({
+        event: 'page_view',
+        page_location: location,
+        page_title: `account selector tool - ${step.replaceAll('_', ' ')}`,
+        page_referrer: index ? `${window.location.origin}${window.location.pathname}/${steps[index - 1]}` : '',
+        clean_url: location,
+      }, toolEvent(lifecycle, step));
+      if (index < 5) {
+        if (index === 4) choose(form);
+        expected.push(toolEvent('tool_navigate', step, {
+          navigation_type: 'continue',
+          target_step_name: steps[index + 1],
+          navigation_name: form.querySelector('[type=submit]').textContent,
+        }));
+        submit(form);
+      }
+    });
+    await flush();
+    expect(ready ? window.dataLayer : window.rbcDataLayerQueue).toEqual(expected);
+    expect(ready ? window.rbcDataLayerQueue : window.dataLayer).toEqual([]);
+  });
+
+  test('tracks back navigation to step one as progress rather than a new start', async () => {
+    const block = sourceBlock();
+    await decorate(block);
+    submit(block.querySelector('form'));
+    block.querySelector('.account-selector-back').click();
+    expect(window.rbcDataLayerQueue.slice(-3)).toEqual([
+      toolEvent('tool_navigate', steps[1], {
+        navigation_type: 'back', target_step_name: steps[0], navigation_name: 'Back',
+      }),
+      expect.objectContaining({ event: 'page_view', page_referrer: expect.stringContaining(steps[1]) }),
+      toolEvent('tool_progress', steps[0]),
+    ]);
+    expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_start')).toHaveLength(1);
+  });
+
+  test('uses the translated navigation control label', async () => {
+    global.fetch.mockResolvedValueOnce(fetchResponse({ data: [{ Key: 'continue', Text: 'Continuer' }] }));
+    const block = sourceBlock();
+    await decorate(block);
+    submit(block.querySelector('form'));
+    expect(window.rbcDataLayerQueue).toContainEqual(toolEvent('tool_navigate', steps[0], {
+      navigation_type: 'continue', target_step_name: steps[1], navigation_name: 'Continuer',
+    }));
+  });
+
+  test('completes again after an explicit back/continue return to results', async () => {
+    const block = sourceBlock();
+    await decorate(block);
+    const form = block.querySelector('form');
+    finish(form);
+    await flush();
+    block.querySelector('.account-selector-back').click();
+    submit(form);
+    submit(form);
+    await flush();
+    expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_complete')).toHaveLength(2);
+    expect(window.rbcDataLayerQueue.slice(-2)).toEqual([
+      expect.objectContaining({
+        event: 'page_view', page_referrer: expect.stringContaining(steps[4]),
+      }),
+      toolEvent('tool_complete', steps[5]),
+    ]);
+    expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_start')).toHaveLength(1);
+  });
+
+  test.each([
+    ['HTTP', () => ({ ok: false, status: 500 }), 'network', '500'],
+    ['offline', () => new TypeError('Failed to fetch'), 'network', undefined],
+    ['timeout', () => new DOMException('Request timed out', 'TimeoutError'), 'network', undefined],
+    ['service result', () => fetchResponse({ result_code: 1 }), 'application', undefined],
+    ['unknown account', () => fetchResponse({ result_code: 0, result_content: { recommended: 'Unknown' } }), 'application', undefined],
+    ['incomplete fees', () => fetchResponse({ result_code: 0, result_content: { recommended: 'VIP' } }), 'application', undefined],
+    ['invalid JSON', () => ({ ok: true, json: async () => { throw new SyntaxError('Invalid JSON'); } }), 'application', undefined],
+  ])('reports %s failures with tool and source step context', async (name, failure, type, code) => {
+    const block = sourceBlock();
+    await decorate(block);
+    const result = failure();
+    if (result instanceof Error || result instanceof DOMException) {
+      fetch.mockRejectedValueOnce(result);
+    } else fetch.mockResolvedValueOnce(result);
+    finish(block.querySelector('form'));
+    await flush();
+    expect(window.rbcDataLayerQueue.at(-1)).toEqual(toolEvent('tool_error', steps[4], {
+      error_type: type,
+      error_description: expect.any(String),
+      ...(code === undefined ? {} : { error_code: code }),
+    }));
+    expect(window.rbcDataLayerQueue.some((event) => event.event === 'tool_complete')).toBe(false);
+  });
+
+  test('reports a blocked submit as a field error, without navigation or completion', async () => {
+    const block = sourceBlock();
+    await decorate(block);
+    const form = block.querySelector('form');
+    form.elements.transactions.setCustomValidity('Enter a valid transaction count');
+    submit(form);
+    expect(window.rbcDataLayerQueue.slice(2)).toEqual([
+      toolEvent('tool_error', steps[0], {
+        error_type: 'field', error_description: 'Enter a valid transaction count',
+      }),
+    ]);
+    form.elements.transactions.setCustomValidity('');
+    submit(form);
+    expect(window.rbcDataLayerQueue.at(-1)).toEqual(toolEvent('tool_progress', steps[1]));
+  });
+
+  test('retains explicit completion intent across failed Apply and retry', async () => {
+    const block = sourceBlock();
+    await decorate(block);
+    const form = block.querySelector('form');
+    finish(form);
+    await flush();
+    block.querySelector('[data-key=edit]').click();
+    form.elements.transactions.value = '20';
+    global.fetch.mockRejectedValueOnce(new TypeError('offline'));
+    submit(form);
+    await flush();
+    expect(window.rbcDataLayerQueue.at(-1)).toMatchObject({
+      event: 'tool_error', step_name: steps[5], error_type: 'network',
+    });
+    expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_complete')).toHaveLength(1);
+    block.querySelector('[data-action=retry]').click();
+    await flush();
+    expect(window.rbcDataLayerQueue.slice(-2)).toEqual([
+      expect.objectContaining({ event: 'page_view', page_referrer: expect.stringContaining(steps[5]) }),
+      toolEvent('tool_complete', steps[5]),
+    ]);
+    expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_complete')).toHaveLength(2);
+  });
+
+  test('does not complete for unchanged Value Program Apply or cancelled preview changes', async () => {
+    const block = sourceBlock();
+    await decorate(block);
+    finish(block.querySelector('form'));
+    await flush();
+    const events = [...window.rbcDataLayerQueue];
+    block.querySelector('[data-action=value-program]').click();
+    submit(block.querySelector('dialog form'));
+    await flush();
+    expect(window.rbcDataLayerQueue).toEqual(events);
+    block.querySelector('[data-action=value-program]').click();
+    block.querySelector('dialog [name=investments]').click();
+    await flush();
+    block.querySelector('dialog').close();
+    expect(window.rbcDataLayerQueue).toEqual(events);
+  });
+
+  test('does not complete a stale explicit Apply superseded by an inline update', async () => {
+    const block = sourceBlock();
+    await decorate(block);
+    const form = block.querySelector('form');
+    finish(form);
+    await flush();
+    block.querySelector('[data-key=edit]').click();
+    form.elements.transactions.value = '10';
+    let resolveOld;
+    global.fetch.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }));
+    submit(form);
+    jest.useFakeTimers();
+    form.elements.transactions.value = '20';
+    form.elements.transactions.dispatchEvent(new Event('input', { bubbles: true }));
+    await jest.advanceTimersByTimeAsync(250);
+    resolveOld(fetchResponse(response('VIP')));
+    await jest.advanceTimersByTimeAsync(1);
+    expect(block.querySelector('.account-selector-cards > li').dataset.slug).toBe('day-to-day-banking');
+    expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_complete')).toHaveLength(1);
+    expect(window.rbcDataLayerQueue.filter((event) => event.event === 'page_view')).toHaveLength(6);
+  });
+
+  test('retains Value Program Apply completion intent when its refresh needs a retry', async () => {
+    const block = sourceBlock();
+    await decorate(block);
+    finish(block.querySelector('form'));
+    await flush();
+    block.querySelector('[data-action=value-program]').click();
+    const calculator = block.querySelector('dialog form');
+    calculator.elements.investments.checked = true;
+    global.fetch.mockRejectedValueOnce(new TypeError('offline'));
+    submit(calculator);
+    await flush();
+    expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_complete')).toHaveLength(1);
+    block.querySelector('[data-action=retry]').click();
+    await flush();
+    expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_complete')).toHaveLength(2);
+    expect(window.rbcDataLayerQueue.slice(-2).map((event) => event.event)).toEqual([
+      'page_view', 'tool_complete',
+    ]);
   });
 });
 
@@ -311,6 +530,7 @@ describe('full selector', () => {
     expect(block.querySelector('.account-selector-cards > li').dataset.slug).toBe('advantage-banking');
     expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_complete')).toHaveLength(1);
     expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_start')).toHaveLength(1);
+    expect(window.rbcDataLayerQueue.filter((e) => e.event === 'page_view')).toHaveLength(6);
   });
 
   test('takes French results labels from the sheet fr tab', async () => {
@@ -367,7 +587,13 @@ describe('full selector', () => {
     expect(block.querySelector('.account-selector-error').hidden).toBe(false);
     expect(form.elements.transactions.value).toBe('20');
     expect(window.rbcDataLayerQueue.some((e) => e.event === 'tool_complete')).toBe(false);
-    expect(window.rbcDataLayerQueue).toContainEqual(expect.objectContaining({ event: 'error', error_code: '405' }));
+    expect(window.rbcDataLayerQueue).toContainEqual(expect.objectContaining({
+      event: 'tool_error',
+      error_type: 'network',
+      error_code: '405',
+      tool_name: 'account selector tool',
+      step_name: 'fee_savings_eligibility',
+    }));
     submit(form);
     await flush();
     expect(block.classList.contains('is-results')).toBe(true);
@@ -388,6 +614,8 @@ describe('full selector', () => {
     block.querySelector('[data-action=retry]').click();
     await jest.advanceTimersByTimeAsync(1);
     expect(block.querySelector('.account-selector-cards').hidden).toBe(false);
+    expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_complete')).toHaveLength(1);
+    expect(window.rbcDataLayerQueue.filter((e) => e.event === 'page_view')).toHaveLength(6);
   });
 
   test('reports missing authored detail content instead of showing generic comparison tables', async () => {
@@ -399,6 +627,13 @@ describe('full selector', () => {
     expect(block.querySelector('.account-selector-error').hidden).toBe(false);
     // eslint-disable-next-line no-console
     expect(console.warn).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ message: 'Selector result-vip content is missing' }));
+    expect(window.rbcDataLayerQueue.at(-1)).toMatchObject({
+      event: 'tool_error',
+      error_type: 'application',
+      step_name: 'fee_savings_eligibility',
+      tool_name: 'account selector tool',
+    });
+    expect(window.rbcDataLayerQueue.at(-1)).not.toHaveProperty('error_code');
   });
 
   test('mobile Edit Details cancels changes or applies them without restarting the funnel', async () => {
@@ -412,6 +647,7 @@ describe('full selector', () => {
     block.querySelector('dialog').close();
     expect(form.elements.transactions.value).toBe('0');
     expect(form.parentElement).toBe(block);
+    expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_complete')).toHaveLength(1);
     block.querySelector('[data-key=edit]').click();
     form.elements.transactions.value = '20';
     global.fetch.mockResolvedValueOnce(fetchResponse(response('Adv')));
@@ -420,8 +656,9 @@ describe('full selector', () => {
     expect(form.parentElement).toBe(block);
     expect(form.elements.transactions.value).toBe('20');
     expect(block.querySelector('.account-selector-cards > li').dataset.slug).toBe('advantage-banking');
-    expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_complete')).toHaveLength(1);
-    expect(window.rbcDataLayerQueue).toContainEqual(expect.objectContaining({ interaction_type: 'edit_details' }));
+    expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_complete')).toHaveLength(2);
+    expect(window.rbcDataLayerQueue.slice(-2).map((e) => e.event)).toEqual(['page_view', 'tool_complete']);
+    expect(window.rbcDataLayerQueue.some((e) => e.interaction_type)).toBe(false);
   });
 
   test('Value Program update synchronizes categories back to the editable answers', async () => {
@@ -454,12 +691,15 @@ describe('full selector', () => {
     expect(feeCard.querySelector('s').hidden).toBe(false);
     expect(feeCard.querySelector('p > span:last-child').firstChild.textContent).toBe('after Value Program Rebate');
     expect(block.querySelector('.account-selector-form').elements.investments.checked).toBe(false);
+    expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_complete')).toHaveLength(1);
 
     submit(calculator);
     await flush();
     expect(block.querySelector('.account-selector-form').elements.investments.checked).toBe(true);
     expect(Object.fromEntries(fetch.mock.calls.at(-1)[1].body)).toMatchObject({ investments: 'Yes', mortgages: 'Yes' });
     expect(block.querySelector('.account-selector-value-prompt strong').textContent).toBe('Earn 1 Avion point per $5');
+    expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_complete')).toHaveLength(2);
+    expect(window.rbcDataLayerQueue.slice(-2).map((e) => e.event)).toEqual(['page_view', 'tool_complete']);
     block.querySelector('[data-action=compare]').click();
     expect(block.querySelector('dialog small b').textContent).toBe('300');
   });
@@ -545,18 +785,15 @@ describe('full selector', () => {
     const open = [...comparison.querySelectorAll('.account-selector-compare-open a')];
     expect(open.map((link) => new URL(link.href).searchParams.get('pid1'))).toEqual(['022', '099']);
     expect(open.every((link) => link.target === '_blank')).toBe(true);
-    expect(window.rbcDataLayerQueue).toContainEqual(expect.objectContaining({
-      event: 'tool_interaction', interaction_type: 'compare',
-    }));
+    expect(window.rbcDataLayerQueue.some((e) => ['tool_interaction', 'tool_interact'].includes(e.event))).toBe(false);
 
     panel[0].querySelector('.account-selector-compare-remove').click();
     await flush();
     expect(comparison.hidden).toBe(true);
     expect(block.querySelector('.account-selector-cards > li').dataset.slug).toBe('advantage-banking');
     expect(block.querySelector('.account-selector-badge').textContent).toContain('Selected Account');
-    expect(window.rbcDataLayerQueue).toContainEqual(expect.objectContaining({
-      event: 'tool_interaction', interaction_type: 'close_compare',
-    }));
+    expect(window.rbcDataLayerQueue.some((e) => ['tool_interaction', 'tool_interact'].includes(e.event))).toBe(false);
+    expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_complete')).toHaveLength(1);
 
     block.querySelector('[data-action=compare]').click();
     const again = block.querySelector('dialog form');
@@ -682,7 +919,7 @@ describe('full selector', () => {
     else expect(block.querySelector('input[type=range]')).not.toBeNull();
   });
 
-  test('tracks late-added tooltip opens but not checkbox selections', async () => {
+  test('does not track optional tooltip opens or checkbox selections', async () => {
     const block = sourceBlock();
     await decorate(block);
     const tooltip = document.createElement('div');
@@ -691,11 +928,10 @@ describe('full selector', () => {
     block.append(tooltip);
     const event = new Event('toggle');
     Object.defineProperty(event, 'newState', { value: 'open' });
-    tooltip.dispatchEvent(event);
     const count = window.rbcDataLayerQueue.length;
+    tooltip.dispatchEvent(event);
     block.querySelector('[type=checkbox]').click();
     expect(window.rbcDataLayerQueue).toHaveLength(count);
-    expect(window.rbcDataLayerQueue.at(-1)).toMatchObject({ interaction_type: 'tooltip_open' });
   });
 
   test('rehydrates tooltips already decorated in authored cells with fresh result bindings', async () => {
