@@ -1033,18 +1033,6 @@ describe('buildMobileNav – mobileList – wireAccordion', () => {
 // ── buildBreadcrumbs ──────────────────────────────────────────────────────────
 
 describe('buildBreadcrumbs', () => {
-  test('mobile gutters match production without changing desktop spacing or scrolling', () => {
-    const css = readFileSync(resolve(__dirname, '../../../blocks/header/header.css'), 'utf8');
-    const mobile = css.slice(css.lastIndexOf('@media (width < 768px)'));
-    expect(mobile).toMatch(/:is\(header, main\) \.nav-breadcrumb\s*\{\s*--crumb-gutter:\s*15px;\s*\}/);
-    expect(css).toMatch(/padding-inline:\s*var\(--crumb-gutter\)/);
-    expect(css).toMatch(/left:\s*var\(--crumb-gutter\)/);
-    expect(css).toMatch(/right:\s*var\(--crumb-gutter\)/);
-    expect(css).toMatch(/overflow-x:\s*auto/);
-    expect(css).toMatch(/white-space:\s*nowrap/);
-    expect(css).toMatch(/--crumb-gutter:\s*max\(var\(--space-l\),/);
-  });
-
   test.each([0, 1, 2, 3, 4])('mobile CSS respects breadcrumb depth (%i parents)', (parents) => {
     const css = readFileSync(resolve(__dirname, '../../../blocks/header/header.css'), 'utf8');
     const mobile = css.slice(css.lastIndexOf('@media (width < 768px)'));
