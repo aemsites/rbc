@@ -8,7 +8,8 @@ const PRODUCT_FIELDS = ['name', 'shortName', 'productCode', 'category', 'categor
   'persona', 'variantOf', 'sortOrder', 'tagline'];
 
 export function languageForPath(path = '') {
-  return path.startsWith('/fr/') ? 'fr' : 'en';
+  const prefix = path.split('/')[1];
+  return ['fr', 'sc', 'tc'].includes(prefix) ? prefix : 'en';
 }
 
 export function siteOrigin(context) {
@@ -26,7 +27,7 @@ export function catalogOrigin(context) {
 }
 
 function validateProductPath(path) {
-  if (typeof path !== 'string' || !/^\/(?:fr\/)?products\/[a-zA-Z0-9_./-]+$/.test(path)
+  if (typeof path !== 'string' || !/^\/(?:(?:fr|sc|tc)\/)?products\/[a-zA-Z0-9_./-]+$/.test(path)
     || path.includes('//') || path.endsWith('/') || path.split('/').some((part) => part === '.' || part === '..')) {
     throw new Error('Invalid product path.');
   }
@@ -52,6 +53,10 @@ export function offerValue(offer) {
 function stringFields(row, fields) {
   return Object.fromEntries(fields.map((field) => {
     const value = row[field] ?? '';
+    if (field === 'sortOrder' && typeof value === 'number') {
+      if (!Number.isFinite(value)) throw new Error('sortOrder must be finite.');
+      return [field, String(value)];
+    }
     if (typeof value !== 'string') throw new Error(`${field} must be text.`);
     return [field, value.trim()];
   }));
@@ -136,6 +141,7 @@ export function matchingItems(products, {
 } = {}) {
   const items = [];
   const search = searchable(query.trim());
+  const locale = { sc: 'zh-Hans', tc: 'zh-Hant' }[language] || language;
   products.filter((product) => product.language === language
     && (!category || product.category === category)
     && (!persona || product.persona === persona))
@@ -157,7 +163,7 @@ export function matchingItems(products, {
   return items.sort((a, b) => {
     const order = (Number(a.product.sortOrder) || 0) - (Number(b.product.sortOrder) || 0);
     return order || (a.product.shortName || a.product.name || a.product.path)
-      .localeCompare(b.product.shortName || b.product.name || b.product.path, language)
+      .localeCompare(b.product.shortName || b.product.name || b.product.path, locale)
       || a.key.localeCompare(b.key);
   });
 }

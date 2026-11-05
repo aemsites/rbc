@@ -1,5 +1,6 @@
 import {
-  catalogOrigin, loadProducts, normalizeProduct, offerValue, productURL, siteOrigin,
+  catalogOrigin, languageForPath, loadProducts, matchingItems, normalizeProduct, offerValue,
+  productURL, siteOrigin,
 } from '../../../tools/product-picker/products.js';
 
 describe('DA site context', () => {
@@ -24,13 +25,91 @@ describe('DA site context', () => {
     expect(() => catalogOrigin(context)).toThrow('valid DA organization and site');
   });
 
-  test.each(['/products/../other', '//other.test/products/account', 'https://other.test/products/account'])(
+  test.each([
+    '/products/../other', '//other.test/products/account', 'https://other.test/products/account',
+    '/sc/products/../other', '/tc/products/./account', '/sc/products//account',
+    '/tc/products/account/', '/es/products/account',
+  ])(
     'preserves product-path validation: %s',
     (path) => {
       expect(() => productURL(path, siteOrigin({ org: 'royal-bank', repo: 'banking' })))
         .toThrow('Invalid product path.');
     },
   );
+});
+
+describe('product languages', () => {
+  const paths = [
+    ['/products/account', 'en'],
+    ['/fr/products/account', 'fr'],
+    ['/sc/products/account', 'sc'],
+    ['/tc/products/account', 'tc'],
+  ];
+  const rows = paths.map(([path, language]) => ({
+    path,
+    name: `${language} account`,
+    offerName: `${language} offer`,
+    offerId: `${language}-offer`,
+    sortOrder: ['sc', 'tc'].includes(language) ? 10 : '10',
+  }));
+
+  afterEach(() => jest.restoreAllMocks());
+
+  test.each(paths)('preserves %s for product links and product/offer filtering', (path, language) => {
+    const products = rows.map(normalizeProduct);
+    expect(languageForPath(path)).toBe(language);
+    expect(normalizeProduct(rows.find((row) => row.path === path)).language).toBe(language);
+    expect(productURL(path, 'https://main--rbc--aemsites.aem.live'))
+      .toBe(`https://main--rbc--aemsites.aem.live${path}`);
+    expect(matchingItems(products, { language }).map((item) => item.product.path)).toEqual([path]);
+    expect(matchingItems(products, { language, mode: 'offers' }).map((item) => offerValue(item.offer)))
+      .toEqual([`${language} offer:${language}-offer`]);
+  });
+
+  test.each([
+    ['sc', 'zh-Hans'],
+    ['tc', 'zh-Hant'],
+  ])('sorts %s products using the %s locale', (language, locale) => {
+    const compare = jest.spyOn(String.prototype, 'localeCompare');
+    const products = [
+      normalizeProduct({ path: `/${language}/products/one`, name: 'One' }),
+      normalizeProduct({ path: `/${language}/products/two`, name: 'Two' }),
+    ];
+    expect(matchingItems(products, { language })).toHaveLength(2);
+    expect(compare).toHaveBeenCalledWith(expect.any(String), locale);
+  });
+
+  test('loads all four language paths without skipped-record warnings', async () => {
+    const fetcher = jest.fn().mockResolvedValue({
+      ok: true, json: async () => ({ data: rows }),
+    });
+    const { products, warnings } = await loadProducts('https://main--rbc--aemsites.aem.live', fetcher);
+    expect(products.map((product) => product.language)).toEqual(['en', 'fr', 'sc', 'tc']);
+    expect(warnings).toEqual([]);
+  });
+
+  test.each([0, 10, 22])('accepts numeric sortOrder %s without losing sort priority', (sortOrder) => {
+    const product = normalizeProduct({ path: '/sc/products/account', sortOrder });
+    expect(product.sortOrder).toBe(String(sortOrder));
+    const items = matchingItems([
+      product,
+      normalizeProduct({ path: '/sc/products/first', sortOrder: -1 }),
+    ], { language: 'sc' });
+    expect(items.map((item) => item.product.path)).toEqual([
+      '/sc/products/first', '/sc/products/account',
+    ]);
+  });
+
+  test.each([NaN, Infinity, -Infinity])('rejects non-finite numeric sortOrder %s', (sortOrder) => {
+    expect(() => normalizeProduct({ path: '/tc/products/account', sortOrder })).toThrow('finite');
+  });
+});
+
+test.each([
+  ['Promotion\nname', 'promo'],
+  ['Promotion', 'promo\rid'],
+])('rejects multiline promotion metadata (%j, %j)', (offerName, offerId) => {
+  expect(() => offerValue({ offerName, offerId })).toThrow('single line');
 });
 
 test('leaves out offers past their end date', () => {

@@ -44,44 +44,77 @@ function addDetail(list, label, value) {
   list.append(createElement('dt', {}, label), createElement('dd', {}, value));
 }
 
+function isManualOffer() {
+  return mode() === 'offers' && root.querySelector('[name="offer-source"]:checked').value === 'manual';
+}
+
+function currentSelection() {
+  return isManualOffer() ? {
+    offer: { offerName: find('offer-name').value, offerId: find('offer-id').value },
+  } : state.selected;
+}
+
 function renderDetails() {
   const content = find('detail-content');
   const button = find('insert');
-  find('actionbar').hidden = !state.selected;
   const selection = find('selection');
   const isOffer = mode() === 'offers';
-  button.textContent = isOffer ? 'Insert Offer' : 'Insert Product';
-  button.disabled = !state.selected || state.loading || state.inserting;
+  const manual = isManualOffer();
+  const selected = currentSelection();
+  find('offer-settings').hidden = !isOffer;
+  find('manual').hidden = !manual;
+  ['results', 'search-label', 'filters'].forEach((name) => { find(name).hidden = manual; });
+  ['offer-name', 'offer-id'].forEach((name) => {
+    find(name).disabled = !manual || !state.actions || state.inserting;
+  });
+  root.querySelectorAll('[name="offer-source"]').forEach((input) => {
+    input.disabled = state.inserting;
+  });
+  find('actionbar').hidden = !isOffer && !selected;
+  button.textContent = isOffer ? 'Insert Offer ID' : 'Insert Product';
+  button.disabled = !selected || !state.actions || (!manual && state.loading) || state.inserting;
   selection.classList.remove('picker-invalid');
   if (state.inserting) {
     selection.textContent = 'Sending selection to the editor...';
-  } else if (state.loading) {
+  } else if (manual && !state.actions) {
+    selection.textContent = 'Cannot insert: editor connection unavailable.';
+  } else if (!manual && state.loading) {
     selection.textContent = 'Connecting or loading records...';
-  } else if (!state.loaded) {
-    selection.textContent = 'Catalog unavailable. Use Retry loading before inserting.';
-  } else if (!state.selected) {
+  } else if (!manual && !state.loaded) {
+    selection.textContent = isOffer
+      ? 'Catalog unavailable. Enter an offer manually or retry loading.'
+      : 'Catalog unavailable. Use Retry loading before inserting.';
+  } else if (!selected) {
     selection.textContent = `Select ${isOffer ? 'an offer' : 'a product'} to enable Insert.`;
   }
   find('instructions').textContent = isOffer
-    ? 'Place the cursor in the value cell of a promo or offer Section Metadata row. Only Name:ID is inserted; no row, copy, or CTA is created. Existing values do not update automatically.'
+    ? 'Choose either a product offer or manual entry. Place the cursor in the value cell of an offer Section Metadata row in the hero section, then click Insert Offer ID. Only Name:ID is inserted for analytics tracking; no row, visible offer content, CTA, or product association is created. Existing values do not update automatically.'
     : 'Use product references in product-summary, cards (product), product-rail, product-picker, account-selector, and account-comparison. Place the cursor in the intended product-reference cell before inserting. For cards (product) and product-picker, use one product per row. This inserts a structured product link, not a product page link.';
-  if (!state.selected) {
+  if (manual && !selected.offer.offerName && !selected.offer.offerId) {
+    button.disabled = true;
+    if (state.actions) selection.textContent = 'Enter Offer Name and Offer ID to enable Insert.';
+    content.replaceChildren(createElement('p', {}, 'Enter the offer name and ID to preview the analytics value.'));
+    return;
+  }
+  if (!selected) {
     content.replaceChildren(createElement('p', {}, `Select ${isOffer ? 'an offer' : 'a product'} to review its details.`));
     return;
   }
-  const { product, offer } = state.selected;
+  const { product, offer } = selected;
   const details = createElement('dl');
-  addDetail(details, 'Product', product.name || product.shortName || product.path);
-  addDetail(details, 'Short name', product.shortName);
-  addDetail(details, 'Path', product.path);
-  addDetail(details, 'Product code', product.productCode);
-  addDetail(details, 'Category', product.categoryLabel || product.category);
-  addDetail(details, 'Persona', product.persona);
-  addDetail(details, 'Variant of', product.variantOf);
-  addDetail(details, 'Tagline', product.tagline);
+  if (product) {
+    addDetail(details, 'Product', product.name || product.shortName || product.path);
+    addDetail(details, 'Short name', product.shortName);
+    addDetail(details, 'Path', product.path);
+    addDetail(details, 'Product code', product.productCode);
+    addDetail(details, 'Category', product.categoryLabel || product.category);
+    addDetail(details, 'Persona', product.persona);
+    addDetail(details, 'Variant of', product.variantOf);
+    addDetail(details, 'Tagline', product.tagline);
+  }
   const selectedOffers = offer ? [offer] : product.offers;
   selectedOffers.forEach((entry) => {
-    addDetail(details, 'Offer name', entry.offerName);
+    addDetail(details, 'Offer Name', entry.offerName);
     addDetail(details, 'Offer ID', entry.offerId);
     addDetail(details, 'Offer headline', entry.offerHeadline);
     addDetail(details, 'Offer badge', entry.offerBadge);
@@ -95,10 +128,13 @@ function renderDetails() {
     if (offer?.error) throw new Error(offer.error);
     const output = offer ? offerValue(offer) : product.path;
     if (!offer) addDetail(details, 'Link destination', productURL(product.path, state.origin));
-    content.append(createElement('h3', {}, 'Exact insertion output'), createElement('pre', {}, output));
-    if (!state.loading && !state.inserting) {
+    content.append(
+      createElement('h3', {}, isOffer ? 'Exact analytics value (Name:ID)' : 'Exact insertion output'),
+      createElement('pre', {}, output),
+    );
+    if (state.actions && (manual || !state.loading) && !state.inserting) {
       selection.replaceChildren(
-        `Ready to insert ${isOffer ? 'offer' : 'product'}: `,
+        `Ready to insert ${isOffer ? 'offer ID' : 'product'}: `,
         createElement('code', {}, output),
       );
     }
@@ -185,7 +221,7 @@ function setLoading(loading) {
   find('results').setAttribute('aria-busy', loading);
   controls.forEach((name) => { find(name).disabled = loading || !state.loaded; });
   root.querySelectorAll('[name="mode"]').forEach((input) => {
-    input.disabled = loading || !state.loaded;
+    input.disabled = input.value === 'offers' ? !state.actions : loading || !state.loaded;
   });
   find('clear').disabled = loading || !state.loaded;
   find('retry').disabled = loading || !state.actions;
@@ -226,12 +262,13 @@ async function refresh() {
 }
 
 async function insert() {
-  if (!state.selected || state.loading || state.inserting || find('insert').disabled) return;
+  const selected = currentSelection();
+  if (!selected || !state.actions || state.inserting || find('insert').disabled) return;
   showError();
   state.inserting = true;
   renderDetails();
   try {
-    const { product, offer } = state.selected;
+    const { product, offer } = selected;
     if (offer) {
       await state.actions.sendText(offerValue(offer));
     } else {
@@ -300,7 +337,13 @@ find('clear').addEventListener('click', () => {
   find('search').focus();
 });
 find('retry').addEventListener('click', refresh);
-find('insert').addEventListener('click', insert);
+find('insert').addEventListener('click', () => insert());
+root.querySelectorAll('[name="offer-source"]').forEach((input) => {
+  input.addEventListener('change', renderDetails);
+});
+['offer-name', 'offer-id'].forEach((name) => {
+  find(name).addEventListener('input', renderDetails);
+});
 new ResizeObserver(() => {
   root.style.setProperty('--picker-action-height', `${find('actionbar').offsetHeight}px`);
 }).observe(find('actionbar'));
