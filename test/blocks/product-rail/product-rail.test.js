@@ -279,6 +279,61 @@ describe('product-rail decorate', () => {
     expect(block.innerHTML).toContain('fee-details');
   });
 
+  test('an authored fee-disclaimer row replaces the generated note only on that rail', async () => {
+    getProduct.mockResolvedValue({
+      ...BASE, feeDisclaimer: 'Shared fee copy.', feeDetailsUrl: '/shared-fees',
+    });
+    const block = makeBlock();
+    block.insertAdjacentHTML('beforeend', '<div><div>fee-disclaimer</div><div><p>Page fee copy. <a href="#fees">Fee details</a>.</p></div></div><div><div><p>Additional page copy.</p></div></div>');
+    placeInDocument(block);
+    await decorate(block);
+    expect(block.textContent).toContain('Page fee copy.');
+    expect(block.textContent).not.toContain('Shared fee copy.');
+    expect(block.textContent).not.toContain('fee-disclaimer');
+    expect(block.querySelector('a[href="#fees"]').textContent).toBe('Fee details');
+    expect(block.textContent).toContain('Additional page copy.');
+    expect(block.querySelector('.product-rail-fee sup').textContent).toBe('*');
+    expect(block.querySelectorAll('.product-rail-note sup')).toHaveLength(1);
+    expect(block.querySelector('.product-rail-note p p')).toBeNull();
+  });
+
+  test.each([
+    '<div class="disclaimers"><div><div><p>*</p></div><div><p>Monthly fee conditions. Further details.</p></div></div></div>',
+    '<div class="disclaimers"><details><ul><li id="legal-asterisk" data-label="*"><p><span>*) </span>Monthly fee conditions. Further details.</p></li></ul></details></div>',
+  ])('links fee markers to the matching asterisk disclaimer before or after decoration', async (legal) => {
+    getProduct.mockResolvedValue({ ...BASE, feeDisclaimer: 'Monthly fee conditions.' });
+    const block = makeBlock();
+    placeInDocument(block);
+    document.querySelector('main').insertAdjacentHTML('beforeend', legal);
+    await decorate(block);
+    const links = block.querySelectorAll('sup a.footnote[href="#legal-asterisk"]');
+    expect(links).toHaveLength(2);
+    links.forEach((link) => {
+      expect(link.textContent).toBe('*');
+      expect(link.dataset.label).toBe('*');
+    });
+  });
+
+  test('does not link the fee note to an unrelated asterisk disclaimer', async () => {
+    getProduct.mockResolvedValue({ ...BASE, feeDisclaimer: 'Monthly fee conditions.' });
+    const block = makeBlock();
+    placeInDocument(block);
+    document.querySelector('main').insertAdjacentHTML('beforeend', '<div class="disclaimers"><div><div>*</div><div>Unrelated promotion conditions.</div></div></div>');
+    await decorate(block);
+    expect(block.querySelector('.product-rail-fee sup').textContent).toBe('+');
+    expect(block.querySelector('a[href="#legal-asterisk"]')).toBeNull();
+  });
+
+  test('an empty authored fee note retains the shared note', async () => {
+    getProduct.mockResolvedValue({ ...BASE, feeDisclaimer: 'Shared fee copy.' });
+    const block = makeBlock();
+    block.insertAdjacentHTML('beforeend', '<div><div>fee-disclaimer</div><div></div></div>');
+    placeInDocument(block);
+    await decorate(block);
+    expect(block.textContent).toContain('Shared fee copy.');
+    expect(block.textContent).not.toContain('fee-disclaimer');
+  });
+
   test('fee label is a link when detailUrl is set on fee', async () => {
     getProduct.mockResolvedValue({
       ...BASE,

@@ -18,15 +18,29 @@ const picture = (src, alt, eager) => {
 const cell = (html) => `<div>${html}</div>`;
 const row = (...cells) => `<div>${cells.map(cell).join('')}</div>`;
 
-// the fee note's marker can't reuse a label from the page's legal list (live uses + on savings)
-function noteMarker() {
+function noteMarker(copy) {
+  const normalizeCopy = (text) => text.replace(/\s+/g, ' ').trim();
+  const feeCopy = normalizeCopy(copy);
+  const feeDisclaimer = [...document.querySelectorAll('.disclaimers > div, .disclaimers li[data-label]')]
+    .find((item) => {
+      const decorated = 'label' in item.dataset;
+      const label = decorated
+        ? item.dataset.label : normalizeLabel(item.firstElementChild?.textContent || '');
+      const text = decorated
+        ? item.textContent.replace(/^\s*\*\)\s*/, '') : item.children[1]?.textContent || '';
+      return label === '*' && feeCopy && normalizeCopy(text).startsWith(feeCopy);
+    });
+  if (feeDisclaimer) {
+    return '<a href="#legal-asterisk" class="footnote" data-label="*">*</a>';
+  }
+  // Keep a separate marker when the page's legal list does not contain this fee note.
   const taken = new Set([...document.querySelectorAll('.disclaimers > div > div:first-child, .disclaimers li[data-label]')]
     .map((el) => el.dataset.label || normalizeLabel(el.textContent)));
   return ['*', '+', '**'].find((mark) => !taken.has(mark));
 }
 
 // the rail an author would otherwise write row by row, built from the product record
-function railRows(product, ph, eager) {
+function railRows(product, ph, eager, feeNote) {
   const rows = [];
   let offerIndex;
   if (product.cardImage) {
@@ -43,17 +57,20 @@ function railRows(product, ph, eager) {
       : escapeHtml(product.rateFallbackValue);
     rows.push(row(`<p>${expandRefs(escapeHtml(product.rateLabel), product.productPage)}</p>`, `<p>${value}</p>`));
   }
-  // the regular fee's marker points at the fee note below, not the legal list
-  const note = product.feeDisclaimer ? `<sup>${noteMarker()}</sup>` : '';
+  const note = product.feeDisclaimer || feeNote
+    ? `<sup>${noteMarker(product.feeDisclaimer || feeNote.textContent)}</sup>` : '';
   const calculator = modalUrl(product.calculatorUrl);
   product.fees.forEach((fee, i) => {
     const href = (isRebateFee(fee) && calculator) || fee.detailUrl;
     const label = href ? `<a href="${safeUrl(href)}">${escapeHtml(fee.label)}</a>` : escapeHtml(fee.label);
     rows.push(row(`<p>${label}${i ? '' : note}</p>`, `<p>${escapeHtml(fee.displayValue)}${footnoteSup(fee.footnotes, product.productPage)}</p>`));
   });
-  if (product.feeDisclaimer) {
+  if (product.feeDisclaimer || feeNote) {
     const details = product.feeDetailsUrl ? ` <a href="${safeUrl(product.feeDetailsUrl)}">${escapeHtml(ph.viewFeeDetails || 'View the fee details')}</a>.` : '';
-    rows.push(row(`<p>${note} ${escapeHtml(product.feeDisclaimer)}${details}</p>`));
+    const copy = feeNote
+      ? (feeNote.querySelector(':scope > p:only-child') || feeNote).innerHTML
+      : `${escapeHtml(product.feeDisclaimer)}${details}`;
+    rows.push(row(`<p>${note} ${copy}</p>`));
   }
   const apply = product.applyUrl ? `<p class="button-wrapper"><a class="button primary" href="${safeUrl(product.applyUrl)}">${escapeHtml(ph.openAccountOnline || 'Open Account Online')}</a></p>` : '';
   rows.push(row(`${apply}<p class="link-wrapper"><a href="#legal-disclaimers">${escapeHtml(ph.viewLegalDisclaimers || 'View legal disclaimers')}</a></p>`));
@@ -89,15 +106,21 @@ export default async function decorate(block) {
   let offerRow;
   // a record link in the first row builds the rail; rows after it are page copy for above the CTA
   const [lead, ...extra] = [...block.children];
+  // A two-cell fee-disclaimer row overrides only this page's generated fee note.
+  const feeNoteRow = extra.find((r) => r.children.length === 2
+    && r.firstElementChild.textContent.trim() === 'fee-disclaimer');
   const link = lead?.querySelector('a[href*="/products/"]');
   if (link && lead.textContent.trim() === link.textContent.trim()) {
     const product = await getProduct(link.getAttribute('href'));
     if (product) {
       record = product;
-      const { html, offerIndex } = railRows(product, ph, !!block.closest('main > .section.rail'));
+      const eager = !!block.closest('main > .section.rail');
+      const feeNote = feeNoteRow?.lastElementChild;
+      const feeCopy = feeNote?.textContent.trim() ? feeNote : undefined;
+      const { html, offerIndex } = railRows(product, ph, eager, feeCopy);
       block.innerHTML = html;
       offerRow = block.children[offerIndex];
-      block.lastElementChild.before(...extra);
+      block.lastElementChild.before(...extra.filter((r) => r !== feeNoteRow));
     }
     await resolveRefLinks(block);
   }
