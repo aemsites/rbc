@@ -60,7 +60,8 @@ footer .footer-col a {
   font-size: var(--body-font-size-s);
 }
 
-footer .footer-col a::before {
+footer .footer-col a::before,
+footer .footer-col li:where(.footer-inline-links)::before {
   content: "";
   width: 14px;
   height: 14px;
@@ -70,8 +71,20 @@ footer .footer-col a::before {
   transform: rotate(-90deg);
 }
 
-/* links inside a sentence stay inline; only a link that is a whole list item gets the chevron */
-footer .footer-col :is(p, li:has(> a + a)) > a {
+footer .footer-col li:where(.footer-inline-links) {
+  position: relative;
+  padding-inline-start: calc(12px + var(--space-xs));
+  font-size: var(--body-font-size-s);
+
+  &::before {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+  }
+}
+
+/* Sentence links stay inline; their list item owns the chevron. */
+footer .footer-col :is(p, li:where(.footer-inline-links), li:has(> a + a)) > a {
   display: inline;
   text-decoration: underline;
 

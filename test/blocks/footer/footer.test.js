@@ -287,6 +287,28 @@ describe('footer decorate', () => {
     expect(block.querySelector('.footer-columns-band')).toBeNull();
   });
 
+  test.each([
+    ['Use <a href="/selector">FCAC Account Selector</a> to compare accounts', true],
+    ['Utiliser le <a href="/selector">Sélecteur de compte</a> pour comparer les comptes', true],
+    ['Text before <a href="/selector">Selector</a>', true],
+    ['<a href="/selector">Selector</a> text after', true],
+    ['<a href="/accounts">Accounts</a>', false],
+    [' \n <a href="/accounts">Accounts</a> \n ', false],
+  ])('buildColumns: classifies sentence links without changing navigation: %s', async (html, inline) => {
+    getMetadata.mockImplementation((key) => (key === 'footer' ? '/footer-content' : null));
+    loadFragment
+      .mockResolvedValueOnce(makeColFragment(`<h2>Information</h2><ul><li>${html}</li></ul>`))
+      .mockResolvedValueOnce(null);
+    const block = document.createElement('div');
+
+    await decorate(block);
+
+    const li = block.querySelector('.footer-col li');
+    expect(li.classList.contains('footer-inline-links')).toBe(inline);
+    expect(li.innerHTML).toBe(html);
+    expect(li.querySelector('a').getAttribute('href')).toBe(inline ? '/selector' : '/accounts');
+  });
+
   test('buildColumns: section without inner div falls back to section itself', async () => {
     getMetadata.mockImplementation((key) => {
       if (key === 'footer') return '/footer-content';

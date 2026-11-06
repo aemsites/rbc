@@ -1,5 +1,7 @@
 import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
-import { expandRefs, footnoteSup, pageLists } from './footnotes.js';
+import {
+  expandRefs, footnoteSup, pageLists, refIds, stripRefs,
+} from './footnotes.js';
 import offerExpired from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
@@ -9,6 +11,8 @@ const INDEX = '/products/query-index.json';
 // one index holds every language; records live under the language root, e.g. /fr/products/
 const ROOTS = { 'fr-CA': '/fr/', 'zh-Hans': '/sc/', 'zh-Hant': '/tc/' };
 let cache;
+
+export const keyList = (cell) => (cell?.textContent || '').split(',').map((k) => k.trim()).filter(Boolean);
 
 // item cells come back as the structured doc's html: rows of key heading + value
 function parseItem(html) {
@@ -30,7 +34,18 @@ function normalize(row) {
   product.sortOrder = Number(row.sortOrder) || 0;
   product.highlights = (Array.isArray(row.highlights) ? row.highlights : []).map(parseItem);
   product.fees = (Array.isArray(row.fees) ? row.fees : []).map(parseItem)
-    .map((fee) => ({ ...fee, amount: fee.amount === '' ? undefined : Number(fee.amount) }));
+    .map((fee) => {
+      const inlineIds = refIds(fee.label);
+      return {
+        ...fee,
+        ...(inlineIds ? {
+          railLabel: fee.label,
+          label: stripRefs(fee.label),
+          footnotes: [...new Set(keyList({ textContent: `${fee.footnotes || ''},${inlineIds}` }))].join(','),
+        } : {}),
+        amount: fee.amount === '' ? undefined : Number(fee.amount),
+      };
+    });
   return product;
 }
 
@@ -79,8 +94,6 @@ export function calculatorLink(product, text) {
   const href = modalUrl(product.calculatorUrl);
   return href ? createElement('a', { class: 'link cards-product-calculator', href, 'aria-haspopup': 'dialog' }, text) : null;
 }
-
-export const keyList = (cell) => (cell?.textContent || '').split(',').map((k) => k.trim()).filter(Boolean);
 
 // offer footnotes a page lacks link to the offer's page, or the product page if it's off-site
 export const offerLegalPage = (product) => (product.offerDetailsUrl?.startsWith('/')
