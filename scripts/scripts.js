@@ -489,7 +489,7 @@ async function loadEager(doc) {
     if (rail) await loadSection(rail, waitForFirstImage);
   }
 
-  if (window.location.href.includes('/docs/library')) {
+  if (/^\/(?:docs\/library|drafts\/[^/]+\/library)(?:\/|$)/.test(window.location.pathname)) {
     document.body.classList.add('library-page');
   }
 
