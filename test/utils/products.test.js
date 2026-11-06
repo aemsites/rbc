@@ -126,7 +126,19 @@ describe('fetchProducts / getProduct / getProducts', () => {
       path: '/products/visa-gold', sortOrder: '2', highlights: [], fees: [], category: 'credit-card', persona: 'rewards', productCode: 'VG001', offerHeadline: 'Old deal', offerBadge: 'Old', offerEndDate: '2026-10-27',
     },
     {
-      path: '/products/smart-savings', sortOrder: '1', highlights: [], fees: [], category: 'savings', persona: 'general', productCode: 'SS001', offerHeadline: 'Deal', offerEndDate: '2026-10-28',
+      path: '/products/smart-savings',
+      sortOrder: '1',
+      highlights: [],
+      fees: [
+        '<div><div><h3>label</h3></div><div>Seniors[[seniors-rebate]] Rebate</div></div><div><div><h3>footnotes</h3></div><div>other-note, seniors-rebate</div></div><div><div><h3>amount</h3></div><div>8.95</div></div>',
+        '<div><div><h3>label</h3></div><div>Monthly fee</div></div>',
+        '<div><div><h3>label</h3></div><div>Aînés[[seniors-rebate]]</div></div>',
+      ],
+      category: 'savings',
+      persona: 'general',
+      productCode: 'SS001',
+      offerHeadline: 'Deal',
+      offerEndDate: '2026-10-28',
     },
   ];
 
@@ -163,6 +175,23 @@ describe('fetchProducts / getProduct / getProducts', () => {
   test('fetchProducts normalizes path to slug', async () => {
     const products = await fetchProducts();
     expect(products[0].slug).toBe('smart-savings');
+  });
+
+  test('preserves rail label references while providing plain labels and notes to other displays', async () => {
+    const [product] = await fetchProducts();
+    expect(product.fees[0]).toMatchObject({
+      railLabel: 'Seniors[[seniors-rebate]] Rebate',
+      label: 'Seniors Rebate',
+      footnotes: 'other-note,seniors-rebate',
+      amount: 8.95,
+    });
+    expect(product.fees[1].label).toBe('Monthly fee');
+    expect(product.fees[1]).not.toHaveProperty('railLabel');
+    expect(product.fees[2]).toMatchObject({
+      railLabel: 'Aînés[[seniors-rebate]]',
+      label: 'Aînés',
+      footnotes: 'seniors-rebate',
+    });
   });
 
   test('fetchProducts converts sortOrder to number', async () => {

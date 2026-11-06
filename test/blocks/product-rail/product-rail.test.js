@@ -1,7 +1,7 @@
 import decorate from '../../../blocks/product-rail/product-rail.js';
 import { createOptimizedPicture } from '../../../scripts/aem.js';
 import { getProduct, offerCells } from '../../../utils/products.js';
-import { resolveRefLinks } from '../../../utils/footnotes.js';
+import { expandRefs, footnoteSup, resolveRefLinks } from '../../../utils/footnotes.js';
 import { rateSpan } from '../../../utils/rates.js';
 import { trackProduct, trackPromotion } from '../../../scripts/ecommerce-analytics.js';
 
@@ -12,6 +12,7 @@ jest.mock('../../../utils/products.js', () => ({
 }));
 
 jest.mock('../../../utils/footnotes.js', () => ({
+  ...jest.requireActual('../../../utils/footnotes.js'),
   footnoteSup: jest.fn().mockReturnValue(''),
   expandRefs: jest.fn((text) => text || ''),
   resolveRefLinks: jest.fn().mockResolvedValue(undefined),
@@ -76,6 +77,8 @@ function placeInDocument(block) {
 }
 
 beforeEach(() => {
+  footnoteSup.mockReturnValue('');
+  expandRefs.mockImplementation((text) => text || '');
   global.fetch = jest.fn().mockResolvedValue({ ok: false, json: jest.fn() });
   global.IntersectionObserver = jest.fn().mockImplementation(() => ({
     observe: jest.fn(),
@@ -318,6 +321,37 @@ describe('product-rail decorate', () => {
     await decorate(block);
     const feeRow = block.querySelector('.product-rail-fee');
     expect(feeRow).not.toBeNull();
+  });
+
+  test.each([
+    ['Monthly fee with Seniors[[seniors-rebate]] Rebate', 'Monthly fee with Seniors Rebate', ''],
+    ['Frais mensuels après la remise aux aînés[[seniors-rebate]]', 'Frais mensuels après la remise aux aînés', ''],
+    ['Seniors[[seniors-rebate]] Rebate', 'Seniors Rebate', '/senior-details'],
+  ])('places inline legal references in the fee label without duplicating them on the price: %s', async (railLabel, label, detailUrl) => {
+    const actual = jest.requireActual('../../../utils/footnotes.js');
+    footnoteSup.mockImplementation(actual.footnoteSup);
+    expandRefs.mockImplementation(actual.expandRefs);
+    getProduct.mockResolvedValue({
+      ...BASE,
+      fees: [{
+        label, railLabel, detailUrl, displayValue: '$8.95', footnotes: 'seniors-rebate, other-note',
+      }],
+    });
+    const block = makeBlock();
+    placeInDocument(block);
+
+    await decorate(block);
+
+    const feeRow = block.querySelector('.product-rail-fee');
+    const [name, price] = feeRow.children;
+    expect(name.textContent).toBe(label);
+    expect(name.querySelector('sup a').dataset.ref).toBe('seniors-rebate');
+    expect(name.querySelector('sup a').dataset.page).toBe(BASE.productPage);
+    expect(name.querySelector('a a')).toBeNull();
+    expect(price.textContent).toBe('$8.95');
+    expect(price.querySelector('sup a').dataset.ref).toBe('other-note');
+    expect(price.querySelector('[data-ref="seniors-rebate"]')).toBeNull();
+    if (detailUrl) expect(new URL(name.querySelector('a').href).pathname).toBe(detailUrl);
   });
 
   test('creates sticky bar when apply button and main h1 exist', async () => {

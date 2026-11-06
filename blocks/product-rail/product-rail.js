@@ -1,12 +1,12 @@
 import { createOptimizedPicture } from '../../scripts/aem.js';
 import {
-  getProduct, isRebateFee, modalUrl, offerCells,
+  getProduct, isRebateFee, keyList, modalUrl, offerCells,
 } from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion, isProductDetail } from '../../scripts/ecommerce-analytics.js';
 import { rateSpan } from '../../utils/rates.js';
 import {
-  footnoteSup, expandRefs, resolveRefLinks, normalizeLabel,
+  footnoteSup, expandRefs, refIds, resolveRefLinks, normalizeLabel,
 } from '../../utils/footnotes.js';
 import { createElement, escapeHtml, safeUrl } from '../../utils/dom.js';
 
@@ -61,8 +61,15 @@ function railRows(product, ph, eager) {
   const calculator = modalUrl(product.calculatorUrl);
   product.fees.forEach((fee, i) => {
     const href = (isRebateFee(fee) && calculator) || fee.detailUrl;
-    const label = href ? `<a href="${safeUrl(href)}">${escapeHtml(fee.label)}</a>` : escapeHtml(fee.label);
-    rows.push(row(`<p>${label}${i ? '' : note}</p>`, `<p>${escapeHtml(fee.displayValue)}${footnoteSup(fee.footnotes, product.productPage)}</p>`));
+    const labelCopy = escapeHtml(fee.railLabel || fee.label);
+    const label = labelCopy.split(/(\[\[[^\]]+\]\])/g).map((part) => {
+      if (part.startsWith('[[')) return expandRefs(part, product.productPage);
+      return href && part ? `<a href="${safeUrl(href)}">${part}</a>` : part;
+    }).join('');
+    const inlineIds = keyList({ textContent: refIds(fee.railLabel) });
+    const valueIds = keyList({ textContent: fee.footnotes })
+      .filter((id) => !inlineIds.includes(id)).join(',');
+    rows.push(row(`<p>${label}${i ? '' : note}</p>`, `<p>${escapeHtml(fee.displayValue)}${footnoteSup(valueIds, product.productPage)}</p>`));
   });
   if (product.feeDisclaimer) {
     const details = product.feeDetailsUrl ? ` <a href="${safeUrl(product.feeDetailsUrl)}">${escapeHtml(ph.viewFeeDetails || 'View the fee details')}</a>.` : '';
