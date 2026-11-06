@@ -16,7 +16,8 @@
  *   skipped here as well). The Avion and Virtual Visa Debit tile images are CSS backgrounds on the
  *   live page (TILE_IMAGES / inline style), inlined as <img> in the scraped snapshot.
  *
- * Output (content/docs/library/blocks/carousel.plain.html, Carousel (Vantage); content/bank-accounts.plain.html):
+ * Output (content/docs/library/blocks/carousel.plain.html, Carousel (Vantage, Collapsible), as the source
+ * starts collapsed behind its bar):
  *   row 1 (lead, one cell): logo img, p bar line, h2 heading, p copy
  *   rows 2..n (one per tile): h3 + p | tile image
  */
@@ -114,6 +115,6 @@ export default function parse(element, { document }) {
     cells.push([content, img || '']);
   });
 
-  const block = WebImporter.Blocks.createBlock(document, { name: 'Carousel (vantage)', cells });
+  const block = WebImporter.Blocks.createBlock(document, { name: 'Carousel (vantage, collapsible)', cells });
   element.replaceWith(block);
 }

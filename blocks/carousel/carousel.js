@@ -1,9 +1,11 @@
+import { createElement } from '../../utils/dom.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import decorateTile, { tileWords } from '../cards/tiles.js';
 import decorateFlipCard from './flip.js';
 
 // a slide's own controls: its links, and a flip card's turn buttons
 const SLIDE_FOCUSABLE = 'a, .flip-card-toggle';
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function updateActiveSlide(slide) {
   const block = slide.closest('.carousel');
@@ -135,6 +137,68 @@ function createSlide(row, slideIndex, carouselId, tile, words, flip, ph) {
   return slide;
 }
 
+/**
+ * Collapse a vantage carousel behind a toggle built from the lead's lines before its heading.
+ * The block stays expanded when the lead has no heading or nothing before it.
+ * @param {Element} block the decorated carousel
+ */
+function collapse(block) {
+  const lead = block.querySelector('.carousel-lead');
+  const lines = [...lead.children];
+  const headingAt = lines.findIndex((el) => /^H[1-6]$/.test(el.tagName));
+  if (headingAt < 1) return;
+  const label = lines.slice(0, headingAt);
+
+  const parts = label.map((line) => {
+    line.querySelectorAll('a').forEach((a) => a.replaceWith(...a.childNodes));
+    const logo = line.matches('p:has(> :is(picture, img):only-child), picture, img');
+    const part = createElement('span', { class: logo ? 'carousel-toggle-logo' : 'carousel-toggle-text' });
+    part.append(...(line.matches('p') ? line.childNodes : [line]));
+    line.remove();
+    return part;
+  });
+  const toggle = createElement('button', {
+    type: 'button',
+    class: 'carousel-toggle',
+    id: `${block.id}-toggle`,
+    'aria-expanded': 'false',
+    'aria-controls': `${block.id}-panel`,
+  }, parts);
+  const panel = createElement('div', {
+    class: 'carousel-panel',
+    id: `${block.id}-panel`,
+    role: 'region',
+    'aria-roledescription': block.getAttribute('aria-roledescription'),
+    'aria-labelledby': toggle.id,
+  }, [...block.children]);
+  panel.hidden = true;
+  block.removeAttribute('role');
+  block.removeAttribute('aria-roledescription');
+  block.append(toggle, panel);
+
+  let animation;
+  toggle.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(open));
+    const from = panel.hidden ? 0 : panel.getBoundingClientRect().height;
+    animation?.cancel();
+    panel.hidden = false;
+    panel.inert = !open;
+    if (REDUCED_MOTION.matches || !panel.animate) {
+      panel.hidden = !open;
+      return;
+    }
+    const to = open ? panel.scrollHeight : 0;
+    panel.classList.add('carousel-panel-sliding');
+    animation = panel.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 350, easing: 'ease' });
+    animation.onfinish = () => {
+      animation = null;
+      panel.classList.remove('carousel-panel-sliding');
+      panel.hidden = !open;
+    };
+  });
+}
+
 let carouselId = 0;
 export default async function decorate(block) {
   carouselId += 1;
@@ -207,6 +271,7 @@ export default async function decorate(block) {
   container.append(slidesWrapper);
   block.prepend(container);
   if (vantage) block.prepend(block.querySelector('.carousel-lead'));
+  if (vantage && block.classList.contains('collapsible')) collapse(block);
 
   if (!isSingleSlide) bindEvents(block);
   if (pill && !isSingleSlide) autoplay(block, placeholders);
