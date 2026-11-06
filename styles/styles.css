@@ -1080,57 +1080,6 @@ main > .section.strip > .default-content-wrapper {
   mask: url("/icons/check.svg") center / contain no-repeat;
 }
 
-.library-metadata.block {
-  display: none;
-}
-
-/* stylelint-disable no-descending-specificity -- Metadata cells are separate from page-content selectors. */
-.library-page .library-metadata.block {
-  --link-color: var(--rbc-blue);
-  --link-hover-color: var(--rbc-blue-dark);
-
-  display: block;
-  margin-block: var(--space-l);
-  border: 1px solid var(--rbc-grey-300);
-  border-radius: var(--radius-s);
-  padding: var(--space-m);
-  background-color: var(--rbc-cool-white);
-  color: var(--rbc-grey-900);
-  font-size: var(--body-font-size-s);
-  text-align: left;
-}
-
-.library-page .library-metadata > div {
-  display: grid;
-  gap: var(--space-2xs) var(--space-m);
-
-  @media (width >= 768px) {
-    grid-template-columns: 8rem minmax(0, 1fr);
-  }
-}
-
-.library-page .library-metadata > div + div {
-  margin-top: var(--space-m);
-}
-
-.library-page .library-metadata > div > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.library-page .library-metadata > div > div:first-child {
-  font-weight: 700;
-}
-
-.library-page .library-metadata p {
-  margin-block: 0 var(--space-s);
-}
-
-.library-page .library-metadata p:last-child {
-  margin-bottom: 0;
-}
-/* stylelint-enable no-descending-specificity */
-
 [data-tab]:not([data-tab*="default"]) {
   display: none;
 }
