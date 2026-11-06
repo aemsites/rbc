@@ -679,9 +679,18 @@ main > .section:first-of-type {
   margin-top: 0;
 }
 
+main > .section:first-of-type:has(> .default-content-wrapper h1) {
+  margin-bottom: var(--space-s);
+
+  & + .section {
+    margin-top: 0;
+  }
+}
+
 main > .section:first-of-type > :where(.default-content-wrapper) h1 {
   color: var(--rbc-blue);
   margin-top: var(--space-s);
+  margin-bottom: 0;
 }
 
 @media (width >= 768px) {
@@ -1290,6 +1299,10 @@ body:not(.style-guide).library-page > main > .section > .default-content-wrapper
 .table-swipe-controls button:disabled {
   background-color: var(--rbc-grey-300);
   cursor: default;
+}
+
+main > .section:first-of-type:has(> .default-content-wrapper h1) + .section > div:first-child {
+  margin-top: 0;
 }
 
 /* a page whose title sits below a full-bleed block (the homepage) centres it like its intro */
