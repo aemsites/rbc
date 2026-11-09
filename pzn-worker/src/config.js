@@ -66,9 +66,12 @@ export function parseConfig(json, env = {}) {
   const sheet = (Array.isArray(json?.data) && json.data)
     || json?.data?.data || json?.[json?.[':names']?.[0]]?.data || [];
   const pages = new Map();
+  // asked on every page of the family, so a profile remembered from another page still has them
+  const extraKeys = new Map(Object.keys(FAMILIES).map((name) => [name, new Set()]));
   sheet.forEach((row) => {
     const agent = String((env.PZN_ENV && row[`${env.PZN_ENV}-agent`]) || row.agent || '').trim();
     if (!agent) return;
+    const keys = list(String(row['decision-keys'] || '').replace(/\|/g, ','));
     const test = {
       slot: String(row.slot || 'hero').trim(),
       agent,
@@ -83,10 +86,15 @@ export function parseConfig(json, env = {}) {
         });
       }
       const page = pages.get(path);
+      keys.forEach((key) => extraKeys.get(page.family.mapper).add(key));
       if (test.slot === PROSPECT_TEST) page.prospectTest = test;
       else if (test.slot === PROSPECT_ENGINE) page.prospectEngine = test;
       else page.rows.push(test);
     });
+  });
+  pages.forEach((page) => {
+    const base = page.family.decisionLogic.split('|');
+    page.decisionLogic = [...new Set([...base, ...extraKeys.get(page.family.mapper)])].join('|');
   });
   return { pages };
 }

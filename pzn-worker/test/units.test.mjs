@@ -122,6 +122,19 @@ describe('config and signals', () => {
     assert.equal(pages.get('/bank-accounts/savings-accounts').rows[0].audience, null);
   });
 
+  test('decision keys from the sheet are added to the family\'s, on every page of that family', () => {
+    const { pages } = parseConfig({
+      data: [
+        { page: '/a', slot: 'hero', agent: 'a-1', 'decision-keys': 'newKey | AGrQuIjdEunH' },
+        { page: '/b', slot: 'hero', agent: 'a-2', 'decision-keys': 'otherKey' },
+        { page: '/personal', slot: 'hero', agent: 'a-3' },
+      ],
+    });
+    assert.equal(pages.get('/a').decisionLogic, 'AGrQuIjdEunH|pIXOKGSsEcqf|newKey|otherKey');
+    assert.equal(pages.get('/b').decisionLogic, pages.get('/a').decisionLogic);
+    assert.equal(pages.get('/personal').decisionLogic, 'HqHFUELLCdXm|AGrQuIjdEunH|BeIHCgQcdhxs');
+  });
+
   test('a deployment reads its own agent column', () => {
     const book = { data: [{ ...WORKBOOK.data.find((r) => r.agent === 'a-student'), 'stage-agent': 'a-dev' }] };
     assert.equal(parseConfig(book, { PZN_ENV: 'stage' }).pages.get('/bank-accounts/chequing-accounts').rows[0].agent, 'a-dev');

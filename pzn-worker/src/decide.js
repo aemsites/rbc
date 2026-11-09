@@ -195,7 +195,7 @@ export default async function decide({
       if (profile) out.profileSource = 'traits';
       if (!profile && clientId) {
         const rules = await rulesEngine(env, budget, {
-          gaClientId: clientId, decisionLogic: family.decisionLogic, userAgent,
+          gaClientId: clientId, decisionLogic: page.decisionLogic, userAgent,
         });
         out.rules = rules.status;
         profile = mapper.fromRules(rules.data);
@@ -237,6 +237,6 @@ export default async function decide({
   const lookupFailed = budget.stages.some((s) => FAILED(s.status) && !s.name.startsWith('conductrics'))
     || out.strategy.some((s) => FAILED(s.status));
   out.persist = !preview && !lookupFailed;
-  out.profiles = { ...(session?.profiles || {}), [mapperKey]: slim(profile, family.decisionLogic) };
+  out.profiles = { ...(session?.profiles || {}), [mapperKey]: slim(profile, page.decisionLogic) };
   return out;
 }
