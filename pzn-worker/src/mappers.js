@@ -21,8 +21,10 @@ const client = (segment, extra = {}) => {
 export function prospect(segment, extra = {}, lobs = PROSPECT_LOBS) {
   const lob = lobs[segment];
   if (!lob) return null;
+  // the Prospect Engine's guess is a potential prospect; RBC's cookie names a confirmed one
+  const audience = extra.source === 'pe' ? lob.replace(/^prospect_/, 'potential_') : lob;
   return {
-    kind: 'prospect', lob: 'prospect', audience: lob, segment, vars: { segment }, ...extra,
+    kind: 'prospect', lob: 'prospect', audience, segment, vars: { segment }, ...extra,
   };
 }
 
@@ -62,7 +64,7 @@ export const MAPPERS = {
     prospectLobs: HOMEPAGE_PROSPECT_LOBS,
     fromTraits(traits) {
       return traits.type === 'prospect'
-        ? prospect(traits.segment, { source: 'traits' }, HOMEPAGE_PROSPECT_LOBS)
+        ? prospect(traits.segment, { source: traits.origin === 'pe' ? 'pe' : 'traits' }, HOMEPAGE_PROSPECT_LOBS)
         : null;
     },
     fromRules(data) {

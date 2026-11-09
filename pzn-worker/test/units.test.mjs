@@ -71,6 +71,15 @@ describe('mappers', () => {
     assert.equal(MAPPERS.pba.fromRules({ AGrQuIjdEunH: 'youth', pIXOKGSsEcqf: 'pba' }).kind, 'generic');
   });
 
+  test('a prospect is confirmed from RBC\'s cookie and potential from the Prospect Engine', () => {
+    ['pba', 'homepage'].forEach((name) => {
+      const { fromTraits } = MAPPERS[name];
+      const cookie = (value) => parseTraits({ 'c-traits-list': value });
+      like(fromTraits(cookie('visitorsegment:student')), { audience: 'prospect_student', source: 'traits' });
+      like(fromTraits(cookie('visitorsegment:student-p')), { audience: 'potential_student', source: 'pe' });
+    });
+  });
+
   test('homepage: model outputs map to their audiences and variant parts', () => {
     const { fromRules } = MAPPERS.homepage;
     like(fromRules({ HqHFUELLCdXm: 'default', AGrQuIjdEunH: 'senior' }), { lob: 'accounts', audience: 'senior' });
@@ -119,7 +128,8 @@ describe('config and signals', () => {
     assert.deepEqual(accounts.rows.map((r) => r.slot), ['tab', 'tiles']);
     assert.equal(pages.get('/personal').family.mapper, 'homepage');
     assert.equal(pages.get('/fr/comptes-bancaires/comptes-de-cheques').prospectEngine, null);
-    assert.equal(pages.get('/bank-accounts/savings-accounts').rows[0].audience, null);
+    assert.deepEqual(pages.get('/bank-accounts/savings-accounts').rows[0].audiences, []);
+    assert.deepEqual(pages.get('/bank-accounts/chequing-accounts').rows.find((r) => r.agent === 'a-p-newcomer').audiences, ['prospect_newcomer', 'potential_newcomer']);
   });
 
   test('decision keys from the sheet are added to the family\'s, on every page of that family', () => {

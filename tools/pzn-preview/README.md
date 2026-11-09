@@ -6,7 +6,9 @@ the sidekick. Everything renders in the same tab: the panel reloads the page wit
 `pzn-slot` sections before decoration, the way the edge worker does. The panel reopens itself
 after the reload. Production hosts ignore the parameter.
 
-- **Audience**: one of the page's audiences from `/pzn-config` (or a Quebec visitor). The panel
+- **Audience**: one of the page's audiences from `/pzn-config`, grouped as existing clients,
+  confirmed prospects (asked as `student`) and potential prospects (asked as `student-p`, as the
+  Prospect Engine would say), or a Quebec visitor. The panel
   asks the preview worker what that visitor gets with the sheet's `stage-agent` agents, shows why
   (profile, strategy, each agent's arm), and previews the result.
 - **Variant**: that audience's arms from the sheet's `variants` column, with `{segment}`, `{pid}`

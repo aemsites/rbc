@@ -89,7 +89,7 @@ test('rules null runs the prospect chain: pure-prospect A, gate B, engine, then 
   // remembered with the profile, so the next page still sends them
   assert.equal(decision.profiles.pba.pe.nEwFieLd, 'Later');
   assert.deepEqual(decision.strategy.map((s) => s.action), ['next', 'engine']);
-  like(decision.profile, { kind: 'prospect', audience: 'prospect_newcomer', source: 'pe' });
+  like(decision.profile, { kind: 'prospect', audience: 'potential_newcomer', source: 'pe' });
   assert.deepEqual(decision.slots, { hero: 'newcomer' });
 });
 
@@ -121,13 +121,21 @@ test('no consent still runs the non-personalized pure-prospect test, nothing els
   assert.equal(decision.persist, undefined);
 });
 
-test('every agent the visitor qualifies for is asked in one call', async () => {
-  const { decision, calls } = await run('/bank-accounts', {
+test('a potential prospect gets the tiles agent, a confirmed one the tab agent', async () => {
+  const potential = await run('/bank-accounts', {
     jar: traits('visitorsegment:student-p'),
     handlers: { conductrics: conductricsAnswer({ 'a-tiles-student': 'C' }) },
   });
-  assert.deepEqual(calls[0].body.commands, [{ a: 'a-p-student' }, { a: 'a-tiles-student' }]);
-  assert.deepEqual(decision.slots, { tiles: 'student-offer-driven' });
+  assert.deepEqual(potential.calls[0].body.commands, [{ a: 'a-tiles-student' }]);
+  like(potential.decision.profile, { audience: 'potential_student' });
+  assert.deepEqual(potential.decision.slots, { tiles: 'student-offer-driven' });
+
+  const confirmed = await run('/bank-accounts', {
+    jar: traits('visitorsegment:student'),
+    handlers: { conductrics: conductricsAnswer({ 'a-p-student': 'B' }) },
+  });
+  assert.deepEqual(confirmed.calls[0].body.commands, [{ a: 'a-p-student' }]);
+  like(confirmed.decision.profile, { audience: 'prospect_student' });
 });
 
 test('agents for slots the page lacks are never asked', async () => {

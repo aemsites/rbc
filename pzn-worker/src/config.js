@@ -75,7 +75,7 @@ export function parseConfig(json, env = {}) {
     const test = {
       slot: String(row.slot || 'hero').trim(),
       agent,
-      audience: String(row.audience || '').trim() || null,
+      audiences: list(row.audience),
       arms: parseArms(row.variants),
     };
     // one row can serve several pages, e.g. a page and its French counterpart
