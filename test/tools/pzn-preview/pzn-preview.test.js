@@ -81,3 +81,28 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     global.fetch = originalFetch;
   }
 });
+
+test('asks the worker with a string URL, since RBC wraps fetch and splits its first argument', async () => {
+  window.history.replaceState({}, '', '/personal');
+  document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async (url) => {
+    const [path] = url.split('?');
+    return path === '/pzn-config.json'
+      ? { ok: true, json: async () => config }
+      : { status: 200, headers: { get: () => '{}' } };
+  });
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    root.querySelector('[name="check-all"]').click();
+    for (let i = 0; i < 10; i += 1) await flush(); // eslint-disable-line no-await-in-loop
+    expect(root.querySelector('.pzn-status').textContent).toBe('');
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('segment=student-p'), expect.anything());
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
