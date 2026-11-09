@@ -222,6 +222,7 @@ describe('origin, as Adobe\'s EDS worker', () => {
     assert.equal(edgeRule(...at('https://www.x.com/drafts/a')).status, 404);
     assert.equal(edgeRule(...at('https://www.x.com/.rum/1', 'PUT')).status, 405);
     assert.equal(edgeRule(...at('https://www.x.com/a?b=1')), null);
+    assert.equal(edgeRule(...at('http://localhost:8787/a')), null);
   });
 
   test('pages lose their query; media and JSON keep the parameters that change them', () => {

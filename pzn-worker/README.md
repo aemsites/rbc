@@ -53,8 +53,9 @@ One row per test. If a visitor qualifies for more than one agent on a slot, the 
 
 The worker asks every agent registered for the page's slots in one call and sends everything it
 knows about the visitor as traits: the segment (`visitorsegment:student-c` client,
-`student-p` from the Prospect Engine, `student` from RBC's cookie), the Rules Engine answer
-(`hqhfuellcdxm:nba_cards`), Prospect Engine attributes and the cookie traits
+`student-p` from the Prospect Engine, `student` from RBC's cookie), every field of the Rules
+Engine and Prospect Engine answers by its lowercased name (`hqhfuellcdxm:nba_cards`,
+`xieyqfbtfmaz:mass`), so a new field needs no worker change, and the cookie traits
 (`cust/visitorsegment:student-c`). Each agent's targeting in Conductrics decides who it answers
 for. An arm named after a fragment (`hisa`) shows that fragment; `default` or `control` shows the
 authored default.

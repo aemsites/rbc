@@ -7,7 +7,8 @@ const KEPT = { media: ['format', 'height', 'optimize', 'width'], json: ['limit',
 
 /** A response that ends the request before it reaches EDS, or null. */
 export function edgeRule(request, url) {
-  if (url.port) {
+  // `wrangler dev` serves on a port, so local testing keeps it
+  if (url.port && url.hostname !== 'localhost') {
     const to = new URL(url);
     to.port = '';
     return new Response(`Moved permanently to ${to.href}`, { status: 301, headers: { location: to.href } });

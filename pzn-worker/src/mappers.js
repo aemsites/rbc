@@ -123,17 +123,18 @@ export function conductricsTraits(profile) {
     `visitorsegment:${profile.segment}${suffix}`,
     source && `segment-source:${source}`,
     profile.pixo && `pixokgssecqf:${profile.pixo}`,
+    // the engine's attributes as RBC's cookie keeps them; a fresh answer goes out in modelTraits
     profile.att1 && `xvdyzsdaiclq:${profile.att1}`,
     profile.att2 && `wgnedcqtaozb:${profile.att2}`,
   ].filter(Boolean);
 }
 
 /**
- * The Rules Engine's answer as traits, so an agent can target `hqhfuellcdxm:nba_cards` itself
- * instead of the sheet saying which visitors it is for.
+ * The Rules Engine's and Prospect Engine's answers as traits, every field by its lowercased name,
+ * so an agent can target `hqhfuellcdxm:nba_cards` or `xieyqfbtfmaz:mass` without a worker change.
  */
 export function modelTraits(profile) {
-  return Object.entries(profile?.model || {})
+  return Object.entries({ ...profile?.model, ...profile?.pe })
     .filter(([, value]) => ['string', 'number'].includes(typeof value) && value !== '')
     .map(([key, value]) => `${key.toLowerCase()}:${String(value).toLowerCase()}`);
 }
