@@ -9,7 +9,7 @@ import {
 } from '../../utils/footnotes.js';
 import {
   getProduct, getProducts, monthlyFees, pickHighlights, keyList, offerLegalPage, isPrice, zeroPrice,
-  calculatorLink, cardFootnotes, rebateFootnotes as rebateNote,
+  calculatorLink, cardFootnotes, rebateFootnotes as rebateNote, seniorsFee,
 } from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
@@ -35,7 +35,7 @@ function offerLink(product, text) {
 }
 
 // unit 'label' spells out the fee under the amount ("monthly fee") instead of "/mo" beside it
-function priceLine(product, ph, unit) {
+function priceLine(product, ph, unit, seniors) {
   const {
     regular, rebate, regularFootnotes, rebateFootnotes,
   } = monthlyFees(product);
@@ -46,8 +46,13 @@ function priceLine(product, ph, unit) {
   const amount = (value, footnotes) => (unit === 'label'
     ? `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong><span class="cards-product-unit">${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${sup(footnotes)}</span></span>`
     : `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong>${per(value)}${sup(footnotes)}</span>`);
-  if (!rebate || rebate === regular) return `<p class="cards-product-price">${amount(price, regularFootnotes)}</p>`;
-  return `<p class="cards-product-price cards-product-price-split">${amount(price, regularFootnotes)}
+  const senior = seniors && seniorsFee(product);
+  const regularAmount = senior
+    ? `<span class="cards-product-regular">${amount(price, regularFootnotes)}
+      <span class="cards-product-seniors">${escapeHtml(senior.displayValue)}${per(senior.displayValue)} ${escapeHtml(ph.forSeniors || 'for seniors 65+')}${sup(senior.footnotes)}</span></span>`
+    : amount(price, regularFootnotes);
+  if (!rebate || rebate === regular) return `<p class="cards-product-price">${regularAmount}</p>`;
+  return `<p class="cards-product-price cards-product-price-split">${regularAmount}
     <em class="cards-product-or">${escapeHtml(ph.or || 'or')}</em>
     <span class="cards-product-rebate">${amount(rebate, rebateNote(product, rebateFootnotes))}
     <span class="cards-product-rebate-label">${escapeHtml(ph.withTheValueProgram || 'with the Value Program')}</span></span></p>`;
@@ -146,9 +151,11 @@ function productBody(product, ph, variant, keys = [], options = {}) {
     ? `<p class="cards-product-caption"><em>${expandRefs(escapeHtml(product.offerCaption), offerPage)}</em></p>` : '';
   const actions = links.length ? `<div class="cards-product-actions">${outer(links)}</div>` : `${product.applyUrl ? button(cta, product.applyUrl, 'primary') : ''}
     <p class="link-wrapper"><a href="${productLink}">${escapeHtml(ph.viewMoreAccountBenefits || 'View More Account Benefits')}</a></p>`;
-  return `${eyebrow.length ? outer(eyebrow) : cardLabel(product, ph, options.label)}<h3>${name}</h3>
+  const ribbon = eyebrow.find((el) => labelKind(el) === 'tag');
+  const lead = eyebrow.filter((el) => el !== ribbon);
+  return `${ribbon ? `<p class="cards-product-ribbon">${escapeHtml(ribbon.textContent.trim())}</p>` : ''}${lead.length ? outer(lead) : cardLabel(product, ph, options.label)}<h3>${name}</h3>
     ${lines.length ? outer(lines) : `<p>${escapeHtml(product.tagline)}</p>`}${list ? list.outerHTML : `<ul>${highlights}</ul>`}
-    ${waiverLines(product, ph, options.all || [])}${badge}${caption}${priceLine(product, ph, options.unit)}${note}${actions}`;
+    ${waiverLines(product, ph, options.all || [])}${badge}${caption}${priceLine(product, ph, options.unit, options.seniors)}${note}${actions}`;
 }
 
 const CONFIG_KEYS = ['category', 'persona', 'cta'];
@@ -180,6 +187,7 @@ async function renderProductRows(block) {
     label: block.classList.contains('no-label') ? 'none' : undefined,
     offer: !block.classList.contains('no-offer'),
     unit: block.classList.contains('yellow-eyebrow') ? 'label' : undefined,
+    seniors: block.classList.contains('seniors'),
     all: await getProducts(),
   };
   const productLink = (row) => row.firstElementChild?.querySelector('a[href*="/products/"]');
@@ -249,6 +257,8 @@ function decorateProduct(li) {
   const body = li.querySelector('.cards-card-body');
   const heading = body?.querySelector('.cards-card-title');
   if (!heading) return;
+  const ribbon = body.querySelector(':scope > .cards-product-ribbon');
+  if (ribbon) li.prepend(ribbon);
 
   const category = heading.previousElementSibling;
   const tagline = heading.nextElementSibling;

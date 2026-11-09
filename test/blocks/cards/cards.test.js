@@ -1,6 +1,6 @@
 import decorate from '../../../blocks/cards/cards.js';
 import {
-  getProduct, getProducts, monthlyFees, pickHighlights,
+  getProduct, getProducts, monthlyFees, pickHighlights, seniorsFee,
 } from '../../../utils/products.js';
 import { trackProduct, trackPromotion } from '../../../scripts/ecommerce-analytics.js';
 import { readBlockConfig, createOptimizedPicture } from '../../../scripts/aem.js';
@@ -21,6 +21,7 @@ jest.mock('../../../utils/products.js', () => ({
   zeroPrice: jest.fn(() => '$0.00'),
   calculatorLink: jest.fn(() => null),
   cardFootnotes: jest.fn((fee) => fee?.footnotes || ''),
+  seniorsFee: jest.fn(() => undefined),
   rebateFootnotes: jest.fn((product, own) => own),
 }));
 
@@ -382,6 +383,27 @@ describe('decorate – yellow-eyebrow', () => {
 // Product cards – renderProductRows & decorateProduct
 // =================================================================
 describe('decorate – product', () => {
+  test('a bold underlined line above the product link becomes the card ribbon', async () => {
+    const block = buildProductBlock();
+    block.firstElementChild.firstElementChild.innerHTML = '<p><u><strong>Featured Offer</strong></u></p><p><a href="/products/test">/products/test</a></p>';
+    await decorate(block);
+    const li = block.querySelector('ul > li');
+    expect(li.firstElementChild.className).toBe('cards-product-ribbon');
+    expect(li.firstElementChild.textContent).toBe('Featured Offer');
+    expect(li.querySelector('.cards-product-category').textContent).toBe('Chequing');
+  });
+
+  test('the seniors variant shows the seniors fee under the price', async () => {
+    seniorsFee.mockReturnValue({ displayValue: '$12.95', footnotes: 'seniors-rebate' });
+    const plain = buildProductBlock();
+    await decorate(plain);
+    expect(plain.querySelector('.cards-product-seniors')).toBeNull();
+    const seniors = buildProductBlock('seniors');
+    await decorate(seniors);
+    expect(seniors.querySelector('.cards-product-regular .cards-product-seniors').textContent).toContain('$12.95 for seniors 65+');
+    seniorsFee.mockReturnValue(undefined);
+  });
+
   test('calls getProduct and renders a ul', async () => {
     const block = buildProductBlock();
     await decorate(block);

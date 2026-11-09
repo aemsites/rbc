@@ -71,7 +71,9 @@ test('rules null runs the prospect chain: pure-prospect A, gate B, engine, then 
     jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
     handlers: {
       rules: () => new Response('null'),
-      pe: () => ({ xieyqfbtfmAZ: 'newcomer', xVDyzSDAiclQ: 'feature', WgneDCQtAOzb: 'fee' }),
+      pe: () => ({
+        xieyqfbtfmAZ: 'newcomer', xVDyzSDAiclQ: 'feature', WgneDCQtAOzb: 'fee', nEwFieLd: 'Later',
+      }),
       conductrics: conductricsAnswer({ 'a-pure': 'A', 'a-gate': 'B', 'a-p-newcomer': 'B' }),
     },
   });
@@ -79,7 +81,13 @@ test('rules null runs the prospect chain: pure-prospect A, gate B, engine, then 
   assert.deepEqual(calls[3].body, {
     ipAddress: '24.114.0.10', campaignInd: 0, studentInd: 0, newcomerInd: 0,
   });
-  assert.deepEqual(calls[4].body.traits, ['visitorsegment:newcomer-p', 'segment-source:prospect', 'xvdyzsdaiclq:feature', 'wgnedcqtaozb:fee']);
+  // every engine field goes out by its lowercased name, including ones the worker never heard of
+  assert.deepEqual(calls[4].body.traits, [
+    'visitorsegment:newcomer-p', 'segment-source:prospect', 'xvdyzsdaiclq:feature', 'wgnedcqtaozb:fee',
+    'xieyqfbtfmaz:newcomer', 'newfield:later',
+  ]);
+  // remembered with the profile, so the next page still sends them
+  assert.equal(decision.profiles.pba.pe.nEwFieLd, 'Later');
   assert.deepEqual(decision.strategy.map((s) => s.action), ['next', 'engine']);
   like(decision.profile, { kind: 'prospect', audience: 'prospect_newcomer', source: 'pe' });
   assert.deepEqual(decision.slots, { hero: 'newcomer' });
