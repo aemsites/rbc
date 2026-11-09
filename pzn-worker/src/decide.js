@@ -218,7 +218,7 @@ export default async function decide({
   if (!profile.invalid && !['generic', 'help'].includes(profile.kind)) {
     const present = await slotsPromise;
     const tests = page.rows.filter((test) => present.has(test.slot)
-      && (!test.audience || test.audience === profile.audience));
+      && (!test.audiences.length || test.audiences.includes(profile.audience)));
     const agents = [...new Set(tests.map((t) => t.agent))];
     const picked = agents.length ? await armsFor(agents, profile) : {};
     tests.forEach((test) => {

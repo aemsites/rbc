@@ -10,7 +10,7 @@ const config = {
       page: '/personal', slot: 'hero', audience: 'prospect_student', 'stage-agent': 'a-ps', variants: 'B: student, C: student',
     },
     {
-      page: '/personal', slot: 'tiles', audience: 'prospect_student', 'stage-agent': 'a-tiles', variants: 'B: {segment}-offer-driven',
+      page: '/personal', slot: 'tiles', audience: 'potential_student', 'stage-agent': 'a-tiles', variants: 'B: {segment}-offer-driven',
     },
     {
       page: '/bank-accounts', slot: 'hero', audience: 'student', agent: 'a-other',
@@ -33,7 +33,9 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     const { audience, detail, variant } = root.querySelector('form').elements;
     const options = () => [...variant.options].map((o) => [o.value, o.textContent]);
 
-    expect([...audience.options].map((o) => o.value)).toEqual(['', 'nba_cards', 'prospect_student']);
+    expect([...audience.options].map((o) => o.value)).toEqual(['', 'nba_cards', 'prospect_student', 'potential_student']);
+    expect([...audience.querySelectorAll('optgroup')].map((g) => [g.label, g.textContent]))
+      .toEqual([['Existing clients', 'nba cards'], ['Confirmed prospects', 'student'], ['Potential prospects', 'student']]);
     expect(options()).toEqual([['', 'As Conductrics decides']]);
 
     audience.value = 'nba_cards';
@@ -62,7 +64,12 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     worker.click();
     const opened = new URL(worker.href);
     expect(opened.origin).toBe('https://rbc-pzn-stage.aem-poc-lab.workers.dev');
-    expect(opened.searchParams.get('segment')).toBe('student-p');
+    // a confirmed prospect is RBC's cookie segment as is; a potential one carries the engine's -p
+    expect(opened.searchParams.get('segment')).toBe('student');
+    audience.value = 'potential_student';
+    audience.dispatchEvent(new Event('change'));
+    worker.click();
+    expect(new URL(worker.href).searchParams.get('segment')).toBe('student-p');
     expect(opened.searchParams.get('pzn-variant')).toBe('hero:student');
     root.querySelector('[name="minimize"]').click();
     const host = document.getElementById('pzn-preview');

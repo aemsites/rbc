@@ -11,7 +11,8 @@ it to the HTML before the page streams, so nothing swaps after first paint.
    Cloudflare region does (Quebec opts out). An unknown region or country means no consent.
 3. Profile, cheapest source first:
    - the signed `pzn` session cookie from an earlier page (no calls at all);
-   - RBC's `c-traits-list` cookie (`student-c` is a client, `student`/`student-p` a prospect);
+   - RBC's `c-traits-list` cookie (`student-c` is a client, `student` a confirmed prospect,
+     `student-p` a potential one from the Prospect Engine);
    - the Rules Engine, by GA client id;
    - otherwise RBC's prospect chain, on pages with `prospect-test` / `prospect-engine` rows.
 4. One Conductrics call for every agent on the page's slots, with everything known about the
@@ -69,7 +70,7 @@ Until RBC's agents carry that targeting and those arm names, optional columns fi
 
 | column | |
 |---|---|
-| `audience` | Only ask this agent for this audience: `student`, `newcomer`, `senior`, `mass`, `prospect_<segment>`, `nba_cards`, `nba_investments`, `mortgageCategory` |
+| `audience` | Only ask this agent for these audiences, comma-separated. Existing clients: `student`, `newcomer`, `senior`, `mass`, `nba_cards`, `nba_investments`, `mortgageCategory`. Confirmed prospects (RBC's cookie names the segment): `prospect_<segment>`. Potential prospects (the Prospect Engine's guess, `-p`): `potential_<segment>`. E.g. `prospect_student, potential_student` for both |
 | `variants` | Arm to fragment, e.g. `B: hisa, D: d2d`; `{segment}`, `{pid}`, `{mmc}` come from the visitor's model output |
 | `<PZN_ENV>-agent` | This deployment's agent code, e.g. `stage-agent` for RBC's DEV agents on the QA worker |
 | `decision-keys` | Extra Rules Engine decision keys, e.g. `newKey, otherKey`, asked on every page of the row's family (homepage or banking). Each answer reaches Conductrics as a trait (`newkey:value`) for agent targeting; a visitor's remembered profile picks them up on their next session |
