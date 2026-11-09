@@ -182,7 +182,8 @@ function pageUrl(variants) {
 }
 
 async function traceOf(url) {
-  const res = await fetch(url, { cache: 'no-store' });
+  // RBC's tag manager wraps fetch and calls .split on the first argument, so pass a string
+  const res = await fetch(url.href, { cache: 'no-store' });
   const header = res.headers.get('x-pzn-trace');
   if (!header) throw new Error(`No trace from ${url.host} (${res.status})`);
   return JSON.parse(header);
