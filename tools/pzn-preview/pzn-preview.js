@@ -109,14 +109,14 @@ function visitorQuery(audience, detail) {
   const segment = audienceLabel(audience).replace(/ /g, '-');
   if (groupOf(audience) === 'potential_') return { segment: `${segment}-p` };
   if (groupOf(audience) === 'prospect_') return { segment };
-  if (!homepage) return { segment: `${audience}-c` };
+  if (!homepage) return { segment: `${segment}-c` };
   const value = detail || DETAILS[audience]?.value;
   const models = {
     nba_cards: `HqHFUELLCdXm:nba_cards,nba_cards:${value}`,
     nba_investments: 'HqHFUELLCdXm:nba_investments,BeIHCgQcdhxs:fs',
     mortgageCategory: `HqHFUELLCdXm:mortgageCategory,mortgageCategory:${value}`,
   };
-  return { model: models[audience] || `HqHFUELLCdXm:default,AGrQuIjdEunH:${audience}` };
+  return { model: models[audience] || `HqHFUELLCdXm:default,AGrQuIjdEunH:${segment}` };
 }
 
 function visitor() {

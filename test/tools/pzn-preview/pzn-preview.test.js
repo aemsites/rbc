@@ -15,6 +15,9 @@ const config = {
     {
       page: '/bank-accounts', slot: 'hero', audience: 'student', agent: 'a-other',
     },
+    {
+      page: '/personal', slot: 'hero', audience: 'international_student', 'stage-agent': 'a-intl',
+    },
   ],
 };
 
@@ -33,9 +36,9 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     const { audience, detail, variant } = root.querySelector('form').elements;
     const options = () => [...variant.options].map((o) => [o.value, o.textContent]);
 
-    expect([...audience.options].map((o) => o.value)).toEqual(['', 'nba_cards', 'prospect_student', 'potential_student']);
+    expect([...audience.options].map((o) => o.value)).toEqual(['', 'nba_cards', 'international_student', 'prospect_student', 'potential_student']);
     expect([...audience.querySelectorAll('optgroup')].map((g) => [g.label, g.textContent]))
-      .toEqual([['Existing clients', 'nba cards'], ['Confirmed prospects', 'student'], ['Potential prospects', 'student']]);
+      .toEqual([['Existing clients', 'nba cardsinternational student'], ['Confirmed prospects', 'student'], ['Potential prospects', 'student']]);
     expect(options()).toEqual([['', 'As Conductrics decides']]);
 
     audience.value = 'nba_cards';
@@ -52,9 +55,9 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     // the page has no tiles slot, so its arms aren't offered and its agent isn't asked
     expect(options()).toEqual([['', 'As Conductrics decides'], ['hero:student', 'B, C: student']]);
     expect([...root.querySelectorAll('.pzn-agents tbody td:last-child')].map((c) => c.textContent))
-      .toEqual(['', '', '', 'slot not on this page']);
+      .toEqual(['', '', '', 'slot not on this page', '']);
     const agents = [...root.querySelectorAll('.pzn-agents tbody code')].map((c) => c.textContent);
-    expect(agents).toEqual(['a-pt', 'a-cards', 'a-ps', 'a-tiles']);
+    expect(agents).toEqual(['a-pt', 'a-cards', 'a-ps', 'a-tiles', 'a-intl']);
 
     expect(root.querySelector('.pzn-agents').open).toBe(true);
     // the worker link opens what this page previews, not just the visitor
@@ -70,6 +73,11 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     audience.dispatchEvent(new Event('change'));
     worker.click();
     expect(new URL(worker.href).searchParams.get('segment')).toBe('student-p');
+    // a client audience goes to the worker as RBC's own segment value, with hyphens
+    audience.value = 'international_student';
+    audience.dispatchEvent(new Event('change'));
+    worker.click();
+    expect(new URL(worker.href).searchParams.get('model')).toBe('HqHFUELLCdXm:default,AGrQuIjdEunH:international-student');
     expect(opened.searchParams.get('pzn-variant')).toBe('hero:student');
     root.querySelector('[name="minimize"]').click();
     const host = document.getElementById('pzn-preview');

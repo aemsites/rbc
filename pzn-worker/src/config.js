@@ -17,20 +17,6 @@ export const CONSENT = [
   { country: '*', region: '*', allow: true },
 ];
 
-// RBC's prospect-signals.json: URL keywords that become Prospect Engine indicator flags
-export const SIGNALS = [
-  ['utm_campaign', 'student', 'segment', 'student'],
-  ['utm_campaign', 'newcomer', 'segment', 'newcomer'],
-  ['utm_campaign', 'ipad', 'trait', 'offer'],
-  ['path', 'student', 'segment', 'student'],
-  ['path', 'newcomer', 'segment', 'newcomer'],
-  ['path', 'etudiant', 'segment', 'student'],
-  ['path', 'offer', 'trait', 'offer'],
-  ['path', 'offre', 'trait', 'offer'],
-].map(([source, keyword, kind, value]) => ({
-  source, keyword, kind, value,
-}));
-
 // which Rules Engine question a page asks; every page that isn't the homepage is a banking page
 const FAMILIES = {
   homepage: { mapper: 'homepage', decisionLogic: 'HqHFUELLCdXm|AGrQuIjdEunH|BeIHCgQcdhxs' },
@@ -54,12 +40,31 @@ export function parseArms(value) {
   }).filter(([arm, target]) => arm && target));
 }
 
+const SIGNAL_SOURCES = ['path', 'utm_campaign'];
+// the Prospect Engine only has `studentInd` and `newcomerInd`; any trait sets `campaignInd`
+const SIGNAL_SEGMENTS = ['student', 'newcomer'];
+
+/**
+ * The `signals` tab, RBC's prospect-signals.json: URL keywords that become Prospect Engine
+ * indicator flags, `source | keyword | kind | value`; rows the engine can't use are dropped.
+ */
+function parseSignals(rows = []) {
+  return rows.map((row) => Object.fromEntries(['source', 'keyword', 'kind', 'value']
+    .map((key) => [key, String(row[key] || '').trim().toLowerCase()])))
+    .filter(({
+      source, keyword, kind, value,
+    }) => SIGNAL_SOURCES.includes(source) && keyword
+      && (kind === 'trait' || (kind === 'segment' && SIGNAL_SEGMENTS.includes(value))));
+}
+
 /**
  * The `pzn-config` sheet: one row per test, `page | slot | agent`, in priority order; `page`
  * may list several comma-separated paths that share the test.
  * Optional `audience` and `variants` columns cover agents whose targeting and arm names
  * don't carry that yet; a `<PZN_ENV>-agent` column overrides `agent` for that deployment.
- * @returns {{pages: Map<string, object>}} each page's family, test rows and prospect chain
+ * A `signals` tab holds the Prospect Engine URL signals; without it there are none.
+ * @returns {{pages: Map<string, object>, signals: object[]}} each page's family, test rows and
+ *   prospect chain, and the URL signals
  */
 export function parseConfig(json, env = {}) {
   // EDS serves a one-tab sheet flat (`data: [...]`) or, in DA's own format, as tab `data`
@@ -96,7 +101,7 @@ export function parseConfig(json, env = {}) {
     const base = page.family.decisionLogic.split('|');
     page.decisionLogic = [...new Set([...base, ...extraKeys.get(page.family.mapper)])].join('|');
   });
-  return { pages };
+  return { pages, signals: parseSignals(json?.signals?.data) };
 }
 
 let memo = null;
