@@ -143,7 +143,7 @@ export default async function decide({
       const seg = pe.data?.xieyqfbtfmAZ;
       return (seg && prospect(seg, {
         source: 'pe', att1: pe.data.xVDyzSDAiclQ, att2: pe.data.WgneDCQtAOzb, pe: pe.data,
-      }, mapper.prospectLobs)) || PROSPECT;
+      })) || PROSPECT;
     }
     return ['next', 'engine', 'stop'].includes(action) ? PROSPECT : { ...PROSPECT, banner: action };
   }

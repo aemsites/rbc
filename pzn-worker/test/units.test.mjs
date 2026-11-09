@@ -50,12 +50,13 @@ describe('parseTraits', () => {
 
   test('a -p segment is a prospect the engine found', () => {
     like(parseTraits(jar('visitorsegment:newcomer-p,xvdyzsdaiclq:feature')), {
-      segment: 'newcomer', type: 'prospect', lob: 'prospect_newcomer', origin: 'pe', att1: 'feature',
+      segment: 'newcomer', type: 'prospect', origin: 'pe', att1: 'feature',
     });
   });
 
-  test('unknown prospect segments and help-me-choose', () => {
-    assert.equal(parseTraits(jar('visitorsegment:martian')).segment, undefined);
+  test('any segment RBC sends is read; a cleared one and help-me-choose are not segments', () => {
+    assert.equal(parseTraits(jar('visitorsegment:youth')).segment, 'youth');
+    assert.equal(parseTraits(jar('visitorsegment:null')).segment, undefined);
     assert.equal(parseTraits(jar('visitorsegment:help-me-choose')).helpMeChoose, true);
   });
 });
@@ -67,7 +68,7 @@ describe('mappers', () => {
 
   test('pba: a rules answer must carry pIXOKGSsEcqf=pba', () => {
     assert.equal(MAPPERS.pba.fromRules({ AGrQuIjdEunH: 'student' }), null);
-    like(MAPPERS.pba.fromRules({ AGrQuIjdEunH: 'international-student', pIXOKGSsEcqf: 'pba' }), { kind: 'client', audience: 'student', segment: 'international-student' });
+    like(MAPPERS.pba.fromRules({ AGrQuIjdEunH: 'international-student', pIXOKGSsEcqf: 'pba' }), { kind: 'client', audience: 'international_student', segment: 'international-student' });
     assert.equal(MAPPERS.pba.fromRules({ AGrQuIjdEunH: 'youth', pIXOKGSsEcqf: 'pba' }).kind, 'generic');
   });
 
@@ -77,6 +78,8 @@ describe('mappers', () => {
       const cookie = (value) => parseTraits({ 'c-traits-list': value });
       like(fromTraits(cookie('visitorsegment:student')), { audience: 'prospect_student', source: 'traits' });
       like(fromTraits(cookie('visitorsegment:student-p')), { audience: 'potential_student', source: 'pe' });
+      // a segment the worker has never seen needs only sheet rows, no code
+      like(fromTraits(cookie('visitorsegment:indigenous-p')), { audience: 'potential_indigenous' });
     });
   });
 

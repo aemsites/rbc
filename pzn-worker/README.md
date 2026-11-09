@@ -70,7 +70,7 @@ Until RBC's agents carry that targeting and those arm names, optional columns fi
 
 | column | |
 |---|---|
-| `audience` | Only ask this agent for these audiences, comma-separated. Existing clients: `student`, `newcomer`, `senior`, `mass`, `nba_cards`, `nba_investments`, `mortgageCategory`. Confirmed prospects (RBC's cookie names the segment): `prospect_<segment>`. Potential prospects (the Prospect Engine's guess, `-p`): `potential_<segment>`. E.g. `prospect_student, potential_student` for both |
+| `audience` | Only ask this agent for these audiences, comma-separated. A visitor's audience is their segment with underscores: existing clients as is (`student`, `international_student`, `mass`, or a /personal model answer such as `nba_cards`), confirmed prospects (RBC's cookie names the segment) as `prospect_<segment>`, potential prospects (the Prospect Engine's guess, `-p`) as `potential_<segment>`. A new segment needs only rows, no code. List several to treat them alike, e.g. `student, international_student`. Youth clients are never personalized |
 | `variants` | Arm to fragment, e.g. `B: hisa, D: d2d`; `{segment}`, `{pid}`, `{mmc}` come from the visitor's model output |
 | `<PZN_ENV>-agent` | This deployment's agent code, e.g. `stage-agent` for RBC's DEV agents on the QA worker |
 | `decision-keys` | Extra Rules Engine decision keys, e.g. `newKey, otherKey`, asked on every page of the row's family (homepage or banking). Each answer reaches Conductrics as a trait (`newkey:value`) for agent targeting; a visitor's remembered profile picks them up on their next session |
