@@ -97,6 +97,20 @@
   height: 44px !important;
 }
 
+@media (width > 768px) {
+  #onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text,
+  #onetrust-banner-sdk.otFlat.bottom .ot-b-addl-desc {
+    max-height: 4.5em !important;
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+  }
+
+  #onetrust-banner-sdk.otFlat.bottom #onetrust-button-group #onetrust-pc-btn-handler,
+  #onetrust-banner-sdk.otFlat.bottom #onetrust-button-group #onetrust-accept-btn-handler {
+    min-width: 234px !important;
+  }
+}
+
 @media (width <= 768px) {
   #onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text,
   #onetrust-banner-sdk.otFlat.bottom .ot-b-addl-desc {
