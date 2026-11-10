@@ -19,9 +19,11 @@ after the reload. Production hosts ignore the parameter.
 - The decision shows whether the visitor consented, and each outside call with its result and
   time, so a timeout against the worker's 1-second budget is visible.
 - **Variant**: that audience's arms from the sheet's `variants` column, with `{segment}`, `{pid}`
-  and `{mmc}` filled in for the visitor. Picking one skips Conductrics for its slot, so a creative
-  shows even while its agent gives nothing. Unpublished fragments work, since `.page` serves
-  previewed content.
+  and `{mmc}` filled in for the visitor. Picking one stands in for that agent's pick (Conductrics'
+  `c-conductrics-preview` override), so a creative shows even while its agent gives nothing, but
+  the worker's rules still apply: a Quebec visitor without consent, or an audience the row doesn't
+  serve, still gets the default. Unpublished fragments work, since `.page` serves previewed
+  content. To show a fragment no matter what, edit `pzn-variant` in the URL.
 - **Reset** shows the page as authored; **Copy link** shares the current preview: the fragments
   it shows (`?pzn-variant=tab:student`), not the visitor. To share the visitor, use **Open on
   stage**, whose link carries it (`?pzn-segment=student-c&pzn-region=QC`).

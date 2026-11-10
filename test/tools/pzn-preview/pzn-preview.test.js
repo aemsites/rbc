@@ -44,16 +44,16 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     audience.value = 'nba_cards';
     audience.dispatchEvent(new Event('change'));
     expect(detail.value).toBe('IAV');
-    expect(options()).toEqual([['', 'As Conductrics decides'], ['hero:nba-cards-iav', 'B: nba-cards-iav']]);
+    expect(options()).toEqual([['', 'As Conductrics decides'], ['a-cards:B', 'B: nba-cards-iav']]);
 
     detail.value = 'MC4';
     detail.dispatchEvent(new Event('input'));
-    expect(options()[1]).toEqual(['hero:nba-cards-mc4', 'B: nba-cards-mc4']);
+    expect(options()[1]).toEqual(['a-cards:B', 'B: nba-cards-mc4']);
 
     audience.value = 'prospect_student';
     audience.dispatchEvent(new Event('change'));
     // the page has no tiles slot, so its arms aren't offered and its agent isn't asked
-    expect(options()).toEqual([['', 'As Conductrics decides'], ['hero:student', 'B, C: student']]);
+    expect(options()).toEqual([['', 'As Conductrics decides'], ['a-ps:B', 'B, C: student']]);
     expect([...root.querySelectorAll('.pzn-agents tbody td:last-child')].map((c) => c.textContent))
       .toEqual(['', '', '', 'slot not on this page', '']);
     const agents = [...root.querySelectorAll('.pzn-agents tbody code')].map((c) => c.textContent);
@@ -69,8 +69,13 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     expect(opened.origin).toBe('https://rbc-pzn-stage.aem-poc-lab.workers.dev');
     // a confirmed prospect is RBC's cookie segment as is; a potential one carries the engine's -p
     expect(opened.searchParams.get('pzn-segment')).toBe('student');
-    // readable, not hero%3Astudent
-    expect(worker.href).toContain('pzn-variant=hero:student');
+    // the stage link decides again rather than showing this page's fragments regardless
+    expect(opened.searchParams.has('pzn-variant')).toBe(false);
+    // a variant stands in for its agent's pick, so the worker's consent and audience rules apply
+    root.querySelector('form').elements.variant.value = 'a-ps:B';
+    worker.click();
+    expect(atob(new URL(worker.href).searchParams.get('c-conductrics-preview'))).toBe('a-ps:B');
+    root.querySelector('form').elements.variant.value = '';
     audience.value = 'potential_student';
     audience.dispatchEvent(new Event('change'));
     worker.click();
@@ -80,7 +85,6 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     audience.dispatchEvent(new Event('change'));
     worker.click();
     expect(new URL(worker.href).searchParams.get('pzn-model')).toBe('HqHFUELLCdXm:default,AGrQuIjdEunH:international-student');
-    expect(opened.searchParams.get('pzn-variant')).toBe('hero:student');
     root.querySelector('[name="minimize"]').click();
     const host = document.getElementById('pzn-preview');
     expect(host.hasAttribute('data-minimized')).toBe(true);
