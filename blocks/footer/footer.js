@@ -26,6 +26,13 @@ function buildColumns(fragment) {
     if (!content.querySelector('h2, h3')) return;
     const col = el('div', { class: 'footer-col' });
     col.append(...content.children);
+    col.querySelectorAll('li').forEach((li) => {
+      const hasText = [...li.childNodes]
+        .some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+      if (hasText) {
+        li.classList.add('footer-inline-links');
+      }
+    });
     columns.append(col);
   });
   return columns.children.length ? columns : null;

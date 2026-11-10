@@ -1,64 +1,68 @@
 import applyConfig from '../../scripts/config.js';
+import { createElement } from '../../utils/dom.js';
+import linkFootnotes from '../../utils/footnotes.js';
+
+const LIMITS = { start: 100000, amount: 5000, rate: 5 };
+const YEARS = [1, 2, 3, 5, 10];
+const FREQUENCIES = [1, 12, 26, 52];
 
 const TEMPLATE = `
 <form class="savings-calculator-form">
   <div class="savings-calculator-intro">
-    <h3 data-key="title">Estimate your savings over time</h3>
-    <p data-key="intro">Answer the questions below to estimate how your savings could grow based on your contributions and time frame.</p>
+    <h3 data-key="title"></h3>
+    <p data-key="intro"></p>
   </div>
   <div class="savings-calculator-field">
-    <label for="calc-start" data-key="start-label">How much can you contribute to start?</label>
-    <small data-key="start-hint">Tell us how much you'd like to deposit to begin.</small>
+    <label for="calc-start" data-key="start-label"></label>
+    <small data-key="start-hint"></small>
     <div class="savings-calculator-input"><span>$</span><input type="number" id="calc-start" name="start" min="0" step="any" value="2000"></div>
   </div>
   <div class="savings-calculator-field">
-    <label for="calc-freq" data-key="freq-label">How often will you contribute?</label>
-    <small data-key="freq-hint">Choose how frequently you'll add to your savings.</small>
+    <label for="calc-freq" data-key="freq-label"></label>
+    <small data-key="freq-hint"></small>
     <select id="calc-freq" name="freq">
-      <option value="12" data-key="monthly">Monthly</option>
-      <option value="52" data-key="weekly">Weekly</option>
-      <option value="26" data-key="bi-weekly">Bi-weekly</option>
-      <option value="1" data-key="yearly">Yearly</option>
+      <option value="12" data-key="monthly"></option>
+      <option value="52" data-key="weekly"></option>
+      <option value="26" data-key="bi-weekly"></option>
+      <option value="1" data-key="yearly"></option>
     </select>
   </div>
   <div class="savings-calculator-field">
-    <label for="calc-amount" data-key="amount-label">How much will you contribute each time?</label>
-    <small data-key="amount-hint">Enter the amount you plan to deposit regularly.</small>
+    <label for="calc-amount" data-key="amount-label"></label>
+    <small data-key="amount-hint"></small>
     <div class="savings-calculator-input"><span>$</span><input type="number" id="calc-amount" name="amount" min="0" step="any" value="200"></div>
   </div>
   <div class="savings-calculator-field">
-    <label for="calc-years" data-key="years-label">How long do you plan to save for?</label>
-    <small data-key="years-hint">Select the time frame that fits your savings goal.</small>
+    <label for="calc-years" data-key="years-label"></label>
+    <small data-key="years-hint"></small>
     <select id="calc-years" name="years">
-      <option value="1" data-key="years-1">1 year</option>
-      <option value="2" data-key="years-2">2 years</option>
-      <option value="3" data-key="years-3">3 years</option>
-      <option value="5" selected data-key="years-5">5 years</option>
-      <option value="10" data-key="years-10">10 years</option>
-      <option value="15" data-key="years-15">15 years</option>
-      <option value="20" data-key="years-20">20 years</option>
+      <option value="1" data-key="years-1"></option>
+      <option value="2" data-key="years-2"></option>
+      <option value="3" data-key="years-3"></option>
+      <option value="5" selected data-key="years-5"></option>
+      <option value="10" data-key="years-10"></option>
     </select>
   </div>
   <div class="savings-calculator-field">
-    <label for="calc-rate" data-key="rate-label">What is your expected savings interest rate?</label>
-    <small data-key="rate-hint">Enter your desired interest rate.</small>
+    <label for="calc-rate" data-key="rate-label"></label>
+    <small data-key="rate-hint"></small>
     <div class="savings-calculator-input"><input type="number" id="calc-rate" name="rate" min="0" step="any" value="1"><span>%</span></div>
   </div>
-  <p><a data-key="rates-link" href="https://www.rbcroyalbank.com/rates/persacct.html">Learn more about savings interest rates</a></p>
+  <p><a data-key="rates-link"></a></p>
 </form>
 <div class="savings-calculator-result">
-  <div class="savings-calculator-headline"><p data-key="save-label">You could save</p><strong></strong><p class="savings-calculator-over"><span data-key="over-label">Over the next</span> <span></span> <span data-key="years-unit">years</span></p></div>
+  <div class="savings-calculator-headline"><p data-key="save-label"></p><strong data-key="result-template">{{amount}}</strong><p class="savings-calculator-over"><span data-key="over-label"></span> <span></span> <span data-key="years-unit"></span></p></div>
   <div class="savings-calculator-plot">
     <ol class="savings-calculator-axis"></ol>
-    <ol class="savings-calculator-chart" data-label="Year"></ol>
+    <ol class="savings-calculator-chart"></ol>
   </div>
   <dl class="savings-calculator-totals">
-    <div><dt data-key="deposits-label">Total deposits</dt><dd></dd></div>
-    <div><dt data-key="interest-label">Total interest earned</dt><dd></dd></div>
-    <div class="savings-calculator-total"><dt data-key="total-label">Total value</dt><dd></dd></div>
+    <div><dt data-key="deposits-label"></dt><dd></dd></div>
+    <div><dt data-key="interest-label"></dt><dd></dd></div>
+    <div class="savings-calculator-total"><dt data-key="total-label"></dt><dd></dd></div>
   </dl>
-  <p class="savings-calculator-cta"><strong data-key="cta-label">Ready to Start Saving?</strong></p>
-  <p class="button-wrapper"><a class="button primary" data-key="cta" href="/bank-accounts/savings-accounts">View All Savings Accounts</a></p>
+  <p class="savings-calculator-cta"><strong data-key="cta-label"></strong></p>
+  <p class="button-wrapper"><a class="button primary" data-key="cta"></a></p>
 </div>
 `;
 
@@ -85,23 +89,115 @@ export function axisTicks(value) {
   return { tick, max: Math.ceil((value || 1) / tick) * tick };
 }
 
-// rows: `key | value`; start, amount, years, rate, freq set defaults, other keys override labels
+// result-template: authored inline copy, e.g. {{amount}} followed by a superscript legal marker.
+function decorateResultTemplate(result) {
+  const walker = document.createTreeWalker(result, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {
+    if (walker.currentNode.textContent.includes('{{amount}}')) nodes.push(walker.currentNode);
+  }
+  if (!nodes.length) {
+    // eslint-disable-next-line no-console
+    console.warn('savings-calculator: result-template requires {{amount}}; showing the amount only.');
+    result.textContent = '{{amount}}';
+    nodes.push(result.firstChild);
+  }
+  nodes.forEach((node) => {
+    node.replaceWith(...node.textContent.split(/(\{\{amount\}\})/).map((part) => (
+      part === '{{amount}}' ? createElement('span', { class: 'savings-calculator-amount' }) : part
+    )));
+  });
+  linkFootnotes(result);
+  return [...result.querySelectorAll('.savings-calculator-amount')];
+}
+
+function readNumber(value, french) {
+  const text = value.trim();
+  if (!text) return 0;
+  if (!french) return Number(text);
+  if (!/^[+-]?(?:(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(text)) return NaN;
+  return Number(text.replace(/[ \u00a0\u202f]/g, '').replace(',', '.'));
+}
+
+// Rows: `key | value`; numeric keys set defaults, text/link rows supply all visible copy.
 export default function decorate(block) {
   const config = applyConfig(block, TEMPLATE);
   const form = block.querySelector('form');
   const result = block.querySelector('.savings-calculator-result');
+  const amounts = decorateResultTemplate(result.querySelector('[data-key="result-template"]'));
   const locale = document.documentElement.lang || 'en-CA';
+  const french = /^fr(?:-|$)/i.test(locale);
   const money = (n) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(n);
-  ['start', 'amount', 'years', 'rate', 'freq'].forEach((name) => {
-    if (config[name]) form.elements[name].value = config[name];
+  const invalidDefaults = new Map();
+  // Use browser-generated validation text for French text fields as well as native number fields.
+  const validation = createElement('input', {
+    type: 'number', min: '0', step: 'any', required: '',
   });
+  const names = ['start', 'amount', 'years', 'rate', 'freq'];
+  names.forEach((name) => {
+    const input = form.elements[name];
+    if (name in LIMITS) {
+      if (french) input.type = 'text';
+      input.inputMode = 'decimal';
+      input.max = LIMITS[name];
+    } else {
+      input.required = true;
+    }
+    const hint = input.closest('.savings-calculator-field').querySelector('small');
+    hint.id = `${input.id}-hint`;
+    input.setAttribute('aria-describedby', hint.id);
+    if (config[name] === undefined) return;
+    if (name === 'years' && !YEARS.includes(Number(config[name]))) {
+      // eslint-disable-next-line no-console
+      console.warn('savings-calculator: unsupported authored years; using 5 years.');
+      return;
+    }
+    input.value = config[name];
+    if (name in LIMITS) {
+      const value = readNumber(config[name], french);
+      const unreadable = !Number.isFinite(value) || (!input.value && config[name]);
+      if (unreadable || value < 0 || value > LIMITS[name]) {
+        // eslint-disable-next-line no-console
+        console.warn(`savings-calculator: invalid authored ${name}; applying field validation.`);
+      }
+      if (unreadable) invalidDefaults.set(name, config[name]);
+    }
+  });
+  form.noValidate = true;
 
-  const update = () => {
-    const get = (name) => parseFloat(form.elements[name].value) || 0;
-    const totals = project(get('start'), get('amount'), get('freq'), get('years'), get('rate'));
+  const update = (event) => {
+    if (event?.type === 'input') {
+      invalidDefaults.delete(event.target.name);
+    }
+    const values = {};
+    let valid = true;
+    names.forEach((name) => {
+      const input = form.elements[name];
+      input.setCustomValidity('');
+      let value = invalidDefaults.has(name) || input.validity.badInput
+        ? NaN : readNumber(input.value, french);
+      if (name in LIMITS) {
+        if (Number.isFinite(value) && value > LIMITS[name]) {
+          value = LIMITS[name];
+          input.value = String(value);
+        }
+      } else {
+        const supported = name === 'years' ? YEARS : FREQUENCIES;
+        if (!supported.includes(value)) value = NaN;
+      }
+      validation.value = Number.isFinite(value) ? String(value) : '';
+      const error = input.validationMessage || validation.validationMessage;
+      input.setCustomValidity(error);
+      input.setAttribute('aria-invalid', String(Boolean(error)));
+      if (error) valid = false;
+      values[name] = value;
+    });
+    result.hidden = !valid;
+    if (!valid) return;
+    const totals = project(values.start, values.amount, values.freq, values.years, values.rate);
     const last = totals[totals.length - 1] || { deposits: 0, value: 0 };
-    result.querySelector('.savings-calculator-headline strong').textContent = money(last.value);
-    result.querySelector('.savings-calculator-over span:nth-child(2)').textContent = get('years');
+    amounts.forEach((amount) => { amount.textContent = money(last.value); });
+    result.querySelector('.savings-calculator-over span:nth-child(2)').textContent = values.years;
     const [dep, int, tot] = result.querySelectorAll('dd');
     dep.textContent = money(last.deposits);
     int.textContent = money(last.value - last.deposits);
@@ -119,12 +215,22 @@ export default function decorate(block) {
       const li = document.createElement('li');
       li.style.setProperty('--deposits', `${(deposits / value) * 100}%`);
       li.style.setProperty('--value', `${(value / max) * 100}%`);
-      li.dataset.label = `${config['year-label'] || chart.dataset.label} ${i + 1}`;
+      li.dataset.label = [config['year-label'], i + 1].filter(Boolean).join(' ');
       li.title = money(value);
       return li;
     }));
   };
   form.addEventListener('input', update);
-  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('change', update);
+  form.addEventListener('focusout', update);
+  const submit = (event) => {
+    event.preventDefault();
+    update();
+    form.reportValidity();
+  };
+  form.addEventListener('submit', submit);
+  form.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target.tagName === 'INPUT') submit(event);
+  });
   update();
 }

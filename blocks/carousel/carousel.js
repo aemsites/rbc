@@ -1,5 +1,11 @@
+import { createElement } from '../../utils/dom.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import decorateTile, { tileWords } from '../cards/tiles.js';
+import decorateFlipCard from './flip.js';
+
+// a slide's own controls: its links, and a flip card's turn buttons
+const SLIDE_FOCUSABLE = 'a, .flip-card-toggle';
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function updateActiveSlide(slide) {
   const block = slide.closest('.carousel');
@@ -8,7 +14,7 @@ function updateActiveSlide(slide) {
 
   block.querySelectorAll('.carousel-slide').forEach((aSlide, idx) => {
     aSlide.setAttribute('aria-hidden', idx !== slideIndex);
-    aSlide.querySelectorAll('a').forEach((link) => {
+    aSlide.querySelectorAll(SLIDE_FOCUSABLE).forEach((link) => {
       if (idx !== slideIndex) link.setAttribute('tabindex', '-1');
       else link.removeAttribute('tabindex');
     });
@@ -32,7 +38,7 @@ function showSlide(block, slideIndex = 0) {
   if (slideIndex >= slides.length) realSlideIndex = 0;
   const activeSlide = slides[realSlideIndex];
 
-  activeSlide.querySelectorAll('a').forEach((link) => link.removeAttribute('tabindex'));
+  activeSlide.querySelectorAll(SLIDE_FOCUSABLE).forEach((link) => link.removeAttribute('tabindex'));
   const track = block.querySelector('.carousel-slides');
   track.scrollTo({
     top: 0,
@@ -106,11 +112,18 @@ function autoplay(block, ph) {
   play(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
-function createSlide(row, slideIndex, carouselId, tile, words) {
+function createSlide(row, slideIndex, carouselId, tile, words, flip, ph) {
   const slide = document.createElement('li');
   slide.dataset.slideIndex = slideIndex;
   slide.setAttribute('id', `carousel-${carouselId}-slide-${slideIndex}`);
   slide.classList.add('carousel-slide');
+
+  if (flip) {
+    decorateFlipCard(slide, row, { id: slide.id, ph });
+    const title = slide.querySelector('.flip-card-front .tile-title');
+    if (title?.id) slide.setAttribute('aria-labelledby', title.id);
+    return slide;
+  }
 
   row.querySelectorAll(':scope > div').forEach((column) => {
     const imageOnly = column.children.length === 1 && column.querySelector('picture, img');
@@ -124,6 +137,68 @@ function createSlide(row, slideIndex, carouselId, tile, words) {
   return slide;
 }
 
+/**
+ * Collapse a vantage carousel behind a toggle built from the lead's lines before its heading.
+ * The block stays expanded when the lead has no heading or nothing before it.
+ * @param {Element} block the decorated carousel
+ */
+function collapse(block) {
+  const lead = block.querySelector('.carousel-lead');
+  const lines = [...lead.children];
+  const headingAt = lines.findIndex((el) => /^H[1-6]$/.test(el.tagName));
+  if (headingAt < 1) return;
+  const label = lines.slice(0, headingAt);
+
+  const parts = label.map((line) => {
+    line.querySelectorAll('a').forEach((a) => a.replaceWith(...a.childNodes));
+    const logo = line.matches('p:has(> :is(picture, img):only-child), picture, img');
+    const part = createElement('span', { class: logo ? 'carousel-toggle-logo' : 'carousel-toggle-text' });
+    part.append(...(line.matches('p') ? line.childNodes : [line]));
+    line.remove();
+    return part;
+  });
+  const toggle = createElement('button', {
+    type: 'button',
+    class: 'carousel-toggle',
+    id: `${block.id}-toggle`,
+    'aria-expanded': 'false',
+    'aria-controls': `${block.id}-panel`,
+  }, parts);
+  const panel = createElement('div', {
+    class: 'carousel-panel',
+    id: `${block.id}-panel`,
+    role: 'region',
+    'aria-roledescription': block.getAttribute('aria-roledescription'),
+    'aria-labelledby': toggle.id,
+  }, [...block.children]);
+  panel.hidden = true;
+  block.removeAttribute('role');
+  block.removeAttribute('aria-roledescription');
+  block.append(toggle, panel);
+
+  let animation;
+  toggle.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(open));
+    const from = panel.hidden ? 0 : panel.getBoundingClientRect().height;
+    animation?.cancel();
+    panel.hidden = false;
+    panel.inert = !open;
+    if (REDUCED_MOTION.matches || !panel.animate) {
+      panel.hidden = !open;
+      return;
+    }
+    const to = open ? panel.scrollHeight : 0;
+    panel.classList.add('carousel-panel-sliding');
+    animation = panel.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 350, easing: 'ease' });
+    animation.onfinish = () => {
+      animation = null;
+      panel.classList.remove('carousel-panel-sliding');
+      panel.hidden = !open;
+    };
+  });
+}
+
 let carouselId = 0;
 export default async function decorate(block) {
   carouselId += 1;
@@ -133,7 +208,8 @@ export default async function decorate(block) {
   const single = block.classList.contains('single');
   const vantage = block.classList.contains('vantage');
   const pill = single && !dark;
-  const tiles = vantage || block.classList.contains('tile');
+  const flip = block.classList.contains('flip');
+  const tiles = !flip && (vantage || block.classList.contains('tile'));
   if (vantage) {
     const lead = block.firstElementChild;
     lead.className = 'carousel-lead';
@@ -180,7 +256,8 @@ export default async function decorate(block) {
   }
 
   rows.forEach((row, idx) => {
-    slidesWrapper.append(createSlide(row, idx, carouselId, tiles, tileWords(block)));
+    const slide = createSlide(row, idx, carouselId, tiles, tileWords(block), flip, placeholders);
+    slidesWrapper.append(slide);
     if (slideIndicators) {
       const indicator = document.createElement('li');
       indicator.classList.add('carousel-slide-indicator');
@@ -194,6 +271,7 @@ export default async function decorate(block) {
   container.append(slidesWrapper);
   block.prepend(container);
   if (vantage) block.prepend(block.querySelector('.carousel-lead'));
+  if (vantage && block.classList.contains('collapsible')) collapse(block);
 
   if (!isSingleSlide) bindEvents(block);
   if (pill && !isSingleSlide) autoplay(block, placeholders);

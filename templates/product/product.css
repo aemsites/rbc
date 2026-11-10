@@ -1,3 +1,7 @@
+.product main > .section:first-of-type:has(> .default-content-wrapper h1) {
+  margin-bottom: var(--space-xl);
+}
+
 .product main > .section.beside-rail > .default-content-wrapper :is(p, h2, h3, h4, h5, h6) {
   text-align: left;
 }
@@ -6,7 +10,7 @@
   justify-content: flex-start;
 }
 
-.product main > .section.beside-rail.colored-background {
+.product main > .section.beside-rail:is(.colored-background, .avion) {
   border-radius: var(--radius-m);
   padding: var(--space-xl);
 }
@@ -28,6 +32,7 @@
 .product main > .section.beside-rail.avion {
   position: relative;
   padding-bottom: 145px;
+  background: linear-gradient(127deg, #c5dde5 20.96%, #eef9fd 66.81%);
 }
 
 .product main > .section.beside-rail.avion::after {

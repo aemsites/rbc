@@ -23,12 +23,16 @@
   margin: 0;
 }
 
+.account-comparison td p a:any-link:not(.button, .footnote) {
+  text-decoration: underline;
+}
+
 .account-comparison tbody th {
   text-align: left;
   font-weight: 500;
 }
 
-.account-comparison .account-comparison-head th {
+.account-comparison .account-comparison-head > :is(th, td) {
   background-color: var(--rbc-navy);
   color: var(--rbc-white);
   font-size: var(--body-font-size-xs);
@@ -37,7 +41,7 @@
   text-transform: uppercase;
 }
 
-.account-comparison thead th:first-child {
+.account-comparison thead tr > :first-child {
   width: 20%;
 }
 
@@ -155,6 +159,10 @@
     padding: var(--space-xs) var(--space-s);
     background-color: var(--rbc-white);
     font-size: var(--body-font-size-s);
+
+    @media (width < 480px) {
+      flex-basis: 100%;
+    }
   }
 
   .account-comparison table,
@@ -185,8 +193,8 @@
     border-left: 1px solid var(--rbc-grey-200);
   }
 
-  .account-comparison thead th:first-child {
-    width: auto;
+  .account-comparison thead tr > :first-child {
+    display: none;
   }
 }
 

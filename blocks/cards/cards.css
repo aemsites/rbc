@@ -70,6 +70,10 @@ main > .section > .cards-wrapper + .default-content-wrapper {
   color: var(--link-color);
 }
 
+.cards .cards-card-body :is(p:not(.link-wrapper, .cards-card-title, .cards-product-badge, .cards-product-waiver-name, .cards-product-waiver-offer), li:not(:has(> a:only-child, > p))) a:any-link:not(.button, .footnote) {
+  text-decoration: underline;
+}
+
 .cards .cards-card-body {
   flex: 1;
   padding: var(--space-l);
@@ -161,7 +165,7 @@ main > .section > .cards-wrapper + .default-content-wrapper {
   }
 }
 
-.cards.icons:is(.medium, .large) > ul > li > .cards-card-image:not(:has(.icon)) {
+.cards.icons:is(.medium, .large) > ul > li > .cards-card-image:not(:has(.icon), .cards-card-badge) {
   display: flex;
   align-items: flex-end;
   height: var(--icon-art-height);
@@ -209,6 +213,37 @@ main > .section > .cards-wrapper + .default-content-wrapper {
 .cards.icons > ul > li > .cards-card-image p {
   margin: 0;
   line-height: 0;
+}
+
+.cards.icons > ul > li > .cards-card-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: 96px;
+  height: 80px;
+  margin-top: calc(var(--icon-art-height, 80px) - 80px);
+  padding-inline: 8px 20px;
+  background: url("/icons/speech-bubble.svg") center / 100% 100% no-repeat;
+  color: var(--rbc-navy);
+  text-align: center;
+  white-space: nowrap;
+
+  p {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 12px;
+  }
+
+  strong {
+    font-family: var(--heading-font-family);
+    font-size: 50px;
+    font-weight: 700;
+    line-height: 36px;
+    letter-spacing: 0.07em;
+  }
 }
 
 .cards.icons.bordered > ul {
@@ -337,6 +372,10 @@ main > .section > .cards-wrapper + .default-content-wrapper {
 .cards.yellow-eyebrow .cards-card-eyebrow > sup {
   align-self: flex-start;
   margin-inline: calc(var(--space-s) * -1) calc(var(--space-s) * -1 + 0.25em);
+}
+
+.cards.yellow-eyebrow .cards-card-eyebrow a.footnote:any-link {
+  color: var(--rbc-blue-dark);
 }
 
 .cards.yellow-eyebrow .cards-card-eyebrow .icon svg [stroke]:not([stroke="none"]) {
@@ -760,8 +799,32 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   column-gap: var(--space-xs);
 }
 
-.cards.product .cards-product-price-split > .cards-product-amount {
+.cards.product .cards-product-price-split > .cards-product-amount,
+.cards.product .cards-product-price-split > .cards-product-regular {
   justify-self: end;
+}
+
+.cards.product .cards-product-regular {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cards.product .cards-product-seniors {
+  font-size: var(--body-font-size-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cards.product .cards-product-ribbon {
+  margin: 0;
+  padding: var(--space-3xs) var(--space-s);
+  background-color: var(--rbc-orange);
+  font-size: var(--body-font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 .cards.product .cards-product-or {

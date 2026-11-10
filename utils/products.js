@@ -1,5 +1,8 @@
 import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
-import { expandRefs, footnoteSup, pageLists } from './footnotes.js';
+import {
+  expandRefs, footnoteSup, pageLists, refIds, stripRefs,
+} from './footnotes.js';
+import offerExpired from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
@@ -8,6 +11,8 @@ const INDEX = '/products/query-index.json';
 // one index holds every language; records live under the language root, e.g. /fr/products/
 const ROOTS = { 'fr-CA': '/fr/', 'zh-Hans': '/sc/', 'zh-Hant': '/tc/' };
 let cache;
+
+export const keyList = (cell) => (cell?.textContent || '').split(',').map((k) => k.trim()).filter(Boolean);
 
 // item cells come back as the structured doc's html: rows of key heading + value
 function parseItem(html) {
@@ -22,11 +27,25 @@ function parseItem(html) {
 
 function normalize(row) {
   const product = { ...row };
+  if (offerExpired(row)) {
+    Object.keys(product).filter((key) => key.startsWith('offer')).forEach((key) => delete product[key]);
+  }
   product.slug = row.path.split('/').pop();
   product.sortOrder = Number(row.sortOrder) || 0;
   product.highlights = (Array.isArray(row.highlights) ? row.highlights : []).map(parseItem);
   product.fees = (Array.isArray(row.fees) ? row.fees : []).map(parseItem)
-    .map((fee) => ({ ...fee, amount: fee.amount === '' ? undefined : Number(fee.amount) }));
+    .map((fee) => {
+      const inlineIds = refIds(fee.label);
+      return {
+        ...fee,
+        ...(inlineIds ? {
+          railLabel: fee.label,
+          label: stripRefs(fee.label),
+          footnotes: [...new Set(keyList({ textContent: `${fee.footnotes || ''},${inlineIds}` }))].join(','),
+        } : {}),
+        amount: fee.amount === '' ? undefined : Number(fee.amount),
+      };
+    });
   return product;
 }
 
@@ -76,8 +95,6 @@ export function calculatorLink(product, text) {
   return href ? createElement('a', { class: 'link cards-product-calculator', href, 'aria-haspopup': 'dialog' }, text) : null;
 }
 
-export const keyList = (cell) => (cell?.textContent || '').split(',').map((k) => k.trim()).filter(Boolean);
-
 // offer footnotes a page lacks link to the offer's page, or the product page if it's off-site
 export const offerLegalPage = (product) => (product.offerDetailsUrl?.startsWith('/')
   ? product.offerDetailsUrl : product.productPage);
@@ -88,7 +105,7 @@ function longDate(iso) {
 }
 
 // label and body cells of a product's current offer, as the rail and featured cards show it
-export function offerCells(product, ph, { disclose = false } = {}) {
+export function offerCells(product, ph, { disclose = false, inlineLearnMore = false } = {}) {
   if (!product.offerHeadline) return null;
   const image = product.offerImage
     ? createOptimizedPicture(product.offerImage, product.offerImageAlt, false, [{ width: '750' }]).outerHTML : '';
@@ -108,7 +125,11 @@ export function offerCells(product, ph, { disclose = false } = {}) {
     ];
   }
   // rbcroyalbank.com doesn't link off-site offers (e.g. the investments HISA page)
-  const details = offerPage === product.offerDetailsUrl ? `<p class="link-wrapper"><a href="${safeUrl(product.offerDetailsUrl)}" target="_blank" rel="noopener">${escapeHtml(ph.viewOfferDetails || 'View Offer Details')}</a></p>` : '';
+  const useOfferUrl = inlineLearnMore || offerPage === product.offerDetailsUrl;
+  const url = useOfferUrl ? product.offerDetailsUrl : '';
+  const here = url && new URL(url, window.location.href).pathname === window.location.pathname;
+  const link = inlineLearnMore ? (ph.learnMore || 'Learn More') : (ph.viewOfferDetails || 'View Offer Details');
+  const details = url && !here ? `<p class="link-wrapper"><a href="${safeUrl(url)}" target="_blank" rel="noopener">${escapeHtml(link)}</a></p>` : '';
   return [label, `${image}${headline}${conditions}${details}`];
 }
 
@@ -120,6 +141,10 @@ export const zeroPrice = () => new Intl.NumberFormat(getMetadata('lang') || 'en-
 }).format(0);
 
 export const isRebateFee = (fee) => /value program|programme valeur/i.test(fee.label);
+
+// the Value Program fee can cite seniors-rebate too, so only a fee of its own counts
+export const seniorsFee = (product) => product.fees.slice(1)
+  .find((fee) => !isRebateFee(fee) && keyList({ textContent: fee.footnotes }).includes('seniors-rebate'));
 
 const onOwnPage = (product) => {
   const path = (value) => String(value || '').replace(/(\.html|\/)$/, '');

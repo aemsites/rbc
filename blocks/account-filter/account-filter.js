@@ -24,7 +24,7 @@ export default function decorate(block) {
       const products = [...option.querySelectorAll('li')].map((li) => norm(li.textContent));
       const field = document.createElement('label');
       const input = document.createElement('input');
-      input.type = 'checkbox';
+      input.type = 'radio';
       input.name = norm(legend.textContent);
       input.dataset.products = JSON.stringify(products);
       field.append(input, ` ${text}`);
@@ -47,13 +47,13 @@ export default function decorate(block) {
     const table = block.closest('.section')?.querySelector('.account-comparison table')
       || document.querySelector('.account-comparison table');
     if (!table) return;
-    const products = [...table.querySelectorAll('.account-comparison-products td')]
-      .map((td) => norm(td.querySelector('a:not(.button), h3, h4')?.textContent || td.textContent));
+    const products = new Map([...table.querySelectorAll('.account-comparison-products td[data-col]')]
+      .map((td) => [td.dataset.col, norm(td.querySelector('a:not(.button), h3, h4')?.textContent || td.textContent)]));
     const checked = [...form.querySelectorAll('input:checked')];
     const wanted = checked.map((input) => JSON.parse(input.dataset.products));
-    const allowed = products.map((name) => wanted.every((list) => list.includes(name)));
-    [...table.querySelectorAll('thead th')].slice(1).forEach((th, i) => {
-      th.classList.toggle('account-comparison-match', checked.length > 0 && allowed[i]);
+    table.querySelectorAll('thead [data-col]').forEach((header) => {
+      const name = products.get(header.dataset.col);
+      header.classList.toggle('account-comparison-match', checked.length > 0 && wanted.every((list) => list.includes(name)));
     });
   };
   form.addEventListener('change', update);

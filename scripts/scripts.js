@@ -3,7 +3,7 @@ import { decorateRateCode, decorateRates } from '../utils/rates.js';
 import linkFootnotes, { revealLegalHash } from '../utils/footnotes.js';
 import decorateTooltips from '../utils/tooltips.js';
 import decorateDisclosures from '../utils/disclosures.js';
-import fetchLocalPlaceholders from '../utils/placeholders.js';
+import fetchLocalPlaceholders, { SHEETS } from '../utils/placeholders.js';
 // eslint-disable-next-line import/no-cycle
 import decorateAlertBanner from '../utils/alert-banner.js';
 import {
@@ -110,8 +110,11 @@ function buildAutoBlocks(main) {
             const frag = await loadFragment(pathname);
             // an inline link (e.g. in a column) takes the fragment's content, not its sections
             const content = [...frag.children].flatMap((section) => [...section.children]);
-            const host = fragment.parentElement.tagName === 'P' ? fragment.parentElement : fragment;
-            host.replaceWith(...content);
+            const link = fragment.parentElement.tagName === 'P' ? fragment.parentElement : fragment;
+            const wrapper = link.parentElement;
+            // a link alone in its default content hands its wrappers straight to the section
+            const alone = wrapper.matches('.default-content-wrapper') && wrapper.children.length === 1;
+            (alone ? wrapper : link).replaceWith(...content);
           } catch (error) {
             // eslint-disable-next-line no-console
             console.error('Fragment loading failed', error);
@@ -376,7 +379,8 @@ function reserveHeaderHeight(header) {
   if (mode === 'none') header.classList.add('nav-none');
   else if (mode === 'campaign') header.classList.add('nav-campaign');
   else if (getMetadata('section-nav')) header.classList.add('nav-has-section');
-  if (!['none', 'campaign'].includes(mode) && getMetadata('breadcrumb')) header.classList.add('nav-has-breadcrumb');
+  const crumbs = getMetadata('breadcrumb');
+  if (!['none', 'campaign'].includes(mode) && crumbs && crumbs !== 'none') header.classList.add('nav-has-breadcrumb');
 }
 
 async function loadTemplate(main) {
@@ -393,10 +397,62 @@ async function loadTemplate(main) {
   }
 }
 
-// ?martech=off keeps OneTrust, Conductrics and GTM off the page, for performance testing.
-// Skipping consent-check.js is what removes the first two: it loads the OneTrust stub, and
-// Conductrics only ever loads from its consent callback.
-const MARTECH_OFF = new URLSearchParams(window.location.search).get('martech') === 'off';
+// Manually maintained DataLayer change date (YYYYMMDD); see AGENTS.md.
+const LAST_UPDATED = '20261110';
+let dataLayerInitialized = false;
+
+export function initDataLayer() {
+  if (dataLayerInitialized) return;
+  const { hostname } = window.location;
+  let environment = 'dev';
+  if (['main--rbc--aemsites.aem.live', 'www.rbcroyalbank.com'].includes(hostname)) {
+    environment = 'prod';
+  } else if (hostname.endsWith('.aem.page')) {
+    environment = 'staging';
+  }
+  const page = Object.fromEntries(Object.entries({
+    lob: getMetadata('lob'),
+    page_type: getMetadata('page-type'),
+    content_group: getMetadata('content-group'),
+    security_type: 'public',
+    cms_type: 'aem',
+    page_language: SHEETS[document.documentElement.lang]
+      || (document.documentElement.lang || 'en').split('-')[0],
+    business_segment: getMetadata('business-segment'),
+    environment,
+    last_updated: LAST_UPDATED,
+    error_code: window.isErrorPage ? window.errorCode : undefined,
+  }).filter(([, value]) => value !== undefined && value !== null && value !== ''));
+  const params = new URLSearchParams(window.location.search);
+  const clickIds = ['dclid', 'msclkid', 'fbclid', 'fcclickid'];
+  const marketingKeys = [...params.keys()]
+    .filter((key) => key.startsWith('utm_') || clickIds.includes(key));
+  const marketing = Object.fromEntries(marketingKeys
+    .filter((key) => params.get(key) !== '')
+    .map((key) => [key, params.get(key)]));
+  const queryParams = Object.fromEntries([...params.keys()]
+    .filter((key) => !marketingKeys.includes(key) && !['_ga', '_ot'].includes(key))
+    .map((key) => [key, params.get(key)]));
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({
+    page,
+    user: { user_id: null, user_id_primary: null, user_type: null },
+    marketing,
+    query_params: queryParams,
+  });
+  dataLayerInitialized = true;
+}
+
+// ?martech=off keeps OneTrust, Conductrics and GTM off the page, for performance testing;
+const PAGE_PARAMS = new URLSearchParams(window.location.search);
+const MARTECH_OFF = PAGE_PARAMS.get('martech') === 'off' || PAGE_PARAMS.has('quick-edit');
+
+// personalization preview is for authors, so only preview hosts get the panel and ?pzn-variant
+const PZN_PREVIEW_HOST = /\.aem\.page$|^localhost$/.test(window.location.hostname);
+
+// Conductrics knows a visitor only by one of these, so without one no decision can beat the hold
+const PZN_HOLD = !MARTECH_OFF && (/(?:^|;\s*)(?:_ga|design_test_vid)=/.test(document.cookie)
+  || ['visitor-segment', 'visitorsegment', 'visitorSegment'].some((p) => PAGE_PARAMS.has(p)));
 
 /**
  * Loads everything needed to get to LCP.
@@ -409,14 +465,28 @@ async function loadEager(doc) {
   decorateAlertBanner(doc);
   const main = doc.querySelector('main');
   if (main) {
+    if (PZN_PREVIEW_HOST && PAGE_PARAMS.has('pzn-variant')) {
+      await (await import('../utils/pzn-preview.js')).default(main);
+    }
     decorateMain(main);
     // slots wait behind a spinner for their Conductrics decision, so the default never flashes
-    if (!MARTECH_OFF) {
-      main.querySelectorAll('.section[data-pzn-slot]').forEach((s) => s.classList.add('pzn-loading'));
+    if (PZN_HOLD) {
+      // the edge worker marks the slots it already settled; only the rest wait for Conductrics
+      const slots = main.querySelectorAll('.section[data-pzn-slot]:not([data-pzn-decided])');
+      slots.forEach((s) => s.classList.add('pzn-loading'));
+      // the hold ends once Conductrics loads, and Conductrics waits on consent
+      if (slots.length) {
+        // Context must precede early consent/personalization events without awaiting GTM.
+        initDataLayer();
+        import('./consent-check.js');
+      }
     }
     await loadTemplate(main);
     document.body.classList.add('appear');
     await loadSection(main.querySelector('.section'), waitForFirstImage);
+    // The product rail is above the mobile fold; reveal it only after its card image loads.
+    const rail = main.querySelector(':scope > .section.rail');
+    if (rail) await loadSection(rail, waitForFirstImage);
   }
 
   if (window.location.href.includes('/docs/library')) {
@@ -464,6 +534,7 @@ async function loadLazy(doc) {
 
   const main = doc.querySelector('main');
   import('../utils/pzn.js');
+  if (PZN_PREVIEW_HOST) import('../utils/pzn-preview.js').then(({ initPanel }) => initPanel());
   await loadSections(main);
   decorateExternalLinks(main);
   decorateRates(main);
@@ -487,15 +558,17 @@ const MARTECH_DELAY_MS = 3000;
  * without impacting the user experience.
  */
 function loadDelayed() {
-  if (!MARTECH_OFF) import('./gtm.js');
+  if (!MARTECH_OFF) import('./gtm.js').then(({ default: loadGtm }) => loadGtm());
   // load anything that can be postponed to the latest here
 }
 
 async function loadPage() {
   await loadEager(document);
   await loadLazy(document);
-  // consent gates personalization, so it resolves ahead of the martech delay rather than inside it
-  if (!MARTECH_OFF) import('./consent-check.js');
+  if (!MARTECH_OFF) {
+    initDataLayer();
+    import('./consent-check.js');
+  }
   setTimeout(loadDelayed, MARTECH_DELAY_MS);
 }
 

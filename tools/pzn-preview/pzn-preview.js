@@ -1,0 +1,429 @@
+import { createElement } from '../../utils/dom.js';
+import { previewVariants } from '../../utils/pzn-preview.js';
+
+// the preview worker answers for the sheet's `stage-agent` column (RBC's DEV agents)
+const WORKER = 'https://rbc-pzn-stage.aem-poc-lab.workers.dev';
+const AGENT_COLUMN = 'stage-agent';
+const STATE = 'pzn-preview-state';
+
+// the extra model value the homepage variants are named after, e.g. nba-cards-{pid}
+const DETAILS = {
+  nba_cards: { label: 'Card product code', value: 'IAV' },
+  mortgageCategory: { label: 'Mortgage category', value: 'MMC_1' },
+};
+
+// RBC's cookie names a confirmed prospect; the Prospect Engine's guess is a potential one
+const GROUPS = [
+  ['', 'Existing clients'],
+  ['prospect_', 'Confirmed prospects'],
+  ['potential_', 'Potential prospects'],
+];
+const groupOf = (audience) => (/^(prospect|potential)_/.exec(audience) || [''])[0];
+const audienceLabel = (audience) => audience.slice(groupOf(audience).length).replace(/_/g, ' ');
+
+const TEMPLATE = `
+  <link rel="stylesheet" href="${window.hlx?.codeBasePath || ''}/tools/pzn-preview/pzn-preview.css">
+  <aside class="pzn" aria-label="Personalization preview">
+    <header>
+      <h1>Personalization</h1>
+      <div>
+        <button type="button" name="minimize" aria-label="Minimize">–</button>
+        <button type="button" name="close" aria-label="Close">×</button>
+      </div>
+    </header>
+    <p class="pzn-current"></p>
+    <p class="pzn-status" role="status" aria-live="polite">Loading…</p>
+    <form class="pzn-form" hidden>
+      <fieldset>
+        <legend>Visitor</legend>
+        <label>Audience <select name="audience"></select></label>
+        <label class="pzn-detail" hidden><span></span> <input name="detail"></label>
+        <label>Variant <select name="variant"></select></label>
+        <label class="pzn-inline"><input type="checkbox" name="quebec"> Quebec visitor (no consent)</label>
+        <p class="pzn-hint">A variant skips Conductrics for its slot; unpublished fragments work.</p>
+      </fieldset>
+      <div class="pzn-actions">
+        <button type="submit">Preview</button>
+        <button type="button" name="reset">Reset</button>
+        <button type="button" name="copy">Copy link</button>
+      </div>
+    </form>
+    <section class="pzn-result" hidden>
+      <h2>Decision</h2>
+      <dl></dl>
+    </section>
+    <details class="pzn-agents" open hidden>
+      <summary>Agents on this page</summary>
+      <p class="pzn-hint">From <code>/pzn-config</code>, asked as each audience would be. <em>Not attached</em>: add the agent to Conductrics' Server-Side API deploy target. <em>Not targeted</em>: its targeting doesn't match this audience's traits.</p>
+      <div class="pzn-actions">
+        <button type="button" name="check-all">Check all audiences</button>
+        <a class="pzn-worker" href="#" target="_blank" rel="noopener">Open on stage</a>
+      </div>
+      <table>
+        <thead><tr><th>Slot</th><th>Audience</th><th>Agent</th><th>Result</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </details>
+  </aside>
+  <button type="button" class="pzn-pill" name="expand"></button>`;
+
+// rows on these slots steer RBC's prospect chain; they don't fill a section
+const RESERVED = ['prospect-test', 'prospect-engine'];
+
+// the worker only asks agents for slots the page has, so the panel offers no others
+const onPage = (slot) => RESERVED.includes(slot)
+  || (slot === 'tab' ? Boolean(document.querySelector('main .tabs'))
+    : [...document.querySelectorAll('main [data-pzn-slot]')].some((s) => s.dataset.pznSlot.trim() === slot));
+
+const canonical = (value) => String(value || '').trim().replace(/(.)\/$/, '$1');
+const path = canonical(window.location.pathname);
+const homepage = /^(\/fr)?\/personal$/.test(path);
+
+let host;
+let root;
+let rows = [];
+
+const find = (name) => root.querySelector(`.pzn-${name}`);
+const field = () => find('form').elements;
+const status = (message) => { find('status').textContent = message; };
+
+function readState() {
+  try {
+    return JSON.parse(sessionStorage.getItem(STATE)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveState(state) {
+  try {
+    sessionStorage.setItem(STATE, JSON.stringify(state));
+  } catch {
+    // the form just won't remember its visitor after the reload
+  }
+}
+
+/** The query the worker reads to pretend to be this audience, as the testing plan describes. */
+function visitorQuery(audience, detail) {
+  if (!audience) return {};
+  const segment = audienceLabel(audience).replace(/ /g, '-');
+  if (groupOf(audience) === 'potential_') return { segment: `${segment}-p` };
+  if (groupOf(audience) === 'prospect_') return { segment };
+  if (!homepage) return { segment: `${segment}-c` };
+  const value = detail || DETAILS[audience]?.value;
+  const models = {
+    nba_cards: `HqHFUELLCdXm:nba_cards,nba_cards:${value}`,
+    nba_investments: 'HqHFUELLCdXm:nba_investments,BeIHCgQcdhxs:fs',
+    mortgageCategory: `HqHFUELLCdXm:mortgageCategory,mortgageCategory:${value}`,
+  };
+  return { model: models[audience] || `HqHFUELLCdXm:default,AGrQuIjdEunH:${segment}` };
+}
+
+function visitor() {
+  const {
+    audience, detail, variant, quebec,
+  } = field();
+  return {
+    audience: audience.value,
+    detail: detail.value.trim(),
+    variant: variant.value,
+    quebec: quebec.checked,
+  };
+}
+
+// the model values a variant name can use, as the worker's mappers set them
+function templateVars(audience, detail) {
+  const value = detail.toLowerCase();
+  return {
+    segment: audienceLabel(audience).replace(/ /g, '-'),
+    pid: value.slice(0, 3),
+    mmc: value.replace(/_/g, '-'),
+  };
+}
+
+/** `B: student, C: {segment}-offer` → [['B', 'student'], ['C', 'student-offer']]. */
+function armsOf(row, vars) {
+  return row.variants.split(',').map((pair) => {
+    const [arm, ...rest] = pair.split(':');
+    const name = rest.join(':').trim().replace(/\{(\w+)\}/g, (_, key) => vars[key] || `{${key}}`);
+    return [arm.trim(), name];
+  }).filter(([arm, name]) => arm && name && !name.includes('{'));
+}
+
+function workerUrl({ audience, detail, quebec }) {
+  const url = new URL(path, WORKER);
+  url.searchParams.set('vid', readState().vid || crypto.randomUUID());
+  Object.entries(visitorQuery(audience, detail))
+    .forEach(([key, value]) => url.searchParams.set(key, value));
+  if (quebec) url.searchParams.set('consentregion', 'QC');
+  return url;
+}
+
+/** The audience's arms from the sheet, one option per fragment, as `slot:fragment`. */
+function renderVariants(selected) {
+  const { audience, detail, variant } = field();
+  const vars = templateVars(audience.value, detail.value.trim());
+  const options = new Map();
+  rows
+    .filter((row) => !RESERVED.includes(row.slot) && onPage(row.slot))
+    .filter((row) => row.audiences.includes(audience.value))
+    .forEach((row) => armsOf(row, vars).forEach(([arm, name]) => {
+      const value = `${row.slot}:${name}`;
+      const arms = options.get(value)?.arms || [];
+      options.set(value, { slot: row.slot, name, arms: [...arms, arm] });
+    }));
+  const slots = new Set([...options.values()].map((o) => o.slot));
+  variant.replaceChildren(
+    createElement('option', { value: '' }, 'As Conductrics decides'),
+    ...[...options].map(([value, { slot, name, arms }]) => createElement(
+      'option',
+      { value },
+      `${slots.size > 1 ? `${slot} · ` : ''}${arms.join(', ')}: ${name}`,
+    )),
+  );
+  variant.value = options.has(selected) ? selected : '';
+}
+
+/** This page on its own host, showing these variants; an empty list shows the defaults. */
+function pageUrl(variants) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('pzn-variant', variants.map(([slot, name]) => `${slot}:${name}`).join(','));
+  return url;
+}
+
+async function traceOf(url) {
+  // RBC's tag manager wraps fetch and calls .split on the first argument, so pass a string
+  const res = await fetch(url.href, { cache: 'no-store' });
+  const header = res.headers.get('x-pzn-trace');
+  if (!header) throw new Error(`No trace from ${url.host} (${res.status})`);
+  return JSON.parse(header);
+}
+
+async function loadRows() {
+  const res = await fetch('/pzn-config.json', { cache: 'no-store' });
+  if (!res.ok) throw new Error(`/pzn-config.json returned ${res.status}`);
+  const json = await res.json();
+  const sheet = Array.isArray(json.data) ? json.data : json.data?.data || [];
+  // a row's `page` can list several paths, e.g. a page and its French counterpart
+  const pagesOf = (row) => String(row.page || '').split(',').map(canonical);
+  return sheet.filter((row) => pagesOf(row).includes(path)).map((row) => ({
+    slot: String(row.slot || 'hero').trim(),
+    // a row can serve several audiences, e.g. confirmed and potential prospects alike
+    audiences: String(row.audience || '').split(',').map((a) => a.trim()).filter(Boolean),
+    agent: String(row[AGENT_COLUMN] || row.agent || '').trim(),
+    variants: String(row.variants || '').trim(),
+  }));
+}
+
+function renderVisitor(state) {
+  const { audience, detail, quebec } = field();
+  const audiences = [...new Set(rows.flatMap((row) => row.audiences))];
+  audience.append(
+    createElement('option', { value: '' }, 'Unknown visitor (prospect chain)'),
+    ...GROUPS.flatMap(([prefix, label]) => {
+      const names = audiences.filter((name) => groupOf(name) === prefix);
+      return names.length ? [createElement('optgroup', { label }, names
+        .map((name) => createElement('option', { value: name }, audienceLabel(name))))] : [];
+    }),
+  );
+  const showDetail = () => {
+    const extra = DETAILS[audience.value];
+    find('detail').hidden = !homepage || !extra;
+    find('detail').querySelector('span').textContent = extra?.label || '';
+    return extra;
+  };
+  audience.addEventListener('change', () => {
+    detail.value = showDetail()?.value || '';
+    renderVariants();
+  });
+  detail.addEventListener('input', () => renderVariants(field().variant.value));
+  audience.value = audiences.includes(state.audience) ? state.audience : '';
+  showDetail();
+  detail.value = state.detail || DETAILS[audience.value]?.value || '';
+  quebec.checked = Boolean(state.quebec);
+  renderVariants(state.variant);
+}
+
+function renderAgents() {
+  find('agents').querySelector('tbody').append(...rows.map((row, i) => createElement('tr', {}, [
+    createElement('td', {}, row.slot),
+    // breaks long audiences at their underscores, not mid-word
+    createElement('td', {}, row.audiences.join(', ').replace(/_/g, '_\u200b') || '—'),
+    createElement('td', {}, createElement('code', {}, row.agent)),
+    onPage(row.slot)
+      ? createElement('td', { 'data-row': i }, '')
+      : createElement('td', { class: 'pzn-muted' }, 'slot not on this page'),
+  ])));
+  find('agents').hidden = false;
+}
+
+function renderTrace(trace) {
+  if (!trace) return;
+  const entries = [
+    ['Visitor', `${trace.profile || '—'} (${trace.profileSource || 'none'})`],
+    ['Consent', trace.consent],
+    ['Strategy', (trace.strategy || []).join('\n')],
+    ['Experiments', (trace.experiments || []).join('\n')],
+    ['Skipped', trace.skipped],
+    ['Error', trace.error],
+  ].filter(([, value]) => value);
+  find('result').querySelector('dl').replaceChildren(...entries.flatMap(([term, value]) => [
+    createElement('dt', {}, term),
+    createElement('dd', {}, value),
+  ]));
+  find('result').hidden = false;
+}
+
+function renderCurrent() {
+  const params = new URLSearchParams(window.location.search);
+  const variants = [...previewVariants(params)];
+  const summary = variants.map(([slot, name]) => `${slot}: ${name}`).join(', ');
+  root.querySelector('.pzn-pill').textContent = params.has('pzn-variant')
+    ? `Personalization · ${summary || 'defaults'}`
+    : 'Personalization';
+  if (!params.has('pzn-variant')) {
+    find('current').textContent = 'Showing the page as authored.';
+    return;
+  }
+  find('current').textContent = variants.length
+    ? `Previewing ${summary}`
+    : 'Previewing the defaults: no variant for this visitor.';
+  const missing = [...document.querySelectorAll('[data-pzn-missing]')].map((s) => s.dataset.pznMissing);
+  if (missing.length) find('current').append(createElement('strong', {}, ` Missing: ${missing.join(', ')}`));
+}
+
+/** Asks the worker what this visitor gets, adds any forced slots and reloads this tab with it. */
+async function preview(event) {
+  event.preventDefault();
+  const who = visitor();
+  const forced = who.variant ? [who.variant.split(':')] : [];
+  status('Deciding…');
+  try {
+    const trace = await traceOf(workerUrl(who));
+    const variants = [...new Map([...Object.entries(trace.variants || {}), ...forced])];
+    saveState({ ...readState(), ...who, trace });
+    window.location.assign(pageUrl(variants));
+  } catch (err) {
+    status(err.message);
+  }
+}
+
+// Conductrics logs a request-wide miss only when the agents aren't on the deploy target
+const NOT_ATTACHED = 'not attached';
+const NOT_TARGETED = 'not targeted';
+
+// `slot:agent:arm:status` from experiments, `agent:arm:action` from the prospect chain
+function outcomes(trace) {
+  const found = new Map();
+  const unattached = (trace.conductrics || [])
+    .some((entry) => entry.log?.some((message) => /associations/.test(message)));
+  (trace.experiments || []).forEach((entry) => {
+    const [slot, agent, arm, result] = entry.split(':');
+    const missed = unattached ? NOT_ATTACHED : NOT_TARGETED;
+    found.set(`${slot}:${agent}`, result === 'no_selection' ? missed : `${arm} (${result})`);
+  });
+  (trace.strategy || []).forEach((entry) => {
+    const [agent, arm, action] = entry.split(':');
+    ['prospect-test', 'prospect-engine'].forEach((slot) => found.set(`${slot}:${agent}`, `${arm} → ${action}`));
+  });
+  return found;
+}
+
+// one audience at a time, since RBC's engine endpoints refuse bursts
+async function checkAll() {
+  const cells = find('agents').querySelectorAll('[data-row]');
+  cells.forEach((cell) => { cell.textContent = '…'; cell.className = ''; });
+  const audiences = ['', ...new Set(rows.flatMap((row) => row.audiences))];
+  const checkOne = async (audience) => {
+    status(`Checking ${audience || 'unknown visitor'}…`);
+    const found = outcomes(await traceOf(workerUrl({ audience })));
+    rows.forEach((row, i) => {
+      const cell = find('agents').querySelector(`[data-row="${i}"]`);
+      const result = (row.audiences.includes(audience) || !row.audiences.length)
+        && found.get(`${row.slot}:${row.agent}`);
+      if (!cell || !result) return;
+      cell.textContent = result;
+      cell.className = { [NOT_ATTACHED]: 'pzn-bad', [NOT_TARGETED]: 'pzn-warn' }[result] || 'pzn-good';
+    });
+  };
+  try {
+    const run = (done, audience) => done.then(() => checkOne(audience));
+    await audiences.reduce(run, Promise.resolve());
+    cells.forEach((cell) => { if (cell.textContent === '…') cell.textContent = 'not asked'; });
+    status('');
+  } catch (err) {
+    status(err.message);
+  }
+}
+
+async function render() {
+  const state = readState();
+  if (!state.vid) saveState({ ...state, vid: crypto.randomUUID() });
+  renderCurrent();
+  if (new URLSearchParams(window.location.search).has('pzn-variant')) renderTrace(state.trace);
+  rows = await loadRows();
+  if (!rows.length) {
+    status('This page has no rows in /pzn-config, so nothing personalizes it.');
+    return;
+  }
+  renderVisitor(state);
+  renderAgents();
+  // the worker shows exactly what this page previews: the same visitor and the same variants
+  find('worker').addEventListener('click', (event) => {
+    const previewed = new URLSearchParams(window.location.search).has('pzn-variant');
+    const url = workerUrl(previewed ? { ...visitor(), ...readState() } : visitor());
+    new URLSearchParams(window.location.search).getAll('pzn-variant')
+      .forEach((value) => url.searchParams.append('pzn-variant', value));
+    event.currentTarget.href = url.href;
+  });
+  find('form').hidden = false;
+  status('');
+
+  find('form').addEventListener('submit', preview);
+  field().reset.addEventListener('click', () => {
+    saveState({ vid: crypto.randomUUID() });
+    const url = new URL(window.location.href);
+    url.searchParams.delete('pzn-variant');
+    window.location.assign(url);
+  });
+  field().copy.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(window.location.href);
+    status('Link copied');
+  });
+  root.querySelector('[name="check-all"]').addEventListener('click', checkAll);
+}
+
+// minimized, the panel is a pill that keeps the preview one click away
+function minimize(on) {
+  host.toggleAttribute('data-minimized', on);
+  saveState({ ...readState(), minimized: on });
+}
+
+/** Shows or hides the panel, expanding it if minimized; returns whether it's now open. */
+export default function toggle() {
+  if (host?.isConnected && host.hasAttribute('data-minimized')) {
+    minimize(false);
+    return true;
+  }
+  if (host?.isConnected) {
+    host.remove();
+    return false;
+  }
+  host = createElement('div', { id: 'pzn-preview' });
+  root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = TEMPLATE;
+  if (readState().minimized) host.setAttribute('data-minimized', '');
+  root.querySelector('[name="minimize"]').addEventListener('click', () => minimize(true));
+  root.querySelector('[name="expand"]').addEventListener('click', () => minimize(false));
+  root.querySelector('[name="close"]').addEventListener('click', () => {
+    host.remove();
+    try {
+      sessionStorage.removeItem('pzn-preview-open');
+    } catch {
+      // nothing to forget
+    }
+  });
+  document.body.append(host);
+  render().catch((err) => status(err.message));
+  return true;
+}

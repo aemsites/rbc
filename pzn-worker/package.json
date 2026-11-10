@@ -1,0 +1,7 @@
+{
+  "name": "rbc-pzn-worker",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

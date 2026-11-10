@@ -7,13 +7,7 @@
   width: 100%;
   max-width: 100%;
   border-collapse: collapse;
-  font-size: var(--body-font-size-xs);
-}
-
-@media (width >= 768px) {
-  .table table {
-    font-size: var(--body-font-size-m);
-  }
+  font-size: var(--body-font-size-m);
 }
 
 .table table thead tr {
@@ -39,6 +33,10 @@
 .table table th p,
 .table table td p {
   margin: 0;
+}
+
+.table td p a:any-link:not(.button, .footnote) {
+  text-decoration: underline;
 }
 
 .table table td p + p {

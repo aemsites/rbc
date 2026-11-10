@@ -13,6 +13,7 @@ import {
 import {
   loadSections,
 } from '../../scripts/aem.js';
+import { decorateRates } from '../../utils/rates.js';
 
 /**
  * Loads a fragment.
@@ -38,6 +39,7 @@ export async function loadFragment(path) {
       decorateMain(main);
       await loadSections(main);
       decorateExternalLinks(main);
+      decorateRates(main);
       return main;
     }
   }

@@ -89,6 +89,16 @@ function buildPicker(block, table, productCols, ph) {
 export default async function decorate(block) {
   const products = await renderProductHeader(block);
   const rows = [...block.children];
+  const collapsed = block.classList.contains('collapsed');
+  // Of two trailing action rows, account opening follows the group; Learn More stays visible.
+  const footerRow = collapsed && rows.length > 1 && rows.slice(-2).every((row) => {
+    const [label, ...values] = row.children;
+    return label && !label.textContent.trim() && !label.querySelector('img, svg')
+      && values.length > 0 && values.every((cell) => {
+      const links = cell.querySelectorAll('a');
+      return links.length === 1 && cell.textContent.trim() === links[0].textContent.trim();
+    });
+  }) ? rows.at(-1) : undefined;
   const cols = Math.max(...rows.map((row) => row.children.length));
   const table = document.createElement('table');
   const thead = document.createElement('thead');
@@ -100,7 +110,7 @@ export default async function decorate(block) {
 
   const toggleGroup = (tr, open) => {
     let next = tr.nextElementSibling;
-    while (next && !next.classList.contains('account-comparison-group')) {
+    while (next && !next.matches('.account-comparison-group, .account-comparison-footer')) {
       next.hidden = !open;
       next = next.nextElementSibling;
     }
@@ -121,7 +131,7 @@ export default async function decorate(block) {
       th.role = 'columnheader';
       const button = document.createElement('button');
       button.type = 'button';
-      button.setAttribute('aria-expanded', String(groups <= 2));
+      button.setAttribute('aria-expanded', String(!collapsed && groups <= 2));
       button.append(...cells[0].childNodes);
       button.addEventListener('click', () => {
         const open = button.getAttribute('aria-expanded') !== 'true';
@@ -136,14 +146,16 @@ export default async function decorate(block) {
 
     const header = i === 0;
     cells.forEach((cell, c) => {
-      const el = document.createElement(header || c === 0 ? 'th' : 'td');
-      el.scope = header ? 'col' : 'row';
+      const empty = !cell.textContent.trim() && !cell.querySelector('img, svg');
+      const isHeader = !empty && (header || c === 0);
+      const el = createElement(isHeader ? 'th' : 'td');
+      if (isHeader) el.scope = header ? 'col' : 'row';
       el.append(...cell.childNodes);
       if (!header && c > 0 && cells.length < cols) el.colSpan = cols - cells.length + 1;
       // the mobile layout changes display, which drops native table semantics
-      if (header) el.role = 'columnheader';
-      else el.role = c === 0 ? 'rowheader' : 'cell';
-      if (c === 0 && !el.textContent.trim()) el.dataset.empty = '';
+      el.role = 'cell';
+      if (isHeader) el.role = header ? 'columnheader' : 'rowheader';
+      if (c === 0 && empty) el.dataset.empty = '';
       if (c > 0) {
         if (el.colSpan > 1) el.dataset.span = '';
         else el.dataset.col = c;
@@ -155,6 +167,7 @@ export default async function decorate(block) {
       thead.append(tr);
     } else {
       if (!groups && tr.querySelector('a.button')) tr.className = 'account-comparison-products';
+      if (row === footerRow) tr.classList.add('account-comparison-footer');
       tbody.append(tr);
     }
   });
@@ -168,7 +181,7 @@ export default async function decorate(block) {
   if (products) {
     // The structured header renders taglines in thead, then products in the first body row.
     const productRow = tbody.firstElementChild;
-    productRow.querySelectorAll(':scope > td').forEach((cell, index) => {
+    productRow.querySelectorAll(':scope > td[data-col]').forEach((cell, index) => {
       if (products[index]) {
         trackProduct(cell, products[index], {
           list: block, listTarget: productRow, index,

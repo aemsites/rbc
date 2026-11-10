@@ -63,6 +63,20 @@
   outline-offset: 2px;
 }
 
+@media (forced-colors: active) {
+  .account-filter input {
+    appearance: auto;
+  }
+
+  .account-filter input:checked::before {
+    content: none;
+  }
+
+  .account-filter input:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
 .account-filter:has(.account-filter-count) {
   display: grid;
   gap: var(--space-l);

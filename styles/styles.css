@@ -93,14 +93,72 @@
 /* fallback fonts */
 @font-face {
   font-family: rbc-display-fallback;
-  size-adjust: 96.226%;
-  src: local('Arial');
+  font-weight: 400;
+  size-adjust: 100.989%;
+  ascent-override: 91.091%;
+  descent-override: 29.977%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('Liberation Sans');
+}
+
+@font-face {
+  font-family: rbc-display-fallback;
+  font-weight: 500;
+  size-adjust: 103.694%;
+  ascent-override: 88.998%;
+  descent-override: 29.854%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('Liberation Sans');
+}
+
+@font-face {
+  font-family: rbc-display-fallback;
+  font-weight: 700;
+  size-adjust: 98.589%;
+  ascent-override: 94.349%;
+  descent-override: 32.094%;
+  line-gap-override: 0%;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
 }
 
 @font-face {
   font-family: roboto-fallback;
-  size-adjust: 99.529%;
-  src: local('Arial');
+  font-weight: 300;
+  size-adjust: 97.703%;
+  ascent-override: 94.954%;
+  descent-override: 24.988%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('Liberation Sans');
+}
+
+@font-face {
+  font-family: roboto-fallback;
+  font-weight: 400;
+  size-adjust: 99.327%;
+  ascent-override: 93.402%;
+  descent-override: 24.580%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('Liberation Sans');
+}
+
+@font-face {
+  font-family: roboto-fallback;
+  font-weight: 500;
+  size-adjust: 100.368%;
+  ascent-override: 92.433%;
+  descent-override: 24.325%;
+  line-gap-override: 0%;
+  src: local('Arial'), local('Liberation Sans');
+}
+
+@font-face {
+  font-family: roboto-fallback;
+  font-weight: 700;
+  size-adjust: 94.022%;
+  ascent-override: 98.672%;
+  descent-override: 25.966%;
+  line-gap-override: 0%;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
 }
 
 @media (width >= 768px) {
@@ -156,7 +214,7 @@ body.appear > main {
 }
 
 header {
-  --header-nav: var(--nav-height);
+  --header-nav: 60px;
   --header-section: 0px;
   --header-breadcrumb: 0px;
 
@@ -179,7 +237,7 @@ header.nav-none {
   }
 
   header.nav-has-section {
-    --header-section: 64px;
+    --header-section: 60px;
   }
 }
 
@@ -568,23 +626,23 @@ main img {
   vertical-align: -0.15em;
 }
 
-main .default-content-wrapper :is(a, button) > .icon {
+main :is(.default-content-wrapper, .cards-card-body) :is(a, button) > .icon {
   width: 20px;
   height: 20px;
   margin-inline: var(--space-2xs);
   vertical-align: -0.3em;
 }
 
-main .default-content-wrapper :is(a, button) > .icon svg [fill]:not([fill="none"], [fill="white"]) {
+main :is(.default-content-wrapper, .cards-card-body) :is(a, button) > .icon svg [fill]:not([fill="none"], [fill="white"]) {
   fill: currentcolor;
 }
 
-main .default-content-wrapper :is(a, button) > .icon svg [stroke]:not([stroke="none"]) {
+main :is(.default-content-wrapper, .cards-card-body) :is(a, button) > .icon svg [stroke]:not([stroke="none"]) {
   stroke: currentcolor;
 }
 
 a > :is(.icon-external, .icon-pdf),
-main .default-content-wrapper a > :is(.icon-external, .icon-pdf) {
+main :is(.default-content-wrapper, .cards-card-body) a > :is(.icon-external, .icon-pdf) {
   width: 0.8em;
   height: 0.8em;
   margin-inline: 0.3em 0;
@@ -596,7 +654,7 @@ a > .icon-external svg path {
 }
 
 a > .icon-pdf,
-main .default-content-wrapper a > .icon-pdf {
+main :is(.default-content-wrapper, .cards-card-body) a > .icon-pdf {
   width: 1.1em;
   height: 1.1em;
 }
@@ -621,9 +679,18 @@ main > .section:first-of-type {
   margin-top: 0;
 }
 
+main > .section:first-of-type:has(> .default-content-wrapper h1) {
+  margin-bottom: var(--space-s);
+
+  & + .section {
+    margin-top: 0;
+  }
+}
+
 main > .section:first-of-type > :where(.default-content-wrapper) h1 {
   color: var(--rbc-blue);
   margin-top: var(--space-s);
+  margin-bottom: 0;
 }
 
 @media (width >= 768px) {
@@ -661,17 +728,46 @@ main a[data-modal]:not(.button, :has(img, svg, .icon))::after {
 }
 
 /* section metadata */
+
+/* the first carousel slide is first paint; the rest wait for blocks/hero/carousel.js */
+html:not(.hero-carousel-js) main > .section:has(> .hero-wrapper > .hero.carousel) ~ .section:has(> .hero-wrapper > .hero.carousel) {
+  display: none;
+}
+
 main > .section[data-pzn-slot]:empty {
   display: none;
 }
 
 main > .section.pzn-loading {
-  min-height: 300px;
-  background: var(--background-color) url("/icons/spinner.svg") no-repeat center / 128px;
+  position: relative;
 }
 
 main > .section.pzn-loading > * {
-  display: none;
+  visibility: hidden;
+}
+
+main > .section.pzn-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/icons/spinner.svg") no-repeat center / 128px;
+}
+
+[data-rate-code][aria-busy] {
+  color: transparent;
+  border-radius: 4px;
+  background: var(--rbc-grey-200);
+  animation: rate-loading 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes rate-loading {
+  to { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-rate-code][aria-busy] {
+    animation: none;
+  }
 }
 
 @media (width < 768px) {
@@ -909,6 +1005,30 @@ main > .section.shadow.colored-background::before {
 
 main > .section.shadow.colored-background > div:first-child > .columns:is(.orange, .light-blue):first-child {
   margin-inline: calc(var(--space-l) * -1);
+}
+
+/* continued: the box carries on from the shadow section above, so a pzn slot can own its lower half */
+main > .section.shadow.continued > div:first-child {
+  margin-top: 0;
+}
+
+main > .section.shadow:has(+ .section.continued) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+main > .section.shadow:has(+ .section.continued) > div:last-child {
+  margin-bottom: 0;
+}
+
+main > .section.shadow.continued {
+  margin-top: 0;
+  padding-top: var(--space-2xl);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  clip-path: inset(0 -16px -16px);
 }
 
 main > .section.overlap {
@@ -1203,4 +1323,13 @@ body:not(.style-guide).library-page > main > .section > .default-content-wrapper
 .table-swipe-controls button:disabled {
   background-color: var(--rbc-grey-300);
   cursor: default;
+}
+
+main > .section:first-of-type:has(> .default-content-wrapper h1) + .section > div:first-child {
+  margin-top: 0;
+}
+
+/* a page whose title sits below a full-bleed block (the homepage) centres it like its intro */
+main > .section.center > .default-content-wrapper h1 {
+  text-align: center;
 }

@@ -1,5 +1,8 @@
-// covers the 400–900ms first-view decision with margin
-const DECISION_TIMEOUT_MS = 3000;
+const DECISION_TIMEOUT_MS = 2000;
+// a variant fires within ~200ms of the agent script loading, even on throttled mobile
+const AGENTS_GRACE_MS = 300;
+
+const filling = new Set();
 
 function reveal(section) {
   section.classList.remove('pzn-loading');
@@ -17,7 +20,7 @@ async function fill(section, name, variant) {
   // eslint-disable-next-line import/no-cycle
   const { loadFragment } = await import('../blocks/fragment/fragment.js');
   const fragment = await loadFragment(path);
-  if (!fragment) return;
+  if (!fragment || !section.classList.contains('pzn-loading')) return;
   section.replaceChildren(...[...fragment.querySelectorAll(':scope > .section')]
     .flatMap((part) => [...part.childNodes]));
   section.dataset.pznApplied = path;
@@ -26,15 +29,30 @@ async function fill(section, name, variant) {
 }
 
 // Conductrics variations fire this instead of editing markup; targeting stays in Conductrics.
-// A control arm fires it with a variant that has no row, which keeps and reveals the default.
+// Control arms and untargeted visitors fire nothing, so they get the default after the grace.
+// Once a slot shows its default, later decisions are dropped so the hero never swaps.
 window.addEventListener('pzn:fragment', (e) => {
   const { slot, variant } = e.detail || {};
   const section = slot && document.querySelector(`main .section[data-pzn-slot="${CSS.escape(slot)}"]`);
-  if (section) fill(section, slot, variant).finally(() => reveal(section));
+  if (!section?.classList.contains('pzn-loading')) return;
+  filling.add(section);
+  fill(section, slot, variant).finally(() => {
+    filling.delete(section);
+    reveal(section);
+  });
 });
+
+window.addEventListener('pzn:agents-loaded', () => setTimeout(() => {
+  document.querySelectorAll('main .section.pzn-loading').forEach((s) => {
+    if (!filling.has(s)) reveal(s);
+  });
+}, AGENTS_GRACE_MS));
 
 window.addEventListener('consent.update', (e) => {
   if (!e.detail?.consented) revealAll();
 });
 
 setTimeout(revealAll, DECISION_TIMEOUT_MS);
+
+// the edge worker already decided and inlined; this only reports what it chose
+if (window.pzn) import('./pzn-analytics.js').then(({ default: reportDecision }) => reportDecision());

@@ -1,0 +1,69 @@
+name: UAT Defect
+description: Report a visual or content difference found during UAT
+labels: ["uat"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      description: Add further categories here as new workbooks come online.
+      options:
+        - Chequing
+        - Savings
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page being tested
+      description: Include language or viewport if relevant, e.g. "Day to Day Banking (FR)" or "(Mobile)".
+      placeholder: e.g. Day to Day Banking (FR)
+    validations:
+      required: true
+  - type: input
+    id: eds-url
+    attributes:
+      label: EDS URL
+      placeholder: https://main--rbc--aemsites.aem.page/...
+    validations:
+      required: true
+  - type: input
+    id: prod-url
+    attributes:
+      label: Prod URL
+      placeholder: https://www.rbcroyalbank.com/...
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Defect description
+      description: What differs between EDS and Prod? Be specific about the element and the difference.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual screenshot (EDS)
+      description: Paste an image, or a link to one.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected screenshot (Prod)
+      description: Paste an image, or a link to one.
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - P1
+        - P2
+        - P3
+        - P4
+    validations:
+      required: true
+  - type: input
+    id: jira
+    attributes:
+      label: Jira key (if one exists)
+      placeholder: e.g. DXP-1177
