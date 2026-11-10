@@ -1,4 +1,5 @@
 import decorate from '../../../blocks/branch-finder/branch-finder.js';
+import { getMetadata } from '../../../scripts/aem.js';
 
 /** Build a minimal detached block for branch-finder: one row with one div cell. */
 function makeBlock() {
@@ -12,7 +13,10 @@ function makeBlock() {
 }
 
 describe('branch-finder decorate — smoke test', () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    getMetadata.mockImplementation((key) => (key === 'lang' ? 'en-CA' : null));
+  });
 
   test('does not throw with a minimal block', async () => {
     const block = makeBlock();
@@ -37,5 +41,30 @@ describe('branch-finder decorate — smoke test', () => {
     const copy = block.firstElementChild;
     await decorate(block);
     expect(copy.className).toBe('branch-finder-copy');
+  });
+
+  test.each([
+    ['fr-CA', 'https://maps.rbcroyalbank.com/fr/', 'https://maps.rbcroyalbank.com/fr/'],
+    ['en-CA', 'https://maps.rbcroyalbank.com/', 'https://maps.rbcroyalbank.com/index.php'],
+    ['', 'https://maps.rbcroyalbank.com/', 'https://maps.rbcroyalbank.com/index.php'],
+  ])('uses locale-appropriate destinations for "%s"', async (lang, action, advanced) => {
+    getMetadata.mockImplementation((key) => (key === 'lang' ? lang : null));
+    const block = makeBlock();
+    await decorate(block);
+    const form = block.querySelector('form');
+
+    expect(form.action).toBe(action);
+    expect(form.querySelector('a').href).toBe(advanced);
+    expect(form.method).toBe('post');
+    expect(form.querySelector('input[value="BRANCH"]').checked).toBe(true);
+
+    form.querySelector('input[name="postal"]').value = 'H2Y 1C6';
+    ['BRANCH', 'ABM'].forEach((locationType) => {
+      form.querySelector(`input[value="${locationType}"]`).checked = true;
+      expect([...new FormData(form).entries()]).toEqual([
+        ['location_type', locationType],
+        ['postal', 'H2Y 1C6'],
+      ]);
+    });
   });
 });
