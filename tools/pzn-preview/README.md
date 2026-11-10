@@ -11,11 +11,20 @@ after the reload. Production hosts ignore the parameter.
   Prospect Engine would say), or a Quebec visitor. The panel
   asks the preview worker what that visitor gets with the sheet's `stage-agent` agents, shows why
   (profile, strategy, each agent's arm), and previews the result.
+- **Quebec visitor** asks as a visitor in Quebec with no OneTrust cookie, so without consent.
+  **IP address** (unknown visitors, on pages with a `prospect-engine` row) asks the Prospect
+  Engine for that address (`pzn-ip`), skipping the prospect test and gate.
+  Use addresses RBC knows to map to a segment; a random one only shows the call works. Consent
+  and region still come from your own location.
+- The decision shows whether the visitor consented, and each outside call with its result and
+  time, so a timeout against the worker's 1-second budget is visible.
 - **Variant**: that audience's arms from the sheet's `variants` column, with `{segment}`, `{pid}`
   and `{mmc}` filled in for the visitor. Picking one skips Conductrics for its slot, so a creative
   shows even while its agent gives nothing. Unpublished fragments work, since `.page` serves
   previewed content.
-- **Reset** shows the page as authored; **Copy link** shares the current preview.
+- **Reset** shows the page as authored; **Copy link** shares the current preview: the fragments
+  it shows (`?pzn-variant=tab:student`), not the visitor. To share the visitor, use **Open on
+  stage**, whose link carries it (`?pzn-segment=student-c&pzn-region=QC`).
 - **Agents on this page → Check all audiences** asks every agent as each audience would and
   marks the ones that give nothing: *not attached* (Conductrics says the agent isn't on the
   Server-Side API deploy target) or *not targeted* (it is, but its targeting doesn't match that

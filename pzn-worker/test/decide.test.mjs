@@ -237,6 +237,35 @@ test('Conductrics preview params force arms and keep the session untouched', asy
   assert.equal(decision.persist, false);
 });
 
+test('pzn-ip goes straight to the Prospect Engine, skipping the chain\'s agents', async () => {
+  const { decision, calls } = await run('/bank-accounts/chequing-accounts', {
+    query: '?pzn-ip=99.230.4.1',
+    handlers: {
+      pe: () => ({ xieyqfbtfmAZ: 'newcomer' }),
+      conductrics: conductricsAnswer({ 'a-p-newcomer': 'B' }),
+    },
+  });
+  assert.deepEqual(names(calls), ['pe', 'conductrics']);
+  like(decision.profile, { audience: 'potential_newcomer', source: 'pe' });
+  assert.deepEqual(decision.slots, { hero: 'newcomer' });
+  assert.equal(decision.persist, false);
+});
+
+test('pzn- overrides and the older names RBC\'s testing plan uses mean the same', async () => {
+  const ask = (query) => run('/bank-accounts/chequing-accounts', {
+    query, handlers: { conductrics: conductricsAnswer({ 'a-pure': 'A' }) },
+  });
+  const [prefixed, legacy] = await Promise.all([
+    ask('?pzn-segment=student-c&pzn-region=QC'), ask('?segment=student-c&consentregion=QC'),
+  ]);
+  like(prefixed.decision.consent, { has: false, region: 'QC' });
+  like(legacy.decision.consent, { has: false, region: 'QC' });
+  const { decision } = await run('/bank-accounts/chequing-accounts', {
+    query: '?pzn-segment=student-c', handlers: { conductrics: conductricsAnswer({}) },
+  });
+  like(decision.profile, { kind: 'client', audience: 'student' });
+});
+
 test('a model override stands in for the Rules Engine on preview deployments', async () => {
   const { decision, calls } = await run('/personal', {
     slots: ['hero'],

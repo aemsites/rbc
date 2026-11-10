@@ -40,6 +40,11 @@ const variantFor = (test, arm, item = []) => {
   return /^[a-z0-9][a-z0-9{}-]*$/.test(name) && !CONTROL.test(name) ? name : null;
 };
 
+/** A testing override by its `pzn-` name, or the older name RBC's testing plan uses. */
+export function testParam(url, name, legacy) {
+  return url.searchParams.get(`pzn-${name}`) ?? (legacy ? url.searchParams.get(legacy) : null);
+}
+
 // Conductrics' own base64 "agent:arm" preview override, which its server-side API ignores;
 // repeat the parameter to force several agents, e.g. both steps of a strategy
 function previewArms(url, jar) {
@@ -73,7 +78,9 @@ export default async function decide({
   if (isBot) return { ...out, skipped: 'bot' };
 
   const forcedArms = testing ? previewArms(url, jar) : {};
-  const preview = Object.keys(forcedArms).length > 0;
+  // `?pzn-ip` asks the Prospect Engine as that address, so the chain's agents are skipped
+  const toEngine = testing && url.searchParams.has('pzn-ip');
+  const preview = Object.keys(forcedArms).length > 0 || toEngine;
   const qa = url.searchParams.get('qa') === 'true' || url.searchParams.get('c-conductrics-qa') === 'true';
   const loc = new URL(page.path, env.CANONICAL_ORIGIN || url.origin).href;
   const { family } = page;
@@ -129,7 +136,8 @@ export default async function decide({
    */
   async function runStrategy({ consented }) {
     if (!page.prospectTest && !page.prospectEngine) return PROSPECT;
-    let action = page.prospectTest ? await step(page.prospectTest, consented) : 'next';
+    let action = toEngine && consented && page.prospectEngine ? 'engine' : null;
+    if (!action) action = page.prospectTest ? await step(page.prospectTest, consented) : 'next';
     if (action === 'next' && consented && page.prospectEngine) {
       action = await step(page.prospectEngine, consented);
     }
@@ -148,7 +156,7 @@ export default async function decide({
     return ['next', 'engine', 'stop'].includes(action) ? PROSPECT : { ...PROSPECT, banner: action };
   }
 
-  const overrideRegion = testing && url.searchParams.get('consentregion');
+  const overrideRegion = testing && testParam(url, 'region', 'consentregion');
   out.consent = overrideRegion
     ? {
       has: overrideRegion.toUpperCase() !== 'QC', code: '0', source: 'debug', region: overrideRegion.toUpperCase(),
@@ -169,9 +177,9 @@ export default async function decide({
   {
     const clientId = gaClientId(jar);
     out.ga = clientId ? '0' : 'GA01';
-    const forced = testing && url.searchParams.get('segment');
+    const forced = testing && testParam(url, 'segment', 'segment');
     // a stand-in Rules Engine answer, e.g. `HqHFUELLCdXm:nba_cards,nba_cards:IAV`
-    const model = testing && url.searchParams.get('model');
+    const model = testing && testParam(url, 'model', 'model');
     let profile = !forced && !model && !preview ? session?.profiles?.[mapperKey] : null;
     if (profile) {
       out.profileSource = 'session';

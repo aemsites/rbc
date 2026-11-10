@@ -102,9 +102,11 @@ the Quebec consent rule, the time budget and session length.
 | `PE_KEY` | Secret, optional. Sent as `x-pzn-key` once RBC locks the Prospect Engine down |
 | `PZN_SECRET` | Secret. Signs the session cookie; without it nothing is remembered |
 
-Testing overrides (non-production only): `?segment=student-c|student|student-p`,
-`?consentregion=QC`, `?ip=<address>` (Prospect Engine), `?vid=<uuid>`,
-`?c-conductrics-preview=<base64 agent:arm>` (repeatable), `?qa=true`,
+Testing overrides (non-production only): `?pzn-segment=student-c|student|student-p`,
+`?pzn-model=<key:value,…>` (Rules Engine stand-in), `?pzn-region=QC`, `?pzn-ip=<address>` (asks
+the Prospect Engine as that address, skipping the prospect test and gate), `?pzn-vid=<uuid>`.
+The older `segment`, `model`, `consentregion`, `ip` (address only, no skipping) and `vid` still
+work. Also `?c-conductrics-preview=<base64 agent:arm>` (repeatable), `?qa=true`,
 `?pzn-variant=<slot>:<fragment>` (repeatable; shows that fragment whatever the decision). Outside
 production the worker also skips its shared cache, so a sidekick preview shows through it at once,
 and lets `*.aem.page` and localhost read `x-pzn-trace`, which the sidekick preview panel

@@ -68,16 +68,18 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     const opened = new URL(worker.href);
     expect(opened.origin).toBe('https://rbc-pzn-stage.aem-poc-lab.workers.dev');
     // a confirmed prospect is RBC's cookie segment as is; a potential one carries the engine's -p
-    expect(opened.searchParams.get('segment')).toBe('student');
+    expect(opened.searchParams.get('pzn-segment')).toBe('student');
+    // readable, not hero%3Astudent
+    expect(worker.href).toContain('pzn-variant=hero:student');
     audience.value = 'potential_student';
     audience.dispatchEvent(new Event('change'));
     worker.click();
-    expect(new URL(worker.href).searchParams.get('segment')).toBe('student-p');
+    expect(new URL(worker.href).searchParams.get('pzn-segment')).toBe('student-p');
     // a client audience goes to the worker as RBC's own segment value, with hyphens
     audience.value = 'international_student';
     audience.dispatchEvent(new Event('change'));
     worker.click();
-    expect(new URL(worker.href).searchParams.get('model')).toBe('HqHFUELLCdXm:default,AGrQuIjdEunH:international-student');
+    expect(new URL(worker.href).searchParams.get('pzn-model')).toBe('HqHFUELLCdXm:default,AGrQuIjdEunH:international-student');
     expect(opened.searchParams.get('pzn-variant')).toBe('hero:student');
     root.querySelector('[name="minimize"]').click();
     const host = document.getElementById('pzn-preview');
@@ -94,6 +96,73 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;
+  }
+});
+
+test('an IP asks the worker to send an unknown visitor to the Prospect Engine', async () => {
+  window.history.replaceState({}, '', '/personal');
+  document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
+  const chain = {
+    data: [
+      ...config.data,
+      {
+        page: '/personal', slot: 'prospect-engine', audience: '', 'stage-agent': 'a-gate', variants: 'B: engine',
+      },
+    ],
+  };
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => chain }));
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    const { audience, ip } = root.querySelector('form').elements;
+    const shown = () => [...root.querySelectorAll('.pzn-ip')].every((el) => !el.hidden);
+    expect(shown()).toBe(true);
+
+    ip.value = ' 99.230.4.1 ';
+    const worker = root.querySelector('.pzn-worker');
+    worker.addEventListener('click', (event) => event.preventDefault());
+    worker.click();
+    expect(new URL(worker.href).searchParams.get('pzn-ip')).toBe('99.230.4.1');
+
+    audience.value = 'prospect_student';
+    audience.dispatchEvent(new Event('change'));
+    expect(shown()).toBe(false);
+    worker.click();
+    expect(new URL(worker.href).searchParams.has('pzn-ip')).toBe(false);
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('shows whether the visitor consented and how each call went', async () => {
+  window.history.replaceState({}, '', '/personal?pzn-variant=');
+  document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
+  sessionStorage.setItem('pzn-preview-state', JSON.stringify({
+    trace: {
+      consent: '0', consented: false, region: 'QC', stages: [{ name: 'conductrics', status: 'ok', ms: 80 }],
+    },
+  }));
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    const rows = [...root.querySelectorAll('.pzn-result dt')]
+      .map((dt) => [dt.textContent, dt.nextElementSibling.textContent]);
+    expect(rows).toEqual(expect.arrayContaining([
+      ['Consent', 'not given · region QC'],
+      ['Calls', 'conductrics: ok (80 ms)'],
+    ]));
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+    sessionStorage.clear();
   }
 });
 
