@@ -212,21 +212,18 @@ function pushSelectorEvent(payload) {
   }
 }
 
-function virtualPath(step) {
-  const path = window.location.pathname.replace(/\.html$/, '').replace(/\/$/, '');
-  return `${window.location.origin}${path}/${step}`;
-}
-
-function trackStepView(step, previous = '') {
-  const pageLocation = virtualPath(step);
+function trackStepView(step) {
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.search = '';
+  if (cleanUrl.hash.includes('?')) [cleanUrl.hash] = cleanUrl.hash.split('?');
   pushSelectorEvent({
     event: 'page_view',
-    page_location: pageLocation,
+    page_location: window.location.href,
     page_title: `account selector tool - ${step.replaceAll('_', ' ')}`,
-    page_referrer: previous,
-    clean_url: pageLocation,
+    page_referrer: document.referrer,
+    clean_url: cleanUrl.href,
+    step_name: step,
   });
-  return pageLocation;
 }
 
 function trackToolEvent(event, step, parameters = {}) {
@@ -555,12 +552,11 @@ export default async function decorate(block) {
   const handoff = short || slider;
   let current = 0;
   let currentVirtualStep = FLOW_STEPS[0];
-  let currentVirtualLocation = '';
   if (!handoff) {
-    currentVirtualLocation = trackStepView(currentVirtualStep);
+    trackStepView(currentVirtualStep);
     trackToolEvent('tool_start', currentVirtualStep);
     window.addEventListener('account-selector:restore', () => {
-      currentVirtualLocation = trackStepView(currentVirtualStep, currentVirtualLocation);
+      trackStepView(currentVirtualStep);
     });
   }
   const copy = await loadCopy(block);
@@ -819,7 +815,7 @@ export default async function decorate(block) {
       steps.forEach((step) => { step.hidden = false; });
       if (firstResult || complete) {
         currentVirtualStep = 'recommended_product';
-        currentVirtualLocation = trackStepView(currentVirtualStep, currentVirtualLocation);
+        trackStepView(currentVirtualStep);
         trackToolEvent('tool_complete', currentVirtualStep);
       }
       if (firstResult) {
@@ -1075,7 +1071,7 @@ export default async function decorate(block) {
     next.disabled = (short || (!handoff && last)) && !steps[i].querySelector('input:checked, input[type=number]');
     if (!handoff && track) {
       currentVirtualStep = FLOW_STEPS[i];
-      currentVirtualLocation = trackStepView(currentVirtualStep, currentVirtualLocation);
+      trackStepView(currentVirtualStep);
       trackToolEvent('tool_progress', currentVirtualStep);
     }
   };
