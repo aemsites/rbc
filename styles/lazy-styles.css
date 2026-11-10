@@ -115,6 +115,8 @@
   #onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text,
   #onetrust-banner-sdk.otFlat.bottom .ot-b-addl-desc {
     max-height: 2lh !important;
+    font-size: 12px !important;
+    line-height: 1.35 !important;
   }
 
   #onetrust-banner-sdk.otFlat.bottom > div {
