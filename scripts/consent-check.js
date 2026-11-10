@@ -1,4 +1,5 @@
 import { loadScript } from './aem.js';
+import decorateConsentBanner from './consent-banner.js';
 
 const OT_DOMAIN_ID = '051ec25d-8edf-4043-a57e-af9e3a458709';
 const OT_PRODUCTION_HOST = /(^|\.)rbcroyalbank\.com$/;
@@ -177,6 +178,7 @@ window.OptanonWrapper = function optanonWrapper(...args) {
       ? hasConsentGroup(qaGroups)
       : active.split(',').includes(CONSENT_GROUPS.personalization));
     onConsentUpdate(consented);
+    decorateConsentBanner();
     if (typeof existingWrapper === 'function') existingWrapper.apply(this, args);
   } finally {
     handlingConsent = false;

@@ -1,6 +1,6 @@
 /* add global styles that can be loaded post LCP here */
 
-/* Local compact-banner POC. OneTrust injects its own !important rules after this stylesheet.
+/* OneTrust injects its own !important rules after this stylesheet.
    Limit overrides to the observed bottom banner; leave floating banners and preferences alone. */
 /* stylelint-disable selector-class-pattern -- OneTrust owns the otFlat class name. */
 #onetrust-banner-sdk.otFlat.bottom button:focus-visible,
@@ -35,18 +35,13 @@
   overflow: visible;
 }
 
-#onetrust-banner-sdk.otFlat.bottom #onetrust-policy::after {
-  content: "Scroll to read more";
+#onetrust-banner-sdk.otFlat.bottom #onetrust-policy .ot-policy-scroll-hint {
   display: block;
   clear: both;
   padding-top: 4px;
   color: #585858;
   font-size: 12px;
   line-height: 16px;
-}
-
-#onetrust-banner-sdk.otFlat.bottom #onetrust-policy:lang(fr)::after {
-  content: "Faites défiler pour en savoir plus";
 }
 
 #onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text,
