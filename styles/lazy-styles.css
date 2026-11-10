@@ -1,13 +1,139 @@
 /* add global styles that can be loaded post LCP here */
 
-/* OneTrust's policy text out-paints page content and becomes the LCP element. Only the text is
-   constrained: clipping the banner itself would hide the consent buttons where they stack.
-   !important is needed because OneTrust injects its own stylesheet after this one */
-#onetrust-banner-sdk #onetrust-policy-text,
-#onetrust-banner-sdk .ot-b-addl-desc {
+/* Local compact-banner POC. OneTrust injects its own !important rules after this stylesheet.
+   Limit overrides to the observed bottom banner; leave floating banners and preferences alone. */
+/* stylelint-disable selector-class-pattern -- OneTrust owns the otFlat class name. */
+#onetrust-banner-sdk.otFlat.bottom button:focus-visible,
+#onetrust-banner-sdk.otFlat.bottom a:focus-visible {
+  outline: 2px solid #006ac3 !important;
+  outline-offset: 2px;
+}
+
+#onetrust-banner-sdk.otFlat.bottom > div {
+  gap: 12px;
+  padding: 12px 16px !important;
+}
+
+#onetrust-banner-sdk.otFlat.bottom .ot-sdk-container {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+}
+
+#onetrust-banner-sdk.otFlat.bottom .ot-sdk-row {
+  align-items: center;
+  gap: 16px;
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-group-container {
+  min-width: 0;
+  margin: 0 !important;
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-policy {
+  overflow: visible;
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-policy::after {
+  content: "Scroll to read more";
+  display: block;
+  clear: both;
+  padding-top: 4px;
+  color: #585858;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-policy:lang(fr)::after {
+  content: "Faites défiler pour en savoir plus";
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text,
+#onetrust-banner-sdk.otFlat.bottom .ot-b-addl-desc {
   display: block !important;
-  max-height: 4.5em !important;
+  max-height: 3lh !important;
   overflow-y: auto !important;
-  font-size: 12px !important;
-  line-height: 1.35 !important;
+  scrollbar-gutter: stable;
+  margin: 0 !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text:focus-visible {
+  outline: 2px solid #006ac3 !important;
+  outline-offset: 2px;
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-button-group-parent {
+  flex: 0 0 auto;
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-button-group {
+  gap: 8px;
+  align-items: stretch;
+  margin: 0 !important;
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-button-group #onetrust-pc-btn-handler,
+#onetrust-banner-sdk.otFlat.bottom #onetrust-button-group #onetrust-accept-btn-handler {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 48px;
+  height: auto !important;
+  padding: 8px 12px;
+  margin: 0 !important;
+  line-height: 20px;
+  white-space: normal !important;
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-close-btn-container {
+  flex: 0 0 44px;
+  margin: auto 0 !important;
+}
+
+#onetrust-banner-sdk.otFlat.bottom .onetrust-close-btn-handler.onetrust-close-btn-ui.banner-close-button.ot-close-icon {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+@media (width <= 768px) {
+  #onetrust-banner-sdk.otFlat.bottom > div {
+    position: relative;
+    gap: 8px;
+    padding: 12px 16px !important;
+  }
+
+  #onetrust-banner-sdk.otFlat.bottom .ot-sdk-container {
+    flex: auto;
+    width: 100%;
+  }
+
+  #onetrust-banner-sdk.otFlat.bottom .ot-sdk-row {
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  #onetrust-banner-sdk.otFlat.bottom #onetrust-close-btn-container {
+    position: absolute !important;
+    top: 12px !important;
+    right: 16px !important;
+    flex: auto;
+    align-self: flex-end;
+    margin: 0 !important;
+  }
+
+  #onetrust-banner-sdk.otFlat.bottom #onetrust-group-container {
+    width: calc(100% - 56px) !important;
+  }
+
+  #onetrust-banner-sdk.otFlat.bottom #onetrust-button-group {
+    flex-direction: row-reverse !important;
+  }
+
+  #onetrust-banner-sdk.otFlat.bottom #onetrust-button-group #onetrust-pc-btn-handler,
+  #onetrust-banner-sdk.otFlat.bottom #onetrust-button-group #onetrust-accept-btn-handler {
+    flex: 1 1 0;
+    width: 0 !important;
+  }
 }
