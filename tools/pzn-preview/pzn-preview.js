@@ -41,7 +41,7 @@ const TEMPLATE = `
         <label>Variant <select name="variant"></select></label>
         <label class="pzn-inline"><input type="checkbox" name="quebec"> Quebec visitor (no consent)</label>
         <label class="pzn-ip" hidden>IP address <input name="ip" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
-        <p class="pzn-hint pzn-ip" hidden>Asks the Prospect Engine for this address, skipping the prospect test and gate.</p>
+        <p class="pzn-hint pzn-ip" hidden>Asks the Prospect Engine for this address, skipping the prospect test and gate. Variants then list each potential prospect's; a pick applies only if the engine's answer matches.</p>
         <p class="pzn-hint">A variant stands in for its agent's pick, so consent and audience rules still apply; unpublished fragments work.</p>
       </fieldset>
       <div class="pzn-actions">
@@ -178,19 +178,33 @@ function workerUrl({
   return `${WORKER}${path}?${readableQuery(entries)}`;
 }
 
-/** The audience's arms from the sheet, one option per fragment, valued `agent:arm`. */
+/**
+ * The audience's arms from the sheet, one option per fragment, valued `agent:arm`. With an IP, an
+ * unknown visitor becomes whichever potential prospect the Prospect Engine says, so every
+ * potential audience's arms are offered; a pick only applies if the engine's answer matches.
+ */
 function renderVariants(selected) {
-  const { audience, detail, variant } = field();
-  const vars = templateVars(audience.value, detail.value.trim());
+  const {
+    audience, detail, variant, ip,
+  } = field();
+  const byIp = !audience.value && Boolean(ip.value.trim()) && hasEngine();
+  const asked = byIp
+    ? [...new Set(rows.flatMap((row) => row.audiences))].filter((a) => groupOf(a) === 'potential_')
+    : [audience.value];
   const options = new Map();
   rows
     .filter((row) => !RESERVED.includes(row.slot) && onPage(row.slot))
-    .filter((row) => row.audiences.includes(audience.value))
-    .forEach((row) => armsOf(row, vars).forEach(([arm, name]) => {
-      const key = `${row.slot}:${name}`;
-      const found = options.get(key);
-      options.set(key, {
-        slot: row.slot, name, agent: found?.agent || row.agent, arms: [...(found?.arms || []), arm],
+    .forEach((row) => asked.filter((who) => row.audiences.includes(who)).forEach((who) => {
+      armsOf(row, templateVars(who, detail.value.trim())).forEach(([arm, name]) => {
+        const key = `${row.slot}:${name}`;
+        const found = options.get(key);
+        options.set(key, {
+          who,
+          slot: row.slot,
+          name,
+          agent: found?.agent || row.agent,
+          arms: [...(found?.arms || []), arm],
+        });
       });
     }));
   const slots = new Set([...options.values()].map((o) => o.slot));
@@ -198,11 +212,12 @@ function renderVariants(selected) {
   variant.replaceChildren(
     createElement('option', { value: '' }, 'As Conductrics decides'),
     ...[...options.values()].map(({
-      slot, name, agent, arms,
+      who, slot, name, agent, arms,
     }) => createElement(
       'option',
       { value: `${agent}:${arms[0]}` },
-      `${slots.size > 1 ? `${slot} · ` : ''}${arms.join(', ')}: ${name}`,
+      [byIp && audienceLabel(who), slots.size > 1 && slot, `${arms.join(', ')}: ${name}`]
+        .filter(Boolean).join(' · '),
     )),
   );
   variant.value = values.includes(selected) ? selected : '';
@@ -268,6 +283,7 @@ function renderVisitor(state) {
     renderVariants();
   });
   detail.addEventListener('input', () => renderVariants(field().variant.value));
+  ip.addEventListener('input', () => renderVariants(field().variant.value));
   audience.value = audiences.includes(state.audience) ? state.audience : '';
   showDetail();
   showIp();

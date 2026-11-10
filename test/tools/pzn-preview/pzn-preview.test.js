@@ -105,7 +105,7 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
 
 test('an IP asks the worker to send an unknown visitor to the Prospect Engine', async () => {
   window.history.replaceState({}, '', '/personal');
-  document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
+  document.body.innerHTML = '<main><div data-pzn-slot="hero"></div><div data-pzn-slot="tiles"></div></main>';
   const chain = {
     data: [
       ...config.data,
@@ -121,11 +121,16 @@ test('an IP asks the worker to send an unknown visitor to the Prospect Engine', 
     expect(toggle()).toBe(true);
     await flush();
     const root = document.getElementById('pzn-preview').shadowRoot;
-    const { audience, ip } = root.querySelector('form').elements;
+    const { audience, ip, variant } = root.querySelector('form').elements;
+    const options = () => [...variant.options].map((o) => [o.value, o.textContent]);
     const shown = () => [...root.querySelectorAll('.pzn-ip')].every((el) => !el.hidden);
     expect(shown()).toBe(true);
 
+    expect(options()).toEqual([['', 'As Conductrics decides']]);
     ip.value = ' 99.230.4.1 ';
+    ip.dispatchEvent(new Event('input'));
+    // an IP turns the visitor into whichever potential prospect the engine says, so those arms show
+    expect(options()).toEqual([['', 'As Conductrics decides'], ['a-tiles:B', 'student · B: student-offer-driven']]);
     const worker = root.querySelector('.pzn-worker');
     worker.addEventListener('click', (event) => event.preventDefault());
     worker.click();
