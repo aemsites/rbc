@@ -42,7 +42,7 @@ const TEMPLATE = `
         <label>Variant <select name="variant"></select></label>
         <label class="pzn-inline"><input type="checkbox" name="quebec"> Quebec visitor (no consent)</label>
         <label class="pzn-ip" hidden>IP address <input name="ip" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
-        <p class="pzn-hint pzn-ip" hidden>Asks the Prospect Engine for this address, skipping the prospect test and gate. Variants then list each potential prospect's; a pick applies only if the engine's answer matches.</p>
+        <p class="pzn-hint pzn-ip" hidden>Asks the Prospect Engine for this address, skipping the prospect test and gate.</p>
         <p class="pzn-hint">A variant stands in for its agent's pick, so consent and audience rules still apply; unpublished fragments work.</p>
       </fieldset>
       <div class="pzn-actions">
@@ -172,7 +172,7 @@ function armsOf(row, vars) {
     const [arm, ...rest] = pair.split(':');
     const name = rest.join(':').trim().replace(/\{(\w+)\}/g, (_, key) => vars[key] || `{${key}}`);
     return [arm.trim(), name];
-  }).filter(([arm, name]) => arm && name && !name.includes('{'));
+  }).filter(([arm, name]) => arm && name);
 }
 
 const hasEngine = () => rows.some((row) => row.slot === 'prospect-engine');
@@ -201,46 +201,40 @@ function workerUrl({
 }
 
 /**
- * The audience's arms from the sheet, one option per fragment, valued `agent:arm`. With an IP, an
- * unknown visitor becomes whichever potential prospect the Prospect Engine says, so every
- * potential audience's arms are offered; a pick only applies if the engine's answer matches.
+ * Whether the worker could ask this row's agent for this visitor: rows without an audience serve
+ * everyone; an unknown visitor goes through the prospect chain, and with an IP may come out of
+ * the Prospect Engine as a potential prospect.
+ */
+function servesVisitor(row, audience, ip) {
+  if (RESERVED.includes(row.slot)) return !audience;
+  if (!row.audiences.length || row.audiences.includes(audience)) return true;
+  return !audience && Boolean(ip) && hasEngine()
+    && row.audiences.some((a) => groupOf(a) === 'potential_');
+}
+
+/**
+ * The agents on this page that serve this visitor, grouped by row, each arm valued `agent:arm`. A
+ * pick stands in for that agent's choice; the worker's own rules (consent, the Prospect Engine's
+ * answer) still decide whether it applies.
  */
 function renderVariants(selected) {
   const {
     audience, detail, variant, ip,
   } = field();
-  const byIp = !audience.value && Boolean(ip.value.trim()) && hasEngine();
-  const asked = byIp
-    ? [...new Set(rows.flatMap((row) => row.audiences))].filter((a) => groupOf(a) === 'potential_')
-    : [audience.value];
-  const options = new Map();
-  rows
-    .filter((row) => !RESERVED.includes(row.slot) && onPage(row.slot))
-    .forEach((row) => asked.filter((who) => row.audiences.includes(who)).forEach((who) => {
-      armsOf(row, templateVars(who, detail.value.trim())).forEach(([arm, name]) => {
-        const key = `${row.slot}:${name}`;
-        const found = options.get(key);
-        options.set(key, {
-          who,
-          slot: row.slot,
-          name,
-          agent: found?.agent || row.agent,
-          arms: [...(found?.arms || []), arm],
-        });
-      });
-    }));
-  const slots = new Set([...options.values()].map((o) => o.slot));
-  const values = [...options.values()].map((o) => `${o.agent}:${o.arms[0]}`);
+  const groups = rows.filter((row) => onPage(row.slot) && row.agent && row.variants
+    && servesVisitor(row, audience.value, ip.value.trim())).map((row) => {
+    // a row's own audience fills its {segment}; the visitor's, if the row serves several
+    const who = [audience.value].find((a) => row.audiences.includes(a))
+      || (row.audiences.length === 1 && row.audiences[0]) || '';
+    const arms = armsOf(row, templateVars(who, detail.value.trim() || DETAILS[who]?.value || ''));
+    const label = `${row.slot} · ${row.audiences.join(', ') || 'everyone'}`;
+    return { label, options: arms.map(([arm, name]) => [`${row.agent}:${arm}`, `${arm}: ${name}`]) };
+  }).filter((group) => group.options.length);
+  const values = groups.flatMap((group) => group.options.map(([value]) => value));
   variant.replaceChildren(
     createElement('option', { value: '' }, 'As Conductrics decides'),
-    ...[...options.values()].map(({
-      who, slot, name, agent, arms,
-    }) => createElement(
-      'option',
-      { value: `${agent}:${arms[0]}` },
-      [byIp && audienceLabel(who), slots.size > 1 && slot, `${arms.join(', ')}: ${name}`]
-        .filter(Boolean).join(' · '),
-    )),
+    ...groups.map(({ label, options }) => createElement('optgroup', { label }, options
+      .map(([value, text]) => createElement('option', { value }, text)))),
   );
   variant.value = values.includes(selected) ? selected : '';
 }

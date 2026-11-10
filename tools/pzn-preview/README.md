@@ -23,13 +23,15 @@ sections before decoration, the way the worker does. Production hosts ignore the
   and region still come from your own location.
 - The decision shows whether the visitor consented, and each outside call with its result and
   time, so a timeout against the worker's 1-second budget is visible.
-- **Variant**: that audience's arms from the sheet's `variants` column, with `{segment}`, `{pid}`
-  and `{mmc}` filled in for the visitor. Picking one stands in for that agent's pick (Conductrics'
-  `c-conductrics-preview` override), so a creative shows even while its agent gives nothing, but
-  the worker's rules still apply: a Quebec visitor without consent, or an audience the row doesn't
-  serve, still gets the default. Unpublished fragments work, since `.page` serves previewed
-  content. With an IP, the list offers every potential prospect's arms; a pick applies only if
-  the engine's answer matches.
+- **Variant**: the agents on this page that serve the chosen visitor, grouped by row (slot ·
+  audience), with their arms from the `variants` column. A known audience gets the rows that list
+  it plus rows with no audience; an unknown visitor gets the prospect test and gate (and, with an
+  IP, the potential-prospect rows the Prospect Engine could put them in). Picking one stands in
+  for that agent's pick (Conductrics' `c-conductrics-preview` override), so a creative shows even
+  while its agent gives nothing, but the worker's rules still apply: a Quebec visitor without
+  consent, or an IP the engine places elsewhere, still gets the default. A new sheet row shows up
+  under the audiences it lists with no code change. Unpublished fragments work, since `.page`
+  serves previewed content.
 - **Reset** starts a new test visitor; **Copy link** copies the stage URL for the visitor in the
   form. The panel's requests name their test visitor (`pzn-vid`), so the stage worker neither
   reads nor keeps a session cookie for them and one preview never leaks into the next.

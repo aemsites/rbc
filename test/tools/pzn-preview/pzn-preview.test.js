@@ -35,7 +35,7 @@ async function previewOnStage(root) {
   return new URL(window.open.mock.calls.at(-1)[0]);
 }
 
-test('offers each audience its arms from the sheet, filled in for that visitor', async () => {
+test('offers the agents that serve the chosen visitor, with their arms', async () => {
   window.history.replaceState({}, '', '/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
   const originalFetch = global.fetch;
@@ -46,26 +46,27 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     await flush();
     const root = document.getElementById('pzn-preview').shadowRoot;
     const { audience, detail, variant } = root.querySelector('form').elements;
-    const options = () => [...variant.options].map((o) => [o.value, o.textContent]);
+    const grouped = () => [...variant.querySelectorAll('optgroup')]
+      .map((g) => [g.label, [...g.querySelectorAll('option')].map((o) => [o.value, o.textContent])]);
 
     expect([...audience.options].map((o) => o.value)).toEqual(['', 'nba_cards', 'international_student', 'prospect_student', 'potential_student']);
     expect([...audience.querySelectorAll('optgroup')].map((g) => [g.label, g.textContent]))
       .toEqual([['Existing clients', 'nba cardsinternational student'], ['Confirmed prospects', 'student'], ['Potential prospects', 'student']]);
-    expect(options()).toEqual([['', 'As Conductrics decides']]);
+    // an unknown visitor only meets the prospect chain
+    expect(grouped()).toEqual([['prospect-test · everyone', [['a-pt:B', 'B: prospect']]]]);
 
     audience.value = 'nba_cards';
     audience.dispatchEvent(new Event('change'));
     expect(detail.value).toBe('IAV');
-    expect(options()).toEqual([['', 'As Conductrics decides'], ['a-cards:B', 'B: nba-cards-iav']]);
-
+    expect(grouped()).toEqual([['hero · nba_cards', [['a-cards:B', 'B: nba-cards-iav']]]]);
     detail.value = 'MC4';
     detail.dispatchEvent(new Event('input'));
-    expect(options()[1]).toEqual(['a-cards:B', 'B: nba-cards-mc4']);
+    expect(grouped()).toEqual([['hero · nba_cards', [['a-cards:B', 'B: nba-cards-mc4']]]]);
 
+    // the page has no tiles slot, so that row isn't offered; one without variants isn't either
     audience.value = 'prospect_student';
     audience.dispatchEvent(new Event('change'));
-    // the page has no tiles slot, so its arms aren't offered and its agent isn't asked
-    expect(options()).toEqual([['', 'As Conductrics decides'], ['a-ps:B', 'B, C: student']]);
+    expect(grouped()).toEqual([['hero · prospect_student', [['a-ps:B', 'B: student'], ['a-ps:C', 'C: student']]]]);
     expect([...root.querySelectorAll('.pzn-agents tbody td:last-child')].map((c) => c.textContent))
       .toEqual(['', '', '', 'slot not on this page', '']);
     const agents = [...root.querySelectorAll('.pzn-agents tbody code')].map((c) => c.textContent);
@@ -127,15 +128,15 @@ test('an IP asks the worker to send an unknown visitor to the Prospect Engine', 
     await flush();
     const root = document.getElementById('pzn-preview').shadowRoot;
     const { audience, ip, variant } = root.querySelector('form').elements;
-    const options = () => [...variant.options].map((o) => [o.value, o.textContent]);
     const shown = () => [...root.querySelectorAll('.pzn-ip')].every((el) => !el.hidden);
     expect(shown()).toBe(true);
 
-    expect(options()).toEqual([['', 'As Conductrics decides']]);
+    const values = () => [...variant.options].map((o) => o.value);
+    expect(values()).toEqual(['', 'a-pt:B', 'a-gate:B']);
     ip.value = ' 99.230.4.1 ';
     ip.dispatchEvent(new Event('input'));
-    // an IP turns the visitor into whichever potential prospect the engine says, so those arms show
-    expect(options()).toEqual([['', 'As Conductrics decides'], ['a-tiles:B', 'student · B: student-offer-driven']]);
+    // the engine may make them a potential prospect; a pick applies only if its answer matches
+    expect(values()).toEqual(['', 'a-pt:B', 'a-tiles:B', 'a-gate:B']);
     expect((await previewOnStage(root)).searchParams.get('pzn-ip')).toBe('99.230.4.1');
 
     audience.value = 'prospect_student';
