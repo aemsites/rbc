@@ -40,6 +40,8 @@ const TEMPLATE = `
         <label class="pzn-detail" hidden><span></span> <input name="detail"></label>
         <label>Variant <select name="variant"></select></label>
         <label class="pzn-inline"><input type="checkbox" name="quebec"> Quebec visitor (no consent)</label>
+        <label class="pzn-ip" hidden>IP address <input name="ip" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
+        <p class="pzn-hint pzn-ip" hidden>Asks the Prospect Engine for this address, skipping the prospect test and gate.</p>
         <p class="pzn-hint">A variant skips Conductrics for its slot; unpublished fragments work.</p>
       </fieldset>
       <div class="pzn-actions">
@@ -121,13 +123,14 @@ function visitorQuery(audience, detail) {
 
 function visitor() {
   const {
-    audience, detail, variant, quebec,
+    audience, detail, variant, quebec, ip,
   } = field();
   return {
     audience: audience.value,
     detail: detail.value.trim(),
     variant: variant.value,
     quebec: quebec.checked,
+    ip: ip.value.trim(),
   };
 }
 
@@ -150,13 +153,26 @@ function armsOf(row, vars) {
   }).filter(([arm, name]) => arm && name && !name.includes('{'));
 }
 
-function workerUrl({ audience, detail, quebec }) {
-  const url = new URL(path, WORKER);
-  url.searchParams.set('vid', readState().vid || crypto.randomUUID());
-  Object.entries(visitorQuery(audience, detail))
-    .forEach(([key, value]) => url.searchParams.set(key, value));
-  if (quebec) url.searchParams.set('consentregion', 'QC');
-  return url;
+const hasEngine = () => rows.some((row) => row.slot === 'prospect-engine');
+
+/** A query string that keeps `:` and `,` readable, e.g. `pzn-variant=*:prospect,tab:student`. */
+function readableQuery(entries) {
+  const encode = (value) => encodeURIComponent(value).replace(/%3A/gi, ':').replace(/%2C/gi, ',');
+  return entries.map(([key, value]) => `${encode(key)}=${encode(value)}`).join('&');
+}
+
+/** The stage worker URL for this visitor; `pzn-ip` makes the worker ask the Prospect Engine. */
+function workerUrl({
+  audience, detail, quebec, ip,
+}, variants = []) {
+  const entries = [
+    ['pzn-vid', readState().vid || crypto.randomUUID()],
+    ...Object.entries(visitorQuery(audience, detail)).map(([key, value]) => [`pzn-${key}`, value]),
+    ...(quebec ? [['pzn-region', 'QC']] : []),
+    ...(ip && !audience && hasEngine() ? [['pzn-ip', ip]] : []),
+    ...variants.map((value) => ['pzn-variant', value]),
+  ];
+  return `${WORKER}${path}?${readableQuery(entries)}`;
 }
 
 /** The audience's arms from the sheet, one option per fragment, as `slot:fragment`. */
@@ -186,16 +202,16 @@ function renderVariants(selected) {
 
 /** This page on its own host, showing these variants; an empty list shows the defaults. */
 function pageUrl(variants) {
-  const url = new URL(window.location.href);
-  url.searchParams.set('pzn-variant', variants.map(([slot, name]) => `${slot}:${name}`).join(','));
-  return url;
+  const params = [...new URLSearchParams(window.location.search)].filter(([key]) => key !== 'pzn-variant');
+  const value = variants.map(([slot, name]) => `${slot}:${name}`).join(',');
+  return `${window.location.pathname}?${readableQuery([...params, ['pzn-variant', value]])}${window.location.hash}`;
 }
 
 async function traceOf(url) {
   // RBC's tag manager wraps fetch and calls .split on the first argument, so pass a string
-  const res = await fetch(url.href, { cache: 'no-store' });
+  const res = await fetch(url, { cache: 'no-store' });
   const header = res.headers.get('x-pzn-trace');
-  if (!header) throw new Error(`No trace from ${url.host} (${res.status})`);
+  if (!header) throw new Error(`No trace from the stage worker (${res.status})`);
   return JSON.parse(header);
 }
 
@@ -216,7 +232,9 @@ async function loadRows() {
 }
 
 function renderVisitor(state) {
-  const { audience, detail, quebec } = field();
+  const {
+    audience, detail, quebec, ip,
+  } = field();
   const audiences = [...new Set(rows.flatMap((row) => row.audiences))];
   audience.append(
     createElement('option', { value: '' }, 'Unknown visitor (prospect chain)'),
@@ -232,15 +250,22 @@ function renderVisitor(state) {
     find('detail').querySelector('span').textContent = extra?.label || '';
     return extra;
   };
+  // a known audience never reaches the Prospect Engine, so an IP only applies to unknown visitors
+  const showIp = () => root.querySelectorAll('.pzn-ip').forEach((el) => {
+    el.hidden = Boolean(audience.value) || !hasEngine();
+  });
   audience.addEventListener('change', () => {
     detail.value = showDetail()?.value || '';
+    showIp();
     renderVariants();
   });
   detail.addEventListener('input', () => renderVariants(field().variant.value));
   audience.value = audiences.includes(state.audience) ? state.audience : '';
   showDetail();
+  showIp();
   detail.value = state.detail || DETAILS[audience.value]?.value || '';
   quebec.checked = Boolean(state.quebec);
+  ip.value = state.ip || '';
   renderVariants(state.variant);
 }
 
@@ -257,11 +282,18 @@ function renderAgents() {
   find('agents').hidden = false;
 }
 
+// the worker's `consent` is RBC's result code, which reads `0` with or without consent
+function consentOf(trace) {
+  if (typeof trace.consented !== 'boolean') return trace.consent;
+  return `${trace.consented ? 'given' : 'not given'}${trace.region ? ` · region ${trace.region}` : ''}`;
+}
+
 function renderTrace(trace) {
   if (!trace) return;
   const entries = [
     ['Visitor', `${trace.profile || '—'} (${trace.profileSource || 'none'})`],
-    ['Consent', trace.consent],
+    ['Consent', consentOf(trace)],
+    ['Calls', (trace.stages || []).map(({ name, status: result, ms }) => `${name}: ${result} (${ms} ms)`).join('\n')],
     ['Strategy', (trace.strategy || []).join('\n')],
     ['Experiments', (trace.experiments || []).join('\n')],
     ['Skipped', trace.skipped],
@@ -370,11 +402,9 @@ async function render() {
   renderAgents();
   // the worker shows exactly what this page previews: the same visitor and the same variants
   find('worker').addEventListener('click', (event) => {
-    const previewed = new URLSearchParams(window.location.search).has('pzn-variant');
-    const url = workerUrl(previewed ? { ...visitor(), ...readState() } : visitor());
-    new URLSearchParams(window.location.search).getAll('pzn-variant')
-      .forEach((value) => url.searchParams.append('pzn-variant', value));
-    event.currentTarget.href = url.href;
+    const params = new URLSearchParams(window.location.search);
+    const who = params.has('pzn-variant') ? { ...visitor(), ...readState() } : visitor();
+    event.currentTarget.href = workerUrl(who, params.getAll('pzn-variant'));
   });
   find('form').hidden = false;
   status('');
