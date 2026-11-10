@@ -42,7 +42,7 @@ const TEMPLATE = `
         <label class="pzn-inline"><input type="checkbox" name="quebec"> Quebec visitor (no consent)</label>
         <label class="pzn-ip" hidden>IP address <input name="ip" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
         <p class="pzn-hint pzn-ip" hidden>Asks the Prospect Engine for this address, skipping the prospect test and gate.</p>
-        <p class="pzn-hint">A variant skips Conductrics for its slot; unpublished fragments work.</p>
+        <p class="pzn-hint">A variant stands in for its agent's pick, so consent and audience rules still apply; unpublished fragments work.</p>
       </fieldset>
       <div class="pzn-actions">
         <button type="submit">Preview</button>
@@ -161,21 +161,24 @@ function readableQuery(entries) {
   return entries.map(([key, value]) => `${encode(key)}=${encode(value)}`).join('&');
 }
 
-/** The stage worker URL for this visitor; `pzn-ip` makes the worker ask the Prospect Engine. */
+/**
+ * The stage worker URL for this visitor; `pzn-ip` makes the worker ask the Prospect Engine, and a
+ * variant (`agent:arm`) stands in for that agent's pick through Conductrics' preview override.
+ */
 function workerUrl({
-  audience, detail, quebec, ip,
-}, variants = []) {
+  audience, detail, quebec, ip, variant,
+}) {
   const entries = [
     ['pzn-vid', readState().vid || crypto.randomUUID()],
     ...Object.entries(visitorQuery(audience, detail)).map(([key, value]) => [`pzn-${key}`, value]),
     ...(quebec ? [['pzn-region', 'QC']] : []),
     ...(ip && !audience && hasEngine() ? [['pzn-ip', ip]] : []),
-    ...variants.map((value) => ['pzn-variant', value]),
+    ...(variant ? [['c-conductrics-preview', btoa(variant)]] : []),
   ];
   return `${WORKER}${path}?${readableQuery(entries)}`;
 }
 
-/** The audience's arms from the sheet, one option per fragment, as `slot:fragment`. */
+/** The audience's arms from the sheet, one option per fragment, valued `agent:arm`. */
 function renderVariants(selected) {
   const { audience, detail, variant } = field();
   const vars = templateVars(audience.value, detail.value.trim());
@@ -184,20 +187,25 @@ function renderVariants(selected) {
     .filter((row) => !RESERVED.includes(row.slot) && onPage(row.slot))
     .filter((row) => row.audiences.includes(audience.value))
     .forEach((row) => armsOf(row, vars).forEach(([arm, name]) => {
-      const value = `${row.slot}:${name}`;
-      const arms = options.get(value)?.arms || [];
-      options.set(value, { slot: row.slot, name, arms: [...arms, arm] });
+      const key = `${row.slot}:${name}`;
+      const found = options.get(key);
+      options.set(key, {
+        slot: row.slot, name, agent: found?.agent || row.agent, arms: [...(found?.arms || []), arm],
+      });
     }));
   const slots = new Set([...options.values()].map((o) => o.slot));
+  const values = [...options.values()].map((o) => `${o.agent}:${o.arms[0]}`);
   variant.replaceChildren(
     createElement('option', { value: '' }, 'As Conductrics decides'),
-    ...[...options].map(([value, { slot, name, arms }]) => createElement(
+    ...[...options.values()].map(({
+      slot, name, agent, arms,
+    }) => createElement(
       'option',
-      { value },
+      { value: `${agent}:${arms[0]}` },
       `${slots.size > 1 ? `${slot} · ` : ''}${arms.join(', ')}: ${name}`,
     )),
   );
-  variant.value = options.has(selected) ? selected : '';
+  variant.value = values.includes(selected) ? selected : '';
 }
 
 /** This page on its own host, showing these variants; an empty list shows the defaults. */
@@ -324,15 +332,14 @@ function renderCurrent() {
   if (missing.length) find('current').append(createElement('strong', {}, ` Missing: ${missing.join(', ')}`));
 }
 
-/** Asks the worker what this visitor gets, adds any forced slots and reloads this tab with it. */
+/** Asks the worker what this visitor gets and reloads this tab with it. */
 async function preview(event) {
   event.preventDefault();
   const who = visitor();
-  const forced = who.variant ? [who.variant.split(':')] : [];
   status('Deciding…');
   try {
     const trace = await traceOf(workerUrl(who));
-    const variants = [...new Map([...Object.entries(trace.variants || {}), ...forced])];
+    const variants = Object.entries(trace.variants || {});
     saveState({ ...readState(), ...who, trace });
     window.location.assign(pageUrl(variants));
   } catch (err) {
@@ -400,11 +407,10 @@ async function render() {
   }
   renderVisitor(state);
   renderAgents();
-  // the worker shows exactly what this page previews: the same visitor and the same variants
+  // the worker decides again for the same visitor, so it shows what this page previews
   find('worker').addEventListener('click', (event) => {
-    const params = new URLSearchParams(window.location.search);
-    const who = params.has('pzn-variant') ? { ...visitor(), ...readState() } : visitor();
-    event.currentTarget.href = workerUrl(who, params.getAll('pzn-variant'));
+    const previewed = new URLSearchParams(window.location.search).has('pzn-variant');
+    event.currentTarget.href = workerUrl(previewed ? { ...visitor(), ...readState() } : visitor());
   });
   find('form').hidden = false;
   status('');
