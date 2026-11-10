@@ -114,7 +114,7 @@
 @media (width <= 768px) {
   #onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text,
   #onetrust-banner-sdk.otFlat.bottom .ot-b-addl-desc {
-    max-height: 3lh !important;
+    max-height: 2lh !important;
   }
 
   #onetrust-banner-sdk.otFlat.bottom > div {
