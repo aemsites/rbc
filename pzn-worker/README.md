@@ -11,7 +11,8 @@ it to the HTML before the page streams, so nothing swaps after first paint.
    Cloudflare region does (Quebec opts out). An unknown region or country means no consent.
 3. Profile, cheapest source first:
    - the signed `pzn` session cookie from an earlier page (no calls at all);
-   - RBC's `c-traits-list` cookie (`student-c` is a client, `student`/`student-p` a prospect);
+   - RBC's `c-traits-list` cookie (`student-c` is a client, `student` a confirmed prospect,
+     `student-p` a potential one from the Prospect Engine);
    - the Rules Engine, by GA client id;
    - otherwise RBC's prospect chain, on pages with `prospect-test` / `prospect-engine` rows.
 4. One Conductrics call for every agent on the page's slots, with everything known about the
@@ -53,8 +54,9 @@ One row per test. If a visitor qualifies for more than one agent on a slot, the 
 
 The worker asks every agent registered for the page's slots in one call and sends everything it
 knows about the visitor as traits: the segment (`visitorsegment:student-c` client,
-`student-p` from the Prospect Engine, `student` from RBC's cookie), the Rules Engine answer
-(`hqhfuellcdxm:nba_cards`), Prospect Engine attributes and the cookie traits
+`student-p` from the Prospect Engine, `student` from RBC's cookie), every field of the Rules
+Engine and Prospect Engine answers by its lowercased name (`hqhfuellcdxm:nba_cards`,
+`xieyqfbtfmaz:mass`), so a new field needs no worker change, and the cookie traits
 (`cust/visitorsegment:student-c`). Each agent's targeting in Conductrics decides who it answers
 for. An arm named after a fragment (`hisa`) shows that fragment; `default` or `control` shows the
 authored default.
@@ -68,13 +70,22 @@ Until RBC's agents carry that targeting and those arm names, optional columns fi
 
 | column | |
 |---|---|
-| `audience` | Only ask this agent for this audience: `student`, `newcomer`, `senior`, `mass`, `prospect_<segment>`, `nba_cards`, `nba_investments`, `mortgageCategory` |
+| `audience` | Only ask this agent for these audiences, comma-separated. A visitor's audience is their segment with underscores: existing clients as is (`student`, `international_student`, `mass`, or a /personal model answer such as `nba_cards`), confirmed prospects (RBC's cookie names the segment) as `prospect_<segment>`, potential prospects (the Prospect Engine's guess, `-p`) as `potential_<segment>`. A new segment needs only rows, no code. List several to treat them alike, e.g. `student, international_student`. Youth clients are never personalized |
 | `variants` | Arm to fragment, e.g. `B: hisa, D: d2d`; `{segment}`, `{pid}`, `{mmc}` come from the visitor's model output |
 | `<PZN_ENV>-agent` | This deployment's agent code, e.g. `stage-agent` for RBC's DEV agents on the QA worker |
+| `decision-keys` | Extra Rules Engine decision keys, e.g. `newKey, otherKey`, asked on every page of the row's family (homepage or banking). Each answer reaches Conductrics as a trait (`newkey:value`) for agent targeting; a visitor's remembered profile picks them up on their next session |
+
+A `signals` tab lists the URL keywords that become Prospect Engine hints, so a new campaign
+needs no release: `source` (`path` or `utm_campaign`), `keyword`, `kind` (`segment` or
+`trait`) and `value` (`student` or `newcomer` for a segment). A `segment` row sets that
+segment's indicator, any `trait` row sets `campaignInd`, and rows outside those values are
+ignored. Without the tab there are no signals. Preview the sheet for stage, publish it for
+production.
 
 Everything that describes how RBC's systems work, rather than a test, is in `src/config.js`: the
-Rules Engine question per page family (`/personal` is the homepage, everything else banking),
-the Quebec consent rule, the Prospect Engine URL signals, the time budget and session length.
+base Rules Engine keys per page family (`/personal` is the homepage, everything else banking),
+which the worker needs to tell clients from prospects, so the sheet can only add to them;
+the Quebec consent rule, the time budget and session length.
 
 ## Environments
 

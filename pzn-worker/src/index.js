@@ -156,6 +156,7 @@ export default {
         env,
         testing,
         budget,
+        signals: config.signals,
         jar,
         url,
         geo: { country: cf.country, region: cf.regionCode },

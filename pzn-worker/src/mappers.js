@@ -1,36 +1,29 @@
-import { PROSPECT_LOBS } from './traits.js';
-
 // how each page family reads the Rules Engine: `pba` for bank accounts, `homepage` for /personal
 
-const clientLob = (segment) => {
-  if (segment === 'student' || segment === 'international-student') return 'student';
-  if (segment === 'newcomer' || segment === 'senior') return segment;
-  if (segment === 'youth') return 'generic';
-  return 'mass';
-};
+// a segment is its own audience, with underscores as in RBC's lob names: international_student
+const audienceOf = (segment) => segment.replace(/-/g, '_');
 
 const client = (segment, extra = {}) => {
-  const lob = clientLob(segment);
-  if (lob === 'generic') return { kind: 'generic', lob, segment };
+  // RBC doesn't personalize for youth; analytics reports it as a no-personalization use case
+  if (segment === 'youth') return { kind: 'generic', lob: 'generic', segment };
+  const audience = audienceOf(segment);
   return {
-    kind: 'client', lob, audience: lob, segment, vars: { segment }, ...extra,
+    kind: 'client', lob: audience, audience, segment, vars: { segment }, ...extra,
   };
 };
 
 /** Prospect profile from a segment, wherever it came from (cookie or engine). */
-export function prospect(segment, extra = {}, lobs = PROSPECT_LOBS) {
-  const lob = lobs[segment];
-  if (!lob) return null;
+export function prospect(segment, extra = {}) {
+  if (!segment) return null;
+  // the Prospect Engine's guess is a potential prospect; RBC's cookie names a confirmed one
+  const group = extra.source === 'pe' ? 'potential' : 'prospect';
   return {
-    kind: 'prospect', lob: 'prospect', audience: lob, segment, vars: { segment }, ...extra,
+    kind: 'prospect', lob: 'prospect', audience: `${group}_${audienceOf(segment)}`, segment, vars: { segment }, ...extra,
   };
 }
 
-const HOMEPAGE_PROSPECT_LOBS = { ...PROSPECT_LOBS, 'international-student': 'prospect_student' };
-
 export const MAPPERS = {
   pba: {
-    prospectLobs: PROSPECT_LOBS,
     /** The cookie RBC's own scripts write answers most repeat visitors without a Rules call. */
     fromTraits(traits) {
       if (traits.pixo === 'cards' || traits.pixo === 'savings') {
@@ -59,10 +52,9 @@ export const MAPPERS = {
   },
 
   homepage: {
-    prospectLobs: HOMEPAGE_PROSPECT_LOBS,
     fromTraits(traits) {
       return traits.type === 'prospect'
-        ? prospect(traits.segment, { source: 'traits' }, HOMEPAGE_PROSPECT_LOBS)
+        ? prospect(traits.segment, { source: traits.origin === 'pe' ? 'pe' : 'traits' })
         : null;
     },
     fromRules(data) {
@@ -80,7 +72,7 @@ export const MAPPERS = {
         if (secondary === 'youth') return { kind: 'generic', lob: 'generic', ...base };
         if (secondary !== 'mass') {
           return {
-            kind: 'client', lob: 'accounts', audience: clientLob(secondary), segment: secondary, vars: { segment: secondary }, ...base,
+            kind: 'client', lob: 'accounts', audience: audienceOf(secondary), segment: secondary, vars: { segment: secondary }, ...base,
           };
         }
         return {
@@ -123,17 +115,18 @@ export function conductricsTraits(profile) {
     `visitorsegment:${profile.segment}${suffix}`,
     source && `segment-source:${source}`,
     profile.pixo && `pixokgssecqf:${profile.pixo}`,
+    // the engine's attributes as RBC's cookie keeps them; a fresh answer goes out in modelTraits
     profile.att1 && `xvdyzsdaiclq:${profile.att1}`,
     profile.att2 && `wgnedcqtaozb:${profile.att2}`,
   ].filter(Boolean);
 }
 
 /**
- * The Rules Engine's answer as traits, so an agent can target `hqhfuellcdxm:nba_cards` itself
- * instead of the sheet saying which visitors it is for.
+ * The Rules Engine's and Prospect Engine's answers as traits, every field by its lowercased name,
+ * so an agent can target `hqhfuellcdxm:nba_cards` or `xieyqfbtfmaz:mass` without a worker change.
  */
 export function modelTraits(profile) {
-  return Object.entries(profile?.model || {})
+  return Object.entries({ ...profile?.model, ...profile?.pe })
     .filter(([, value]) => ['string', 'number'].includes(typeof value) && value !== '')
     .map(([key, value]) => `${key.toLowerCase()}:${String(value).toLowerCase()}`);
 }

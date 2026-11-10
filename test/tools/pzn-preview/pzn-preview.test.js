@@ -10,10 +10,13 @@ const config = {
       page: '/personal', slot: 'hero', audience: 'prospect_student', 'stage-agent': 'a-ps', variants: 'B: student, C: student',
     },
     {
-      page: '/personal', slot: 'tiles', audience: 'prospect_student', 'stage-agent': 'a-tiles', variants: 'B: {segment}-offer-driven',
+      page: '/personal', slot: 'tiles', audience: 'potential_student', 'stage-agent': 'a-tiles', variants: 'B: {segment}-offer-driven',
     },
     {
       page: '/bank-accounts', slot: 'hero', audience: 'student', agent: 'a-other',
+    },
+    {
+      page: '/personal', slot: 'hero', audience: 'international_student', 'stage-agent': 'a-intl',
     },
   ],
 };
@@ -33,7 +36,9 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     const { audience, detail, variant } = root.querySelector('form').elements;
     const options = () => [...variant.options].map((o) => [o.value, o.textContent]);
 
-    expect([...audience.options].map((o) => o.value)).toEqual(['', 'nba_cards', 'prospect_student']);
+    expect([...audience.options].map((o) => o.value)).toEqual(['', 'nba_cards', 'international_student', 'prospect_student', 'potential_student']);
+    expect([...audience.querySelectorAll('optgroup')].map((g) => [g.label, g.textContent]))
+      .toEqual([['Existing clients', 'nba cardsinternational student'], ['Confirmed prospects', 'student'], ['Potential prospects', 'student']]);
     expect(options()).toEqual([['', 'As Conductrics decides']]);
 
     audience.value = 'nba_cards';
@@ -50,9 +55,9 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     // the page has no tiles slot, so its arms aren't offered and its agent isn't asked
     expect(options()).toEqual([['', 'As Conductrics decides'], ['hero:student', 'B, C: student']]);
     expect([...root.querySelectorAll('.pzn-agents tbody td:last-child')].map((c) => c.textContent))
-      .toEqual(['', '', '', 'slot not on this page']);
+      .toEqual(['', '', '', 'slot not on this page', '']);
     const agents = [...root.querySelectorAll('.pzn-agents tbody code')].map((c) => c.textContent);
-    expect(agents).toEqual(['a-pt', 'a-cards', 'a-ps', 'a-tiles']);
+    expect(agents).toEqual(['a-pt', 'a-cards', 'a-ps', 'a-tiles', 'a-intl']);
 
     expect(root.querySelector('.pzn-agents').open).toBe(true);
     // the worker link opens what this page previews, not just the visitor
@@ -62,7 +67,17 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     worker.click();
     const opened = new URL(worker.href);
     expect(opened.origin).toBe('https://rbc-pzn-stage.aem-poc-lab.workers.dev');
-    expect(opened.searchParams.get('segment')).toBe('student-p');
+    // a confirmed prospect is RBC's cookie segment as is; a potential one carries the engine's -p
+    expect(opened.searchParams.get('segment')).toBe('student');
+    audience.value = 'potential_student';
+    audience.dispatchEvent(new Event('change'));
+    worker.click();
+    expect(new URL(worker.href).searchParams.get('segment')).toBe('student-p');
+    // a client audience goes to the worker as RBC's own segment value, with hyphens
+    audience.value = 'international_student';
+    audience.dispatchEvent(new Event('change'));
+    worker.click();
+    expect(new URL(worker.href).searchParams.get('model')).toBe('HqHFUELLCdXm:default,AGrQuIjdEunH:international-student');
     expect(opened.searchParams.get('pzn-variant')).toBe('hero:student');
     root.querySelector('[name="minimize"]').click();
     const host = document.getElementById('pzn-preview');
@@ -76,6 +91,31 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     root.querySelector('[name="expand"]').click();
     expect(host.hasAttribute('data-minimized')).toBe(false);
 
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('asks the worker with a string URL, since RBC wraps fetch and splits its first argument', async () => {
+  window.history.replaceState({}, '', '/personal');
+  document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async (url) => {
+    const [path] = url.split('?');
+    return path === '/pzn-config.json'
+      ? { ok: true, json: async () => config }
+      : { status: 200, headers: { get: () => '{}' } };
+  });
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    root.querySelector('[name="check-all"]').click();
+    for (let i = 0; i < 10; i += 1) await flush(); // eslint-disable-line no-await-in-loop
+    expect(root.querySelector('.pzn-status').textContent).toBe('');
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('segment=student-p'), expect.anything());
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;

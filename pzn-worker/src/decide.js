@@ -3,7 +3,7 @@ import { parseTraits, signalsFor, cookieTraits } from './traits.js';
 import {
   MAPPERS, prospect, conductricsTraits, modelTraits,
 } from './mappers.js';
-import { SETTINGS, CONSENT, SIGNALS } from './config.js';
+import { SETTINGS, CONSENT } from './config.js';
 import { gaClientId } from './session.js';
 import {
   rulesEngine, prospectEngine, conductrics, FAILED,
@@ -60,7 +60,7 @@ function previewArms(url, jar) {
  *   slot, and what to remember in the session cookie
  */
 export default async function decide({
-  page, env, testing, budget,
+  page, env, testing, budget, signals = [],
   jar, url, geo, ip, userAgent, isBot, session, vid, slots: slotsPromise,
 }) {
   const out = {
@@ -134,7 +134,7 @@ export default async function decide({
       action = await step(page.prospectEngine, consented);
     }
     if (action === 'engine' && consented) {
-      const pe = await prospectEngine(env, budget, { ip, signals: signalsFor(url, SIGNALS) });
+      const pe = await prospectEngine(env, budget, { ip, signals: signalsFor(url, signals) });
       out.pe = pe.status;
       // calls skipped before the network (no IP, private IP) still belong in the trace
       if (!budget.stages.some((s) => s.name === 'prospect-engine')) {
@@ -142,8 +142,8 @@ export default async function decide({
       }
       const seg = pe.data?.xieyqfbtfmAZ;
       return (seg && prospect(seg, {
-        source: 'pe', att1: pe.data.xVDyzSDAiclQ, att2: pe.data.WgneDCQtAOzb,
-      }, mapper.prospectLobs)) || PROSPECT;
+        source: 'pe', att1: pe.data.xVDyzSDAiclQ, att2: pe.data.WgneDCQtAOzb, pe: pe.data,
+      })) || PROSPECT;
     }
     return ['next', 'engine', 'stop'].includes(action) ? PROSPECT : { ...PROSPECT, banner: action };
   }
@@ -195,7 +195,7 @@ export default async function decide({
       if (profile) out.profileSource = 'traits';
       if (!profile && clientId) {
         const rules = await rulesEngine(env, budget, {
-          gaClientId: clientId, decisionLogic: family.decisionLogic, userAgent,
+          gaClientId: clientId, decisionLogic: page.decisionLogic, userAgent,
         });
         out.rules = rules.status;
         profile = mapper.fromRules(rules.data);
@@ -218,7 +218,7 @@ export default async function decide({
   if (!profile.invalid && !['generic', 'help'].includes(profile.kind)) {
     const present = await slotsPromise;
     const tests = page.rows.filter((test) => present.has(test.slot)
-      && (!test.audience || test.audience === profile.audience));
+      && (!test.audiences.length || test.audiences.includes(profile.audience)));
     const agents = [...new Set(tests.map((t) => t.agent))];
     const picked = agents.length ? await armsFor(agents, profile) : {};
     tests.forEach((test) => {
@@ -237,6 +237,6 @@ export default async function decide({
   const lookupFailed = budget.stages.some((s) => FAILED(s.status) && !s.name.startsWith('conductrics'))
     || out.strategy.some((s) => FAILED(s.status));
   out.persist = !preview && !lookupFailed;
-  out.profiles = { ...(session?.profiles || {}), [mapperKey]: slim(profile, family.decisionLogic) };
+  out.profiles = { ...(session?.profiles || {}), [mapperKey]: slim(profile, page.decisionLogic) };
   return out;
 }

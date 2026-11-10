@@ -12,6 +12,15 @@ const DETAILS = {
   mortgageCategory: { label: 'Mortgage category', value: 'MMC_1' },
 };
 
+// RBC's cookie names a confirmed prospect; the Prospect Engine's guess is a potential one
+const GROUPS = [
+  ['', 'Existing clients'],
+  ['prospect_', 'Confirmed prospects'],
+  ['potential_', 'Potential prospects'],
+];
+const groupOf = (audience) => (/^(prospect|potential)_/.exec(audience) || [''])[0];
+const audienceLabel = (audience) => audience.slice(groupOf(audience).length).replace(/_/g, ' ');
+
 const TEMPLATE = `
   <link rel="stylesheet" href="${window.hlx?.codeBasePath || ''}/tools/pzn-preview/pzn-preview.css">
   <aside class="pzn" aria-label="Personalization preview">
@@ -97,16 +106,17 @@ function saveState(state) {
 /** The query the worker reads to pretend to be this audience, as the testing plan describes. */
 function visitorQuery(audience, detail) {
   if (!audience) return {};
-  const prospect = /^prospect_(.+)$/.exec(audience);
-  if (prospect) return { segment: `${prospect[1].replace(/_/g, '-')}-p` };
-  if (!homepage) return { segment: `${audience}-c` };
+  const segment = audienceLabel(audience).replace(/ /g, '-');
+  if (groupOf(audience) === 'potential_') return { segment: `${segment}-p` };
+  if (groupOf(audience) === 'prospect_') return { segment };
+  if (!homepage) return { segment: `${segment}-c` };
   const value = detail || DETAILS[audience]?.value;
   const models = {
     nba_cards: `HqHFUELLCdXm:nba_cards,nba_cards:${value}`,
     nba_investments: 'HqHFUELLCdXm:nba_investments,BeIHCgQcdhxs:fs',
     mortgageCategory: `HqHFUELLCdXm:mortgageCategory,mortgageCategory:${value}`,
   };
-  return { model: models[audience] || `HqHFUELLCdXm:default,AGrQuIjdEunH:${audience}` };
+  return { model: models[audience] || `HqHFUELLCdXm:default,AGrQuIjdEunH:${segment}` };
 }
 
 function visitor() {
@@ -125,7 +135,7 @@ function visitor() {
 function templateVars(audience, detail) {
   const value = detail.toLowerCase();
   return {
-    segment: audience.replace(/^prospect_/, '').replace(/_/g, '-'),
+    segment: audienceLabel(audience).replace(/ /g, '-'),
     pid: value.slice(0, 3),
     mmc: value.replace(/_/g, '-'),
   };
@@ -156,7 +166,7 @@ function renderVariants(selected) {
   const options = new Map();
   rows
     .filter((row) => !RESERVED.includes(row.slot) && onPage(row.slot))
-    .filter((row) => row.audience === audience.value)
+    .filter((row) => row.audiences.includes(audience.value))
     .forEach((row) => armsOf(row, vars).forEach(([arm, name]) => {
       const value = `${row.slot}:${name}`;
       const arms = options.get(value)?.arms || [];
@@ -182,7 +192,8 @@ function pageUrl(variants) {
 }
 
 async function traceOf(url) {
-  const res = await fetch(url, { cache: 'no-store' });
+  // RBC's tag manager wraps fetch and calls .split on the first argument, so pass a string
+  const res = await fetch(url.href, { cache: 'no-store' });
   const header = res.headers.get('x-pzn-trace');
   if (!header) throw new Error(`No trace from ${url.host} (${res.status})`);
   return JSON.parse(header);
@@ -197,7 +208,8 @@ async function loadRows() {
   const pagesOf = (row) => String(row.page || '').split(',').map(canonical);
   return sheet.filter((row) => pagesOf(row).includes(path)).map((row) => ({
     slot: String(row.slot || 'hero').trim(),
-    audience: String(row.audience || '').trim(),
+    // a row can serve several audiences, e.g. confirmed and potential prospects alike
+    audiences: String(row.audience || '').split(',').map((a) => a.trim()).filter(Boolean),
     agent: String(row[AGENT_COLUMN] || row.agent || '').trim(),
     variants: String(row.variants || '').trim(),
   }));
@@ -205,10 +217,14 @@ async function loadRows() {
 
 function renderVisitor(state) {
   const { audience, detail, quebec } = field();
-  const audiences = [...new Set(rows.map((row) => row.audience).filter(Boolean))];
+  const audiences = [...new Set(rows.flatMap((row) => row.audiences))];
   audience.append(
     createElement('option', { value: '' }, 'Unknown visitor (prospect chain)'),
-    ...audiences.map((name) => createElement('option', { value: name }, name)),
+    ...GROUPS.flatMap(([prefix, label]) => {
+      const names = audiences.filter((name) => groupOf(name) === prefix);
+      return names.length ? [createElement('optgroup', { label }, names
+        .map((name) => createElement('option', { value: name }, audienceLabel(name))))] : [];
+    }),
   );
   const showDetail = () => {
     const extra = DETAILS[audience.value];
@@ -232,7 +248,7 @@ function renderAgents() {
   find('agents').querySelector('tbody').append(...rows.map((row, i) => createElement('tr', {}, [
     createElement('td', {}, row.slot),
     // breaks long audiences at their underscores, not mid-word
-    createElement('td', {}, row.audience.replace(/_/g, '_\u200b') || '—'),
+    createElement('td', {}, row.audiences.join(', ').replace(/_/g, '_\u200b') || '—'),
     createElement('td', {}, createElement('code', {}, row.agent)),
     onPage(row.slot)
       ? createElement('td', { 'data-row': i }, '')
@@ -317,13 +333,14 @@ function outcomes(trace) {
 async function checkAll() {
   const cells = find('agents').querySelectorAll('[data-row]');
   cells.forEach((cell) => { cell.textContent = '…'; cell.className = ''; });
-  const audiences = ['', ...new Set(rows.map((row) => row.audience).filter(Boolean))];
+  const audiences = ['', ...new Set(rows.flatMap((row) => row.audiences))];
   const checkOne = async (audience) => {
     status(`Checking ${audience || 'unknown visitor'}…`);
     const found = outcomes(await traceOf(workerUrl({ audience })));
     rows.forEach((row, i) => {
       const cell = find('agents').querySelector(`[data-row="${i}"]`);
-      const result = (row.audience === audience || !row.audience) && found.get(`${row.slot}:${row.agent}`);
+      const result = (row.audiences.includes(audience) || !row.audiences.length)
+        && found.get(`${row.slot}:${row.agent}`);
       if (!cell || !result) return;
       cell.textContent = result;
       cell.className = { [NOT_ATTACHED]: 'pzn-bad', [NOT_TARGETED]: 'pzn-warn' }[result] || 'pzn-good';

@@ -1,14 +1,5 @@
 import { decode } from './session.js';
 
-// RBC's prospect segments and the Conductrics lob each one is tested under
-export const PROSPECT_LOBS = {
-  'international-student': 'prospect_international_student',
-  student: 'prospect_student',
-  newcomer: 'prospect_newcomer',
-  senior: 'prospect_senior',
-  mass: 'prospect_mass',
-};
-
 const match = (text, name, chars = 'a-z0-9\\-') => (
   new RegExp(`${name}(?::|%3a)([${chars}]+)`).exec(text) || []
 )[1];
@@ -29,18 +20,16 @@ export function parseTraits(jar) {
   };
   const value = match(text, 'visitorsegment');
   if (value === 'help-me-choose') return { ...traits, helpMeChoose: true };
-  if (!value) return traits;
+  // RBC writes `:null` when it clears a trait
+  if (!value || value === 'null') return traits;
 
   const client = /^(.+)-c$/.exec(value);
   if (client) return { ...traits, segment: client[1], type: 'client' };
 
-  const segment = value.replace(/-p$/, '');
-  if (!PROSPECT_LOBS[segment]) return traits;
   return {
     ...traits,
-    segment,
+    segment: value.replace(/-p$/, ''),
     type: 'prospect',
-    lob: PROSPECT_LOBS[segment],
     origin: value.endsWith('-p') ? 'pe' : undefined,
   };
 }
