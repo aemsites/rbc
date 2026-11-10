@@ -5,6 +5,7 @@ import { previewVariants } from '../../utils/pzn-preview.js';
 const WORKER = 'https://rbc-pzn-stage.aem-poc-lab.workers.dev';
 const AGENT_COLUMN = 'stage-agent';
 const STATE = 'pzn-preview-state';
+const STAGE_TAB = 'pzn-stage';
 
 // the extra model value the homepage variants are named after, e.g. nba-cards-{pid}
 const DETAILS = {
@@ -45,10 +46,11 @@ const TEMPLATE = `
         <p class="pzn-hint">A variant stands in for its agent's pick, so consent and audience rules still apply; unpublished fragments work.</p>
       </fieldset>
       <div class="pzn-actions">
-        <button type="submit">Preview</button>
+        <button type="submit">Preview on stage</button>
         <button type="button" name="reset">Reset</button>
         <button type="button" name="copy">Copy link</button>
       </div>
+      <p class="pzn-hint">Opens this page on the stage worker, the real delivery path, as this visitor. The link carries the visitor, so a copied one decides again when opened.</p>
     </form>
     <section class="pzn-result" hidden>
       <h2>Decision</h2>
@@ -59,12 +61,32 @@ const TEMPLATE = `
       <p class="pzn-hint">From <code>/pzn-config</code>, asked as each audience would be. <em>Not attached</em>: add the agent to Conductrics' Server-Side API deploy target. <em>Not targeted</em>: its targeting doesn't match this audience's traits.</p>
       <div class="pzn-actions">
         <button type="button" name="check-all">Check all audiences</button>
-        <a class="pzn-worker" href="#" target="_blank" rel="noopener">Open on stage</a>
       </div>
       <table>
         <thead><tr><th>Slot</th><th>Audience</th><th>Agent</th><th>Result</th></tr></thead>
         <tbody></tbody>
       </table>
+    </details>
+    <details class="pzn-express" hidden>
+      <summary>Client-side (Express) preview</summary>
+      <p class="pzn-hint">For experiences Conductrics' browser script decides on this page. Shows a slot's fragment in this tab; unpublished fragments work.</p>
+      <label>Fragment <select name="express-fragment"></select></label>
+      <div class="pzn-actions">
+        <a class="pzn-button pzn-express-show" href="#">Preview here</a>
+        <button type="button" name="express-clear">Clear</button>
+      </div>
+      <details class="pzn-express-arm">
+        <summary>Check a Conductrics arm</summary>
+        <p class="pzn-hint">Forces an arm through Conductrics' own preview, to check it shows the right fragment. Agent IDs and arms are in Conductrics.</p>
+        <div class="pzn-express-fields">
+          <label>Agent ID <input name="express-agent" autocomplete="off" spellcheck="false" placeholder="a-…"></label>
+          <label>Arm <input name="express-arm" autocomplete="off" spellcheck="false" placeholder="B"></label>
+        </div>
+        <div class="pzn-actions">
+          <a class="pzn-button pzn-express-preview" href="#">Force arm</a>
+        </div>
+      </details>
+      <p class="pzn-hint pzn-express-status"></p>
     </details>
   </aside>
   <button type="button" class="pzn-pill" name="expand"></button>`;
@@ -223,13 +245,6 @@ function renderVariants(selected) {
   variant.value = values.includes(selected) ? selected : '';
 }
 
-/** This page on its own host, showing these variants; an empty list shows the defaults. */
-function pageUrl(variants) {
-  const params = [...new URLSearchParams(window.location.search)].filter(([key]) => key !== 'pzn-variant');
-  const value = variants.map(([slot, name]) => `${slot}:${name}`).join(',');
-  return `${window.location.pathname}?${readableQuery([...params, ['pzn-variant', value]])}${window.location.hash}`;
-}
-
 async function traceOf(url) {
   // RBC's tag manager wraps fetch and calls .split on the first argument, so pass a string
   const res = await fetch(url, { cache: 'no-store' });
@@ -348,16 +363,109 @@ function renderCurrent() {
   if (missing.length) find('current').append(createElement('strong', {}, ` Missing: ${missing.join(', ')}`));
 }
 
-/** Asks the worker what this visitor gets and reloads this tab with it. */
+// where Conductrics' browser script keeps the arms its preview forces, for the rest of the tab
+const EXPRESS_SELS = 'c-conductrics-sels';
+
+function expressForced() {
+  try {
+    return sessionStorage.getItem(EXPRESS_SELS) || '';
+  } catch {
+    return '';
+  }
+}
+
+/** This tab's URL with `key` set to `value`, other params kept. */
+function hereWith(key, value) {
+  const params = [...new URLSearchParams(window.location.search)].filter(([k]) => k !== key);
+  return `${window.location.pathname}?${readableQuery([...params, [key, value]])}${window.location.hash}`;
+}
+
+// section attributes the slots carry that aren't variants
+const NOT_VARIANTS = ['slot', 'fragments', 'decided', 'applied', 'missing'];
+
+/** Each slot's variants on this page, from its `pzn-<variant>` metadata, as `slot:variant`. */
+function slotFragments() {
+  return [...document.querySelectorAll('main [data-pzn-slot]')].flatMap((section) => {
+    const slot = section.dataset.pznSlot.trim();
+    return [...section.attributes]
+      .map((attr) => /^data-pzn-(.+)$/.exec(attr.name)?.[1])
+      .filter((variant) => variant && !NOT_VARIANTS.includes(variant))
+      .map((variant) => `${slot}:${variant}`);
+  });
+}
+
+function showExpressStatus() {
+  if (!host?.isConnected) return;
+  const forced = expressForced();
+  const shown = [...document.querySelectorAll('main [data-pzn-slot][data-pzn-applied]')]
+    .map((s) => `${s.dataset.pznSlot}: ${s.dataset.pznApplied.split('/').pop()}`);
+  find('express-status').textContent = forced
+    ? `Forcing ${forced}. ${shown.length ? `Showing ${shown.join(', ')}.` : 'No slot shows a variant yet.'}`
+    : 'No arm forced.';
+}
+
+/**
+ * Conductrics' browser-side preview, for pages whose slots name their fragments: Express can only
+ * fill those (`utils/pzn.js`); slots that name a folder are the worker's.
+ */
+function renderExpress() {
+  if (!slotFragments().length) return;
+  const fragment = root.querySelector('[name="express-fragment"]');
+  const show = find('express-show');
+  const agent = root.querySelector('[name="express-agent"]');
+  const arm = root.querySelector('[name="express-arm"]');
+  const force = find('express-preview');
+  const shown = new URLSearchParams(window.location.search).get('pzn-variant') || '';
+  fragment.append(
+    createElement('option', { value: '' }, 'Choose a fragment'),
+    ...slotFragments().map((value) => createElement('option', { value }, value.replace(':', ' · '))),
+  );
+  fragment.value = slotFragments().includes(shown) ? shown : '';
+  const [forcedAgent = '', forcedArm = ''] = expressForced().split(':');
+  agent.value = forcedAgent;
+  arm.value = forcedArm;
+  const update = () => {
+    show.href = fragment.value ? hereWith('pzn-variant', fragment.value) : '#';
+    const [a, b] = [agent.value.trim(), arm.value.trim().toUpperCase()];
+    force.href = a && b ? hereWith('c-conductrics-preview', btoa(`${a}:${b}`)) : '#';
+  };
+  fragment.addEventListener('change', update);
+  [agent, arm].forEach((input) => input.addEventListener('input', update));
+  [show, force].forEach((link) => link.addEventListener('click', (event) => {
+    if (link.getAttribute('href') === '#') event.preventDefault();
+  }));
+  root.querySelector('[name="express-clear"]').addEventListener('click', () => {
+    try {
+      sessionStorage.removeItem(EXPRESS_SELS);
+    } catch {
+      // nothing forced to clear
+    }
+    const url = new URL(window.location.href);
+    ['c-conductrics-preview', 'pzn-variant'].forEach((key) => url.searchParams.delete(key));
+    window.location.assign(url);
+  });
+  update();
+  find('express').hidden = false;
+  find('express').open = !rows.length || Boolean(expressForced() || shown);
+  find('express-arm').open = Boolean(expressForced());
+  showExpressStatus();
+  // Express decides after the page loads, so the slots settle a little later
+  window.addEventListener('pzn:fragment', () => setTimeout(showExpressStatus, 1000));
+  setTimeout(showExpressStatus, 2500);
+}
+
+/** Opens this visitor on the stage worker and shows its decision here. */
 async function preview(event) {
   event.preventDefault();
   const who = visitor();
+  const url = workerUrl(who);
+  saveState({ ...readState(), ...who });
+  // opened in the click, so no popup blocker stops it; named, so every preview reuses one tab
+  window.open(url, STAGE_TAB);
   status('Deciding…');
   try {
-    const trace = await traceOf(workerUrl(who));
-    const variants = Object.entries(trace.variants || {});
-    saveState({ ...readState(), ...who, trace });
-    window.location.assign(pageUrl(variants));
+    renderTrace(await traceOf(url));
+    status('');
   } catch (err) {
     status(err.message);
   }
@@ -415,19 +523,14 @@ async function render() {
   const state = readState();
   if (!state.vid) saveState({ ...state, vid: crypto.randomUUID() });
   renderCurrent();
-  if (new URLSearchParams(window.location.search).has('pzn-variant')) renderTrace(state.trace);
   rows = await loadRows();
+  renderExpress();
   if (!rows.length) {
-    status('This page has no rows in /pzn-config, so nothing personalizes it.');
+    status('This page has no rows in /pzn-config, so the stage worker doesn\'t personalize it.');
     return;
   }
   renderVisitor(state);
   renderAgents();
-  // the worker decides again for the same visitor, so it shows what this page previews
-  find('worker').addEventListener('click', (event) => {
-    const previewed = new URLSearchParams(window.location.search).has('pzn-variant');
-    event.currentTarget.href = workerUrl(previewed ? { ...visitor(), ...readState() } : visitor());
-  });
   find('form').hidden = false;
   status('');
 
@@ -439,8 +542,8 @@ async function render() {
     window.location.assign(url);
   });
   field().copy.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(window.location.href);
-    status('Link copied');
+    await navigator.clipboard.writeText(workerUrl(visitor()));
+    status('Stage link copied');
   });
   root.querySelector('[name="check-all"]').addEventListener('click', checkAll);
 }

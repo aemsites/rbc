@@ -45,8 +45,8 @@
 
 .pzn {
   display: grid;
-  gap: 12px;
-  padding: 16px;
+  gap: 20px;
+  padding: 20px;
 }
 
 .pzn > header {
@@ -126,12 +126,32 @@ h2 {
   display: none;
 }
 
+.pzn-form {
+  display: grid;
+  gap: 12px;
+}
+
+.pzn-result,
+.pzn-agents,
+.pzn-express {
+  display: grid;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.pzn-agents > * + *,
+.pzn-express > * + *,
+.pzn-express-arm > * + * {
+  margin-top: 12px;
+}
+
 fieldset {
   min-width: 0;
   display: grid;
-  gap: 8px;
-  margin: 0 0 16px;
-  padding: 12px;
+  gap: 14px;
+  margin: 0;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: 6px;
 }
@@ -143,7 +163,7 @@ legend {
 
 label {
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 
 .pzn-inline {
@@ -185,11 +205,25 @@ button[type="submit"] {
   color: var(--field);
 }
 
+.pzn-button {
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--field);
+  text-decoration: none;
+}
+
+.pzn-express-fields {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+}
+
 dl {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 4px 12px;
-  margin: 8px 0 0;
+  gap: 8px 16px;
+  margin: 0;
 }
 
 dt {
@@ -205,14 +239,13 @@ dd {
 table {
   width: 100%;
   table-layout: fixed;
-  margin-top: 8px;
   border-collapse: collapse;
 }
 
 th,
 td {
   overflow-wrap: anywhere;
-  padding: 4px 6px;
+  padding: 6px;
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;

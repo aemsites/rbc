@@ -23,6 +23,18 @@ const config = {
 
 const flush = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
+// a preview remembers its visitor for the session, which would carry into the next test
+beforeEach(() => sessionStorage.clear());
+
+/** Clicks Preview on stage and returns the stage URL it opened. */
+async function previewOnStage(root) {
+  window.open = jest.fn();
+  root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+  await flush();
+  expect(window.open).toHaveBeenLastCalledWith(expect.any(String), 'pzn-stage');
+  return new URL(window.open.mock.calls.at(-1)[0]);
+}
+
 test('offers each audience its arms from the sheet, filled in for that visitor', async () => {
   window.history.replaceState({}, '', '/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
@@ -60,31 +72,24 @@ test('offers each audience its arms from the sheet, filled in for that visitor',
     expect(agents).toEqual(['a-pt', 'a-cards', 'a-ps', 'a-tiles', 'a-intl']);
 
     expect(root.querySelector('.pzn-agents').open).toBe(true);
-    // the worker link opens what this page previews, not just the visitor
-    window.history.replaceState({}, '', '/personal?pzn-variant=hero:student');
-    const worker = root.querySelector('.pzn-worker');
-    worker.addEventListener('click', (event) => event.preventDefault());
-    worker.click();
-    const opened = new URL(worker.href);
-    expect(opened.origin).toBe('https://rbc-pzn-stage.aem-poc-lab.workers.dev');
+    // previews open on the stage worker, as a URL that names the visitor and decides again
+    const opened = await previewOnStage(root);
+    expect(`${opened.origin}${opened.pathname}`).toBe('https://rbc-pzn-stage.aem-poc-lab.workers.dev/personal');
     // a confirmed prospect is RBC's cookie segment as is; a potential one carries the engine's -p
     expect(opened.searchParams.get('pzn-segment')).toBe('student');
-    // the stage link decides again rather than showing this page's fragments regardless
+    expect(opened.searchParams.get('pzn-vid')).toBeTruthy();
     expect(opened.searchParams.has('pzn-variant')).toBe(false);
     // a variant stands in for its agent's pick, so the worker's consent and audience rules apply
-    root.querySelector('form').elements.variant.value = 'a-ps:B';
-    worker.click();
-    expect(atob(new URL(worker.href).searchParams.get('c-conductrics-preview'))).toBe('a-ps:B');
-    root.querySelector('form').elements.variant.value = '';
+    variant.value = 'a-ps:B';
+    expect(atob((await previewOnStage(root)).searchParams.get('c-conductrics-preview'))).toBe('a-ps:B');
+    variant.value = '';
     audience.value = 'potential_student';
     audience.dispatchEvent(new Event('change'));
-    worker.click();
-    expect(new URL(worker.href).searchParams.get('pzn-segment')).toBe('student-p');
+    expect((await previewOnStage(root)).searchParams.get('pzn-segment')).toBe('student-p');
     // a client audience goes to the worker as RBC's own segment value, with hyphens
     audience.value = 'international_student';
     audience.dispatchEvent(new Event('change'));
-    worker.click();
-    expect(new URL(worker.href).searchParams.get('pzn-model')).toBe('HqHFUELLCdXm:default,AGrQuIjdEunH:international-student');
+    expect((await previewOnStage(root)).searchParams.get('pzn-model')).toBe('HqHFUELLCdXm:default,AGrQuIjdEunH:international-student');
     root.querySelector('[name="minimize"]').click();
     const host = document.getElementById('pzn-preview');
     expect(host.hasAttribute('data-minimized')).toBe(true);
@@ -131,37 +136,38 @@ test('an IP asks the worker to send an unknown visitor to the Prospect Engine', 
     ip.dispatchEvent(new Event('input'));
     // an IP turns the visitor into whichever potential prospect the engine says, so those arms show
     expect(options()).toEqual([['', 'As Conductrics decides'], ['a-tiles:B', 'student · B: student-offer-driven']]);
-    const worker = root.querySelector('.pzn-worker');
-    worker.addEventListener('click', (event) => event.preventDefault());
-    worker.click();
-    expect(new URL(worker.href).searchParams.get('pzn-ip')).toBe('99.230.4.1');
+    expect((await previewOnStage(root)).searchParams.get('pzn-ip')).toBe('99.230.4.1');
 
     audience.value = 'prospect_student';
     audience.dispatchEvent(new Event('change'));
     expect(shown()).toBe(false);
-    worker.click();
-    expect(new URL(worker.href).searchParams.has('pzn-ip')).toBe(false);
+    expect((await previewOnStage(root)).searchParams.has('pzn-ip')).toBe(false);
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;
   }
 });
 
-test('shows whether the visitor consented and how each call went', async () => {
-  window.history.replaceState({}, '', '/personal?pzn-variant=');
+test('shows whether the visitor consented and how each call went, only once previewed', async () => {
+  window.history.replaceState({}, '', '/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
-  sessionStorage.setItem('pzn-preview-state', JSON.stringify({
-    trace: {
-      consent: '0', consented: false, region: 'QC', stages: [{ name: 'conductrics', status: 'ok', ms: 80 }],
-    },
-  }));
+  const trace = {
+    consent: '0', consented: false, region: 'QC', stages: [{ name: 'conductrics', status: 'ok', ms: 80 }],
+  };
+  // an old decision would no longer match the form, so reopening the panel doesn't redraw it
+  sessionStorage.setItem('pzn-preview-state', JSON.stringify({ trace }));
   const originalFetch = global.fetch;
-  global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
+  global.fetch = jest.fn(async (url) => (url.startsWith('/pzn-config.json')
+    ? { ok: true, json: async () => config }
+    : { status: 200, headers: { get: () => JSON.stringify(trace) } }));
   try {
     const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
     expect(toggle()).toBe(true);
     await flush();
     const root = document.getElementById('pzn-preview').shadowRoot;
+    expect(root.querySelector('.pzn-result').hidden).toBe(true);
+    await previewOnStage(root);
+    await flush();
     const rows = [...root.querySelectorAll('.pzn-result dt')]
       .map((dt) => [dt.textContent, dt.nextElementSibling.textContent]);
     expect(rows).toEqual(expect.arrayContaining([
@@ -183,7 +189,7 @@ test('asks the worker with a string URL, since RBC wraps fetch and splits its fi
     const [path] = url.split('?');
     return path === '/pzn-config.json'
       ? { ok: true, json: async () => config }
-      : { status: 200, headers: { get: () => '{}' } };
+      : { status: 200, headers: { get: () => '{"profile":"client:student","profileSource":"forced"}' } };
   });
   try {
     const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
@@ -194,6 +200,55 @@ test('asks the worker with a string URL, since RBC wraps fetch and splits its fi
     for (let i = 0; i < 10; i += 1) await flush(); // eslint-disable-line no-await-in-loop
     expect(root.querySelector('.pzn-status').textContent).toBe('');
     expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('segment=student-p'), expect.anything());
+    // the decision shows in the panel beside the stage tab it opened
+    await previewOnStage(root);
+    await flush();
+    expect(root.querySelector('.pzn-result dd').textContent).toBe('client:student (forced)');
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('previews a client-side (Express) arm on any page with slots, even outside the sheet', async () => {
+  window.history.replaceState({}, '', '/personal?utm_source=x&pzn-variant=hero:d2d');
+  document.body.innerHTML = `<main><div data-pzn-slot="hero" data-pzn-hisa="/fragments/pzn/savings-hero/hisa"
+    data-pzn-d2d="/fragments/pzn/savings-hero/d2d" data-pzn-decided data-pzn-applied="/fragments/pzn/savings-hero/d2d"></div></main>`;
+  sessionStorage.setItem('c-conductrics-sels', 'a-express:D');
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: [] }) }));
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    const express = root.querySelector('.pzn-express');
+    // no sheet rows, so the worker has nothing here, but Express still can
+    expect(root.querySelector('.pzn-status').textContent).toMatch(/stage worker doesn't personalize/);
+    expect(express.hidden).toBe(false);
+    expect(express.open).toBe(true);
+    // the slot's own variants, from its section metadata, with the one this tab shows selected
+    const fragment = root.querySelector('[name="express-fragment"]');
+    expect([...fragment.options].map((o) => [o.value, o.textContent]))
+      .toEqual([['', 'Choose a fragment'], ['hero:hisa', 'hero · hisa'], ['hero:d2d', 'hero · d2d']]);
+    expect(fragment.value).toBe('hero:d2d');
+    fragment.value = 'hero:hisa';
+    fragment.dispatchEvent(new Event('change'));
+    expect(root.querySelector('.pzn-express-show').getAttribute('href')).toBe('/personal?utm_source=x&pzn-variant=hero:hisa');
+    // what Conductrics is forcing in this tab, and what the slot ended up with
+    expect(root.querySelector('[name="express-agent"]').value).toBe('a-express');
+    expect(root.querySelector('[name="express-arm"]').value).toBe('D');
+    expect(root.querySelector('.pzn-express-status').textContent).toBe('Forcing a-express:D. Showing hero: d2d.');
+
+    const agent = root.querySelector('[name="express-agent"]');
+    const arm = root.querySelector('[name="express-arm"]');
+    agent.value = 'a-OqKkAgzbwA';
+    arm.value = 'f';
+    arm.dispatchEvent(new Event('input'));
+    const href = new URL(root.querySelector('.pzn-express-preview').href);
+    expect(href.pathname).toBe('/personal');
+    expect(href.searchParams.get('utm_source')).toBe('x');
+    expect(atob(href.searchParams.get('c-conductrics-preview'))).toBe('a-OqKkAgzbwA:F');
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;

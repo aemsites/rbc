@@ -144,7 +144,10 @@ export default {
     const jar = cookies(request.headers.get('cookie'));
     const vid = visitorId(jar, testing ? testParam(url, 'vid', 'vid') : null);
     const key = await identityKey(jar);
-    const session = await readSession(jar, env.PZN_SECRET, key);
+    // a test visitor named in the URL (the preview panel's) neither reads nor keeps a session, so
+    // one preview never leaks into the next in the same browser
+    const scripted = testing && Boolean(testParam(url, 'vid', 'vid'));
+    const session = scripted ? null : await readSession(jar, env.PZN_SECRET, key);
     const userAgent = request.headers.get('user-agent') || 'Mozilla/5.0';
     const cf = request.cf || {};
     const budget = createBudget(SETTINGS.budgetMs);
@@ -248,7 +251,7 @@ export default {
       headers.delete('surrogate-control');
       const secure = url.protocol === 'https:';
       if (vid.isNew) headers.append('set-cookie', visitorCookie(vid.uuid, secure));
-      if (decision.persist && decision.consent?.has && env.PZN_SECRET) {
+      if (decision.persist && !scripted && decision.consent?.has && env.PZN_SECRET) {
         headers.append('set-cookie', await sessionCookie({
           secret: env.PZN_SECRET,
           key,
