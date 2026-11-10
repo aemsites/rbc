@@ -104,7 +104,8 @@ the Quebec consent rule, the time budget and session length.
 
 Testing overrides (non-production only): `?pzn-segment=student-c|student|student-p`,
 `?pzn-model=<key:value,…>` (Rules Engine stand-in), `?pzn-region=QC`, `?pzn-ip=<address>` (asks
-the Prospect Engine as that address, skipping the prospect test and gate), `?pzn-vid=<uuid>`.
+the Prospect Engine as that address, skipping the prospect test and gate), `?pzn-vid=<uuid>` (a
+named test visitor: no session cookie is read or written, so previews in one browser stay apart).
 The older `segment`, `model`, `consentregion`, `ip` (address only, no skipping) and `vid` still
 work. Also `?c-conductrics-preview=<base64 agent:arm>` (repeatable), `?qa=true`,
 `?pzn-variant=<slot>:<fragment>` (repeatable; shows that fragment whatever the decision). Outside

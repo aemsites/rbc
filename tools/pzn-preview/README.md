@@ -1,10 +1,15 @@
 # Personalization preview
 
-An in-page panel for previewing personalized slots on `.aem.page` (and localhost), opened from
-the sidekick. Everything renders in the same tab: the panel reloads the page with
-`?pzn-variant=<slot>:<fragment>`, and `utils/pzn-preview.js` inlines those fragments into their
-`pzn-slot` sections before decoration, the way the edge worker does. The panel reopens itself
-after the reload. Production hosts ignore the parameter.
+An in-page panel on `.aem.page` (and localhost), opened from the sidekick, for previewing what a
+visitor gets. **Preview on stage** opens the page on the stage worker, the real delivery path,
+as that visitor, in one reused tab, and shows the decision in the panel. The stage URL names the
+visitor (`?pzn-segment=student-c&pzn-region=QC`, `?pzn-ip=…`), so a copied link decides again
+when opened. The stage worker fronts `main`'s previewed content, so unpublished fragments and
+sheet changes show; branch code doesn't.
+
+Developers can still show fragments on a `.page` or branch URL by hand with
+`?pzn-variant=<slot>:<fragment>`: `utils/pzn-preview.js` inlines them into their `pzn-slot`
+sections before decoration, the way the worker does. Production hosts ignore the parameter.
 
 - **Audience**: one of the page's audiences from `/pzn-config`, grouped as existing clients,
   confirmed prospects (asked as `student`) and potential prospects (asked as `student-p`, as the
@@ -23,18 +28,28 @@ after the reload. Production hosts ignore the parameter.
   `c-conductrics-preview` override), so a creative shows even while its agent gives nothing, but
   the worker's rules still apply: a Quebec visitor without consent, or an audience the row doesn't
   serve, still gets the default. Unpublished fragments work, since `.page` serves previewed
-  content. To show a fragment no matter what, edit `pzn-variant` in the URL.
-- **Reset** shows the page as authored; **Copy link** shares the current preview: the fragments
-  it shows (`?pzn-variant=tab:student`), not the visitor. To share the visitor, use **Open on
-  stage**, whose link carries it (`?pzn-segment=student-c&pzn-region=QC`).
+  content. With an IP, the list offers every potential prospect's arms; a pick applies only if
+  the engine's answer matches.
+- **Reset** starts a new test visitor; **Copy link** copies the stage URL for the visitor in the
+  form. The panel's requests name their test visitor (`pzn-vid`), so the stage worker neither
+  reads nor keeps a session cookie for them and one preview never leaks into the next.
 - **Agents on this page → Check all audiences** asks every agent as each audience would and
   marks the ones that give nothing: *not attached* (Conductrics says the agent isn't on the
   Server-Side API deploy target) or *not targeted* (it is, but its targeting doesn't match that
-  audience's traits). **Open on stage** opens the same visitor on the stage (QA) worker, for
-  end-to-end QA of the real delivery path.
+  audience's traits).
 
-Works the same whether a page is personalized server-side (worker) or client-side (Express):
-both put the same fragments into the same slots.
+## Client-side (Express) preview
+
+For experiences Conductrics' browser script decides, shown on pages whose slots name their
+fragments (`pzn-<variant>` section metadata, e.g. the savings-accounts hero); they stay out of
+`/pzn-config`, which is the worker's.
+
+- **Fragment** lists each slot's variants from the page itself and shows the one picked in this
+  tab (`?pzn-variant=hero:d2d`), so a creative can be checked without knowing its agent.
+- **Check a Conductrics arm** forces an agent's arm through Conductrics' own preview
+  (`?c-conductrics-preview`), to check the arm fires the right fragment. Conductrics keeps a
+  forced arm for the rest of the tab's session; **Clear** drops it and the fragment. RBC's
+  agents only run on `main--rbc--aemsites.aem.page` and RBC's hosts, not localhost or branches.
 
 ## Registration
 
