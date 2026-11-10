@@ -35,20 +35,6 @@
   overflow: visible;
 }
 
-#onetrust-banner-sdk.otFlat.bottom #onetrust-policy::after {
-  content: "Scroll to read more";
-  display: block;
-  clear: both;
-  padding-top: 4px;
-  color: #585858;
-  font-size: 12px;
-  line-height: 16px;
-}
-
-#onetrust-banner-sdk.otFlat.bottom #onetrust-policy:lang(fr)::after {
-  content: "Faites défiler pour en savoir plus";
-}
-
 #onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text,
 #onetrust-banner-sdk.otFlat.bottom .ot-b-addl-desc {
   display: block !important;
@@ -157,4 +143,28 @@
     flex: 1 1 0;
     width: 0 !important;
   }
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text.ot-policy-expanded {
+  max-height: none !important;
+}
+
+#onetrust-banner-sdk.otFlat.bottom #onetrust-policy .ot-policy-toggle {
+  display: block;
+  clear: both;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
+  padding: 8px 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: #006ac3;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  text-decoration: underline;
+  white-space: normal;
+  cursor: pointer;
 }
