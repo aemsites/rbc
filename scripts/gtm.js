@@ -8,7 +8,7 @@ const PROD_HOSTS = ['main--rbc--aemsites.aem.live', 'www.rbcroyalbank.com'];
 const SECURITY_TYPE = 'public';
 const CMS_TYPE = 'aem';
 // Manually maintained DataLayer change date (MMDDYYYY); see AGENTS.md.
-const LAST_UPDATED = '10222026';
+const LAST_UPDATED = '11102026';
 // V6's exact domain list is for analytics classification, not navigation or security.
 const RBC_MANAGED_HOSTS = new Set([
   'www.rbcroyalbank.com',
