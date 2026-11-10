@@ -52,7 +52,7 @@
 #onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text,
 #onetrust-banner-sdk.otFlat.bottom .ot-b-addl-desc {
   display: block !important;
-  max-height: 3lh !important;
+  max-height: 2.7lh !important;
   overflow-y: auto !important;
   scrollbar-gutter: stable;
   margin: 0 !important;
@@ -98,6 +98,11 @@
 }
 
 @media (width <= 768px) {
+  #onetrust-banner-sdk.otFlat.bottom #onetrust-policy-text,
+  #onetrust-banner-sdk.otFlat.bottom .ot-b-addl-desc {
+    max-height: 3lh !important;
+  }
+
   #onetrust-banner-sdk.otFlat.bottom > div {
     position: relative;
     gap: 8px;
