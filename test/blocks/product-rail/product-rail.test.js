@@ -4,6 +4,11 @@ import { getProduct, offerCells } from '../../../utils/products.js';
 import { expandRefs, footnoteSup, resolveRefLinks } from '../../../utils/footnotes.js';
 import { rateSpan } from '../../../utils/rates.js';
 import { trackProduct, trackPromotion } from '../../../scripts/ecommerce-analytics.js';
+import { decorateExternalLinks } from '../../../scripts/scripts.js';
+
+jest.mock('../../../scripts/scripts.js', () => ({
+  decorateExternalLinks: jest.fn(),
+}));
 
 jest.mock('../../../utils/products.js', () => ({
   ...jest.requireActual('../../../utils/products.js'),
@@ -361,6 +366,7 @@ describe('product-rail decorate', () => {
     await decorate(block);
     const bar = document.querySelector('.product-rail-bar');
     expect(bar).not.toBeNull();
+    expect(decorateExternalLinks).toHaveBeenCalledWith(bar);
     expect(global.IntersectionObserver).toHaveBeenCalled();
   });
 

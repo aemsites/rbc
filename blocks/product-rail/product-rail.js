@@ -1,4 +1,5 @@
 import { createOptimizedPicture } from '../../scripts/aem.js';
+import { decorateExternalLinks } from '../../scripts/scripts.js';
 import {
   getProduct, isRebateFee, keyList, modalUrl, offerCells,
 } from '../../utils/products.js';
@@ -90,6 +91,7 @@ function stickyBar(block, ph) {
   bar.innerHTML = `<p class="product-rail-bar-title" aria-hidden="true">${escapeHtml(title.textContent)}</p>
     <p class="button-wrapper"><a class="button primary" href="${safeUrl(apply.href)}">${escapeHtml(ph.openAccount || 'Open Account')}</a></p>`;
   document.body.append(bar);
+  decorateExternalLinks(bar);
   const main = block.closest('main');
   const updateOffset = () => {
     main.style.setProperty('--product-rail-bar-height', `${bar.getBoundingClientRect().height}px`);
