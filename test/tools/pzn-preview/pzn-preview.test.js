@@ -72,7 +72,8 @@ test('offers the agents that serve the chosen visitor, with their arms', async (
     const agents = [...root.querySelectorAll('.pzn-agents tbody code')].map((c) => c.textContent);
     expect(agents).toEqual(['a-pt', 'a-cards', 'a-ps', 'a-tiles', 'a-intl']);
 
-    expect(root.querySelector('.pzn-agents').open).toBe(true);
+    // the agents table is long, so it waits to be opened
+    expect(root.querySelector('.pzn-agents').open).toBe(false);
     // previews open on the stage worker, as a URL that names the visitor and decides again
     const opened = await previewOnStage(root);
     expect(`${opened.origin}${opened.pathname}`).toBe('https://rbc-pzn-stage.aem-poc-lab.workers.dev/personal');
@@ -169,12 +170,13 @@ test('shows whether the visitor consented and how each call went, only once prev
     expect(root.querySelector('.pzn-result').hidden).toBe(true);
     await previewOnStage(root);
     await flush();
-    const rows = [...root.querySelectorAll('.pzn-result dt')]
-      .map((dt) => [dt.textContent, dt.nextElementSibling.textContent]);
-    expect(rows).toEqual(expect.arrayContaining([
-      ['Consent', 'not given · region QC'],
-      ['Calls', 'conductrics: ok (80 ms)'],
-    ]));
+    expect(root.querySelector('.pzn-who').textContent).toContain('Consent not given · region QC');
+    // each call is a line, and a share of the one-second budget
+    expect([...root.querySelectorAll('.pzn-calls li')].map((li) => [...li.children].map((c) => c.textContent)))
+      .toEqual([['Conductrics', 'ok', '80 ms']]);
+    expect(root.querySelector('.pzn-budget-bar span').style.width).toBe('8%');
+    expect(root.querySelector('.pzn-budget-total').textContent).toBe('80 ms of the 1 s budget');
+    expect(root.querySelector('.pzn-current').hasAttribute('data-previewing')).toBe(true);
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;
@@ -198,13 +200,16 @@ test('asks the worker with a string URL, since RBC wraps fetch and splits its fi
     await flush();
     const root = document.getElementById('pzn-preview').shadowRoot;
     root.querySelector('[name="check-all"]').click();
+    expect(root.querySelector('.pzn-agents [data-row] .pzn-spinner')).not.toBeNull();
     for (let i = 0; i < 10; i += 1) await flush(); // eslint-disable-line no-await-in-loop
+    expect(root.querySelector('.pzn-status').dataset.tone).toBeUndefined();
+    expect(root.querySelector('.pzn-agents .pzn-spinner')).toBeNull();
     expect(root.querySelector('.pzn-status').textContent).toBe('');
     expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('segment=student-p'), expect.anything());
     // the decision shows in the panel beside the stage tab it opened
     await previewOnStage(root);
     await flush();
-    expect(root.querySelector('.pzn-result dd').textContent).toBe('client:student (forced)');
+    expect(root.querySelector('.pzn-who strong').textContent).toBe('client:student');
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;
@@ -250,6 +255,108 @@ test('previews a client-side (Express) arm on any page with slots, even outside 
     expect(href.pathname).toBe('/personal');
     expect(href.searchParams.get('utm_source')).toBe('x');
     expect(atob(href.searchParams.get('c-conductrics-preview'))).toBe('a-OqKkAgzbwA:F');
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('lists the page\'s slots, then what the decision put in each', async () => {
+  window.history.replaceState({}, '', '/personal');
+  document.body.innerHTML = `<main>
+    <div data-pzn-slot="hero" data-pzn-student="/fragments/pzn/hero/student" data-pzn-prospect="/fragments/pzn/hero/prospect"></div>
+    <div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles/"></div>
+    <div class="tabs"><a data-opens="default"></a><a data-opens="student"></a></div></main>`;
+  const trace = {
+    variants: { hero: 'prospect', tiles: 'prospect', tab: 'newcomer' },
+    missing: ['/fragments/pzn/tiles/prospect'],
+    at: { page: 29 },
+  };
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async (url) => (url.startsWith('/pzn-config.json')
+    ? { ok: true, json: async () => config }
+    : { status: 200, headers: { get: () => JSON.stringify(trace) } }));
+  Object.assign(navigator, { clipboard: { writeText: jest.fn() } });
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    const slots = () => [...root.querySelectorAll('.pzn-slot-list li')]
+      .map((li) => [...li.children].map((c) => c.textContent));
+    expect(slots()).toEqual([
+      ['hero', '', 'student, prospect'],
+      ['tiles', '', 'folder /fragments/pzn/tiles'],
+      ['tab', '', 'tabs default, student'],
+    ]);
+    // each fragment opens in DA's editor, a folder in its listing
+    expect([...root.querySelectorAll('.pzn-slot-about a')].map((a) => a.href)).toEqual([
+      'https://da.live/edit#/aemsites/rbc/fragments/pzn/hero/student',
+      'https://da.live/edit#/aemsites/rbc/fragments/pzn/hero/prospect',
+      'https://da.live/#/aemsites/rbc/fragments/pzn/tiles',
+    ]);
+    // every sheet row's slot is on this page
+    expect(root.querySelector('.pzn-unslotted').hidden).toBe(true);
+
+    // only the window scrolls, so a carousel holding the slot keeps its place
+    Element.prototype.animate = jest.fn(() => ({}));
+    Element.prototype.scrollIntoView = jest.fn();
+    window.scrollTo = jest.fn();
+    root.querySelector('.pzn-slot-list button').click();
+    expect(window.scrollTo).toHaveBeenCalled();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    expect(Element.prototype.animate).toHaveBeenCalled();
+
+    const opened = await previewOnStage(root);
+    await flush();
+    expect(slots().map(([name, outcome]) => [name, outcome])).toEqual([
+      ['hero', '→ prospect'],
+      ['tiles', 'no prospect fragment, shows default'],
+      ['tab', 'no tab for "newcomer", shows default'],
+    ]);
+    const copyReport = root.querySelector('[name="copy-decision"]');
+    copyReport.click();
+    await flush();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`Stage URL: ${opened.href}\nDecision:\n${JSON.stringify({ ...trace, at: { page: '29 ms' } }, null, 2)}`);
+    // the button itself confirms, then goes back
+    expect(copyReport.textContent).toBe('Copied');
+    expect(copyReport.querySelector('svg')).not.toBeNull();
+    jest.useFakeTimers();
+    copyReport.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    jest.advanceTimersByTime(2000);
+    jest.useRealTimers();
+    expect(copyReport.textContent).toBe('Copy for bug report');
+
+    // the pick outlasts the panel
+    const theme = root.querySelector('[name="theme"]');
+    expect(theme.getAttribute('aria-label')).toBe('Switch to dark theme');
+    theme.click();
+    expect(document.getElementById('pzn-preview').dataset.theme).toBe('dark');
+    expect(theme.getAttribute('aria-label')).toBe('Switch to light theme');
+    expect(toggle()).toBe(false);
+    expect(toggle()).toBe(true);
+    expect(document.getElementById('pzn-preview').dataset.theme).toBe('dark');
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+    localStorage.clear();
+  }
+});
+
+test('warns when the sheet targets a slot the page doesn\'t have', async () => {
+  window.history.replaceState({}, '', '/personal');
+  document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    expect(root.querySelector('.pzn-unslotted').hidden).toBe(false);
+    expect(root.querySelector('.pzn-unslotted').textContent).toMatch(/rows for tiles, but this page has no such slot/);
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;
