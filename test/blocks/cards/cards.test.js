@@ -4,6 +4,7 @@ import {
 } from '../../../utils/products.js';
 import { trackProduct, trackPromotion } from '../../../scripts/ecommerce-analytics.js';
 import { readBlockConfig, createOptimizedPicture } from '../../../scripts/aem.js';
+import fetchLocalPlaceholders from '../../../utils/placeholders.js';
 
 // -----------------------------------------------------------------
 // Module mocks
@@ -40,6 +41,8 @@ jest.mock('../../../scripts/scripts.js', () => ({
 jest.mock('../../../utils/rates.js', () => ({
   rateSpan: jest.fn((code, fallback) => `<span data-rate-code="${code}">${fallback}</span>`),
 }));
+
+jest.mock('../../../utils/placeholders.js', () => jest.fn());
 
 // -----------------------------------------------------------------
 // Shared mock product
@@ -80,6 +83,7 @@ beforeEach(() => {
   getProduct.mockResolvedValue(MOCK_PRODUCT);
   getProducts.mockResolvedValue([MOCK_PRODUCT]);
   readBlockConfig.mockReturnValue({});
+  fetchLocalPlaceholders.mockResolvedValue({});
 });
 
 // -----------------------------------------------------------------
@@ -320,6 +324,61 @@ describe('decorate – expandable', () => {
     close.click();
     expect(detail.hidden).toBe(true);
     expect(open.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test.each([
+    ['Learn More', 'Close'],
+    ['En savoir plus', 'Fermer'],
+  ])('uses the localized visible label and keeps an informative accessible name: %s', async (label, closeLabel) => {
+    fetchLocalPlaceholders.mockResolvedValue({ learnMore: label, close: closeLabel });
+    const block = buildExpandableBlock('<div></div>', '<h3>Banking Support</h3>', '<p>Detail</p>');
+    await decorate(block);
+    const open = block.querySelector('.cards-card-open');
+    expect(open.textContent).toBe(label);
+    expect(open.getAttribute('aria-label')).toBe(`${label}: Banking Support`);
+    expect(block.querySelector('.cards-card-close').getAttribute('aria-label')).toBe(`${closeLabel}: Banking Support`);
+  });
+
+  test('list cards use the fallback label when the placeholder is unavailable', async () => {
+    const block = buildExpandableBlock('<div></div>', '<h3>Title</h3>', '<p>Detail</p>');
+    block.classList.add('list');
+    await decorate(block);
+    const open = block.querySelector('.cards-card-open');
+    expect(open.textContent).toBe('Learn More');
+    expect(open.getAttribute('aria-label')).toBe('Learn More: Title');
+  });
+
+  test('uses the standalone authored details link as a button label', async () => {
+    const block = buildExpandableBlock(
+      '<span class="icon icon-faqs"></span>',
+      '<h3>Title</h3><p>Body <a href="/page">other link</a></p><p class="link-wrapper"><a href="#details">More about advice</a></p>',
+      '<p>Detail <a href="#details">Detail link</a></p>',
+    );
+    block.classList.add('list');
+    await decorate(block);
+    const open = block.querySelector('.cards-card-open');
+    expect(open.textContent).toBe('More about advice');
+    expect(open.getAttribute('aria-label')).toBe('More about advice: Title');
+    expect(block.querySelector('.cards-card-body a[href="#details"]')).toBeNull();
+    expect(block.querySelector('.cards-card-body a[href="/page"]')).not.toBeNull();
+    expect(block.querySelector('.cards-card-detail a[href="#details"]')).not.toBeNull();
+    open.click();
+    expect(block.querySelector('.cards-card-detail').hidden).toBe(false);
+  });
+
+  test('does not consume details links outside a standalone final paragraph or without a detail cell', async () => {
+    const block = buildExpandableBlock(
+      '<div></div>',
+      '<h3>Title</h3><p>Read <a href="#details">details</a> here</p>',
+      '<p>Detail</p>',
+    );
+    await decorate(block);
+    expect(block.querySelector('.cards-card-open').textContent).toBe('Learn More');
+    expect(block.querySelector('.cards-card-body a[href="#details"]')).not.toBeNull();
+    const twoCell = buildExpandableBlock('<h3>Title</h3>', '<p><a href="#details">Details</a></p>');
+    await decorate(twoCell);
+    expect(twoCell.querySelector('a[href="#details"]')).not.toBeNull();
+    expect(twoCell.querySelector('.cards-card-open')).toBeNull();
   });
 
   test('pressing Escape inside detail closes it', async () => {
