@@ -507,10 +507,65 @@ describe('decorate – product', () => {
     expect(trackPromotion).toHaveBeenCalledTimes(1);
   });
 
-  test('no-label class is respected (no crash)', async () => {
-    const block = buildProductBlock('no-label');
+  describe.each(['default', 'picture'])('%s category labels', (variant) => {
+    const classes = variant === 'picture' ? ['picture'] : [];
+
+    test.each([
+      ['savings', 'High Interest Savings', 'Savings Account'],
+      ['savings', 'Automatic Savings', 'Savings Account'],
+      ['savings', 'Épargne à intérêt élevé', "Compte d'épargne"],
+      ['savings', 'Épargne automatique', "Compte d'épargne"],
+      ['chequing', 'Chequing', 'Chequing Account'],
+      ['chequing', 'Chèques', 'Compte chèques'],
+    ])('prefers the authored %s label %s over %s', async (category, categoryLabel, fallback) => {
+      getProduct.mockResolvedValueOnce({ ...MOCK_PRODUCT, category, categoryLabel });
+      fetchLocalPlaceholders.mockResolvedValue({
+        [category === 'savings' ? 'categorySavings' : 'categoryChequing']: fallback,
+      });
+      const block = buildProductBlock(...classes);
+      await decorate(block);
+      expect(block.querySelector('.cards-product-category').textContent).toBe(categoryLabel);
+      expect(block.querySelector('ul > li').dataset.category).toBe(category);
+    });
+
+    test.each([undefined, ''])('uses the category placeholder when categoryLabel is %s', async (categoryLabel) => {
+      getProduct.mockResolvedValueOnce({ ...MOCK_PRODUCT, categoryLabel });
+      fetchLocalPlaceholders.mockResolvedValue({ categoryChequing: 'Chequing Account' });
+      const block = buildProductBlock(...classes);
+      await decorate(block);
+      expect(block.querySelector('.cards-product-category').textContent).toBe('Chequing Account');
+    });
+
+    test('renders the product label when the category placeholder is missing', async () => {
+      const block = buildProductBlock(...classes);
+      await decorate(block);
+      expect(block.querySelector('.cards-product-category').textContent).toBe('Chequing');
+    });
+
+    test('no-label hides both the product label and placeholder', async () => {
+      fetchLocalPlaceholders.mockResolvedValue({ categoryChequing: 'Chequing Account' });
+      const block = buildProductBlock(...classes, 'no-label');
+      await decorate(block);
+      expect(block.querySelector('.cards-product-category')).toBeNull();
+      expect(block.textContent).not.toContain('Chequing');
+    });
+
+    test('escapes the authored product label', async () => {
+      getProduct.mockResolvedValueOnce({ ...MOCK_PRODUCT, categoryLabel: '<strong>Savings</strong>' });
+      const block = buildProductBlock(...classes);
+      await decorate(block);
+      const label = block.querySelector('.cards-product-category');
+      expect(label.textContent).toBe('<strong>Savings</strong>');
+      expect(label.querySelector('strong')).toBeNull();
+    });
+  });
+
+  test('preserves an authored eyebrow instead of the product label or placeholder', async () => {
+    fetchLocalPlaceholders.mockResolvedValue({ categoryChequing: 'Chequing Account' });
+    const block = buildProductBlock();
+    block.firstElementChild.firstElementChild.innerHTML = '<p>For your everyday banking</p><p><a href="/products/test">/products/test</a></p>';
     await decorate(block);
-    expect(block.querySelector('ul')).not.toBeNull();
+    expect(block.querySelector('.cards-product-category').textContent).toBe('For your everyday banking');
   });
 
   test('compact variant renders a simpler product body', async () => {

@@ -77,7 +77,7 @@ function waiverLines(product, ph, all) {
 
 function cardLabel(product, ph, label) {
   if (label === 'none') return '';
-  return `<p>${escapeHtml(ph[toCamelCase(`category-${product.category}`)] || product.categoryLabel)}</p>`;
+  return `<p>${escapeHtml(product.categoryLabel || ph[toCamelCase(`category-${product.category}`)])}</p>`;
 }
 
 // what an author writes in a product row replaces that part of the record's card: a heading the
