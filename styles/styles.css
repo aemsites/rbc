@@ -1153,6 +1153,14 @@ main > .section.sticky-title .nav-breadcrumb {
   border-top: 0;
 }
 
+@media (width < 768px) {
+  main > .section.sticky-title .nav-breadcrumb {
+    --crumb-gutter: 15px;
+
+    margin-inline: calc(-1 * var(--space-l));
+  }
+}
+
 main > .section.sticky-title.is-stuck h1 {
   margin: 0;
   font-size: var(--heading-font-size-m);
