@@ -39,6 +39,15 @@ sections before decoration, the way the worker does. Production hosts ignore the
   marks the ones that give nothing: *not attached* (Conductrics says the agent isn't on the
   Server-Side API deploy target) or *not targeted* (it is, but its targeting doesn't match that
   audience's traits).
+- **Slots on this page** lists each `pzn-slot` section with the fragments it names or its
+  `pzn-fragments` folder, plus the tabs strip. After a preview, each shows what the decision
+  put there, or why it shows the default (no fragment for that variant, no matching tab). Click
+  a slot to scroll to it on the page. Sheet rows for a slot the page doesn't have are flagged,
+  since they never apply.
+- **Copy for bug report** copies the stage URL and the worker's full decision trace, labelled, to
+  paste into a bug report or Slack. To share the preview itself, use **Copy link**.
+- The sun/moon button switches the panel between light and dark; it follows the system until
+  picked.
 
 ## Client-side (Express) preview
 
