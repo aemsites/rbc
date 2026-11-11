@@ -111,9 +111,12 @@ const TEMPLATE = `
 // rows on these slots steer RBC's prospect chain; they don't fill a section
 const RESERVED = ['prospect-test', 'prospect-engine'];
 
+// only section tabs can be preselected; the worker reads their rows like tabs.js does
+const SECTION_TABS = 'main .tabs.sections';
+
 // the worker only asks agents for slots the page has, so the panel offers no others
 const onPage = (slot) => RESERVED.includes(slot)
-  || (slot === 'tab' ? Boolean(document.querySelector('main .tabs'))
+  || (slot === 'tab' ? Boolean(document.querySelector(SECTION_TABS))
     : [...document.querySelectorAll('main [data-pzn-slot]')].some((s) => s.dataset.pznSlot.trim() === slot));
 
 const canonical = (value) => String(value || '').trim().replace(/(.)\/$/, '$1');
@@ -449,8 +452,9 @@ function slotAbout({ variants, folder }) {
 
 /** The page's slots, what can fill each and, after a preview, what the decision put there. */
 function renderSlots(trace) {
-  const tabs = document.querySelector('main .tabs');
-  const tabNames = [...new Set([...document.querySelectorAll('main .tabs [data-opens]')]
+  // a tab is preselected only on pages the worker personalizes, by a tab row or Help me choose
+  const tabs = rows.length && document.querySelector(SECTION_TABS);
+  const tabNames = [...new Set([...document.querySelectorAll(`${SECTION_TABS} [data-opens]`)]
     .map((el) => el.dataset.opens))];
   const slots = [
     ...pageSlots().map((slot) => ({

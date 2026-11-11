@@ -219,7 +219,8 @@ test('asks the worker with a string URL, since RBC wraps fetch and splits its fi
 test('previews a client-side (Express) arm on any page with slots, even outside the sheet', async () => {
   window.history.replaceState({}, '', '/personal?utm_source=x&pzn-variant=hero:d2d');
   document.body.innerHTML = `<main><div data-pzn-slot="hero" data-pzn-hisa="/fragments/pzn/savings-hero/hisa"
-    data-pzn-d2d="/fragments/pzn/savings-hero/d2d" data-pzn-decided data-pzn-applied="/fragments/pzn/savings-hero/d2d"></div></main>`;
+    data-pzn-d2d="/fragments/pzn/savings-hero/d2d" data-pzn-decided data-pzn-applied="/fragments/pzn/savings-hero/d2d"></div>
+    <div class="tabs sections"><a data-opens="all"></a></div></main>`;
   sessionStorage.setItem('c-conductrics-sels', 'a-express:D');
   const originalFetch = global.fetch;
   global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: [] }) }));
@@ -233,6 +234,8 @@ test('previews a client-side (Express) arm on any page with slots, even outside 
     expect(root.querySelector('.pzn-status').textContent).toMatch(/stage worker doesn't personalize/);
     expect(express.hidden).toBe(false);
     expect(express.open).toBe(true);
+    // its section tabs are never preselected, since the worker skips the page
+    expect([...root.querySelectorAll('.pzn-slot-list li > button')].map((b) => b.textContent)).toEqual(['hero']);
     // the slot's own variants, from its section metadata, with the one this tab shows selected
     const fragment = root.querySelector('[name="express-fragment"]');
     expect([...fragment.options].map((o) => [o.value, o.textContent]))
@@ -266,7 +269,8 @@ test('lists the page\'s slots, then what the decision put in each', async () => 
   document.body.innerHTML = `<main>
     <div data-pzn-slot="hero" data-pzn-student="/fragments/pzn/hero/student" data-pzn-prospect="/fragments/pzn/hero/prospect"></div>
     <div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles/"></div>
-    <div class="tabs"><a data-opens="default"></a><a data-opens="student"></a></div></main>`;
+    <div class="tabs sections"><a data-opens="default"></a><a data-opens="student"></a></div>
+    <div class="tabs vertical"><a data-opens="step-1"></a></div></main>`;
   const trace = {
     variants: { hero: 'prospect', tiles: 'prospect', tab: 'newcomer' },
     missing: ['/fragments/pzn/tiles/prospect'],
