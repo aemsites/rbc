@@ -301,7 +301,7 @@ function linkCalculator(li, product) {
 // a third cell holding only a colour paints the image cell with it
 let detailCount = 0;
 
-function decorateDetail(li, detail, ph) {
+function decorateDetail(li, detail, ph, front) {
   detailCount += 1;
   detail.className = 'cards-card-detail';
   detail.id = `cards-card-detail-${detailCount}`;
@@ -318,7 +318,12 @@ function decorateDetail(li, detail, ph) {
     el.setAttribute('aria-label', `${label}: ${title.textContent}`);
     return el;
   };
-  const label = ph.learnMore || 'Learn More';
+  const labelLink = front?.querySelector(':scope > p:last-child > a:only-child[href="#details"]');
+  const labelText = labelLink?.textContent.trim();
+  const labelParagraph = labelLink?.parentElement;
+  const authoredLabel = labelText && labelParagraph.textContent.trim() === labelText ? labelText : '';
+  if (authoredLabel) labelParagraph.remove();
+  const label = authoredLabel || ph.learnMore || 'Learn More';
   const open = iconButton('cards-card-open', label);
   open.textContent = label;
   const close = iconButton('cards-card-close', ph.close || 'Close');
@@ -349,6 +354,7 @@ export default async function decorate(block) {
     const li = document.createElement('li');
     if (records.has(row)) products.set(li, records.get(row));
     while (row.firstElementChild) li.append(row.firstElementChild);
+    const front = li.children[1];
     const detail = expandable && li.children.length > 2 ? li.lastElementChild : null;
     detail?.remove();
     if (block.classList.contains('tile')) {
@@ -366,7 +372,7 @@ export default async function decorate(block) {
       if (badge) div.className = 'cards-card-image cards-card-badge';
       else div.className = only ? 'cards-card-image' : 'cards-card-body';
     });
-    if (detail) decorateDetail(li, detail, ph);
+    if (detail) decorateDetail(li, detail, ph, front);
     ul.append(li);
   });
   ul.querySelectorAll('.cards-card-image img').forEach((img) => {
