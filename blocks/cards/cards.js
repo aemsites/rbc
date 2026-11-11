@@ -318,7 +318,9 @@ function decorateDetail(li, detail, ph) {
     el.setAttribute('aria-label', `${label}: ${title.textContent}`);
     return el;
   };
-  const open = iconButton('cards-card-open', ph.showDetails || 'Show details');
+  const label = ph.learnMore || 'Learn More';
+  const open = iconButton('cards-card-open', label);
+  open.textContent = label;
   const close = iconButton('cards-card-close', ph.close || 'Close');
   open.setAttribute('aria-expanded', 'false');
   open.setAttribute('aria-controls', detail.id);

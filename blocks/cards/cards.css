@@ -1248,9 +1248,16 @@ main > .section.left .cards.product > ul {
 /* in a list, an expandable item is a card of its own and opens over just itself */
 .cards.list.expandable > ul > li:has(> .cards-card-open) {
   position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   min-height: 13rem;
   margin-top: var(--space-s);
   background-color: var(--rbc-white);
+}
+
+.cards.list.expandable > ul > li > .cards-card-open {
+  grid-column: 2;
+  justify-self: end;
 }
 
 /* hidden, not display: none, so the detail's copy of the icon can still use the original's svg masks */
@@ -1261,6 +1268,7 @@ main > .section.left .cards.product > ul {
 
 .cards.list.expandable .cards-card-detail {
   position: static;
+  grid-column: 1 / -1;
   flex: 1;
   padding: var(--space-m);
   box-shadow: none;
@@ -1268,22 +1276,33 @@ main > .section.left .cards.product > ul {
 
 .cards.expandable .cards-card-open {
   align-self: flex-end;
-  width: 24px;
-  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 24px;
   margin: var(--space-s) 0 0;
   border: 0;
-  border-radius: 50%;
   padding: 0;
-  background-color: var(--rbc-yellow);
-  color: var(--rbc-grey-900);
-  font-size: var(--body-font-size-m);
+  background-color: transparent;
+  color: var(--rbc-blue);
+  font-size: var(--body-font-size-s);
   font-weight: 700;
-  line-height: 24px;
+  line-height: 1.4;
   cursor: pointer;
 }
 
 .cards.expandable .cards-card-open::before {
   content: "+";
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--rbc-yellow);
+  color: var(--rbc-grey-900);
+  font-size: var(--body-font-size-m);
+  line-height: 24px;
 }
 
 .cards.expandable .cards-card-detail {
@@ -1311,7 +1330,7 @@ main > .section.left .cards.product > ul {
   margin: 0;
 }
 
-.cards.expandable .cards-card-detail .icon {
+.cards.expandable .cards-card-detail > .cards-card-image .icon {
   width: 80px;
   height: 80px;
 }

@@ -4,6 +4,7 @@ import {
 } from '../../../utils/products.js';
 import { trackProduct, trackPromotion } from '../../../scripts/ecommerce-analytics.js';
 import { readBlockConfig, createOptimizedPicture } from '../../../scripts/aem.js';
+import fetchLocalPlaceholders from '../../../utils/placeholders.js';
 
 // -----------------------------------------------------------------
 // Module mocks
@@ -40,6 +41,8 @@ jest.mock('../../../scripts/scripts.js', () => ({
 jest.mock('../../../utils/rates.js', () => ({
   rateSpan: jest.fn((code, fallback) => `<span data-rate-code="${code}">${fallback}</span>`),
 }));
+
+jest.mock('../../../utils/placeholders.js', () => jest.fn());
 
 // -----------------------------------------------------------------
 // Shared mock product
@@ -80,6 +83,7 @@ beforeEach(() => {
   getProduct.mockResolvedValue(MOCK_PRODUCT);
   getProducts.mockResolvedValue([MOCK_PRODUCT]);
   readBlockConfig.mockReturnValue({});
+  fetchLocalPlaceholders.mockResolvedValue({});
 });
 
 // -----------------------------------------------------------------
@@ -320,6 +324,28 @@ describe('decorate – expandable', () => {
     close.click();
     expect(detail.hidden).toBe(true);
     expect(open.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test.each([
+    ['Learn More', 'Close'],
+    ['En savoir plus', 'Fermer'],
+  ])('uses the localized visible label and keeps an informative accessible name: %s', async (label, closeLabel) => {
+    fetchLocalPlaceholders.mockResolvedValue({ learnMore: label, close: closeLabel });
+    const block = buildExpandableBlock('<div></div>', '<h3>Banking Support</h3>', '<p>Detail</p>');
+    await decorate(block);
+    const open = block.querySelector('.cards-card-open');
+    expect(open.textContent).toBe(label);
+    expect(open.getAttribute('aria-label')).toBe(`${label}: Banking Support`);
+    expect(block.querySelector('.cards-card-close').getAttribute('aria-label')).toBe(`${closeLabel}: Banking Support`);
+  });
+
+  test('list cards use the fallback label when the placeholder is unavailable', async () => {
+    const block = buildExpandableBlock('<div></div>', '<h3>Title</h3>', '<p>Detail</p>');
+    block.classList.add('list');
+    await decorate(block);
+    const open = block.querySelector('.cards-card-open');
+    expect(open.textContent).toBe('Learn More');
+    expect(open.getAttribute('aria-label')).toBe('Learn More: Title');
   });
 
   test('pressing Escape inside detail closes it', async () => {
