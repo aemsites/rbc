@@ -176,6 +176,18 @@ describe('product-rail decorate', () => {
     await decorate(block);
     expect(block.querySelector('.product-rail-fee')).not.toBeNull();
     expect(block.querySelector('.product-rail-cta')).not.toBeNull();
+    expect(block.querySelector('.product-rail-cta a').textContent).toBe('Open Account Online');
+  });
+
+  test('uses the product-specific apply label for the rail and sticky CTA', async () => {
+    getProduct.mockResolvedValue({ ...BASE, applyButtonLabel: 'Open a savings account' });
+    const block = makeBlock();
+    placeInDocument(block);
+
+    await decorate(block);
+
+    expect(block.querySelector('.product-rail-cta a').textContent).toBe('Open a savings account');
+    expect(document.querySelector('.product-rail-bar a').textContent).toBe('Open a savings account');
   });
 
   test('renders image row when cardImage is set', async () => {

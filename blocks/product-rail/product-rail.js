@@ -76,20 +76,22 @@ function railRows(product, ph, eager) {
     const details = product.feeDetailsUrl ? ` <a href="${safeUrl(product.feeDetailsUrl)}">${escapeHtml(ph.viewFeeDetails || 'View the fee details')}</a>.` : '';
     rows.push(row(`<p>${note} ${escapeHtml(product.feeDisclaimer)}${details}</p>`));
   }
-  const apply = product.applyUrl ? `<p class="button-wrapper"><a class="button primary" href="${safeUrl(product.applyUrl)}">${escapeHtml(ph.openAccountOnline || 'Open Account Online')}</a></p>` : '';
+  const applyLabel = typeof product.applyButtonLabel === 'string' && product.applyButtonLabel.trim()
+    ? product.applyButtonLabel.trim() : ph.openAccountOnline || 'Open Account Online';
+  const apply = product.applyUrl ? `<p class="button-wrapper"><a class="button primary" href="${safeUrl(product.applyUrl)}">${escapeHtml(applyLabel)}</a></p>` : '';
   rows.push(row(`${apply}<p class="link-wrapper"><a href="#legal-disclaimers">${escapeHtml(ph.viewLegalDisclaimers || 'View legal disclaimers')}</a></p>`));
   return { html: rows.join(''), offerIndex };
 }
 
 // once the rail scrolls away, a bar with the page title keeps its apply button in reach;
 // it lives on body because the rail's sticky column would trap its z-index
-function stickyBar(block, ph) {
+function stickyBar(block) {
   const apply = block.querySelector('.product-rail-cta a.button');
   const title = document.querySelector('main h1');
   if (!apply || !title) return undefined;
   const bar = createElement('div', { class: 'product-rail-bar' });
   bar.innerHTML = `<p class="product-rail-bar-title" aria-hidden="true">${escapeHtml(title.textContent)}</p>
-    <p class="button-wrapper"><a class="button primary" href="${safeUrl(apply.href)}">${escapeHtml(ph.openAccount || 'Open Account')}</a></p>`;
+    <p class="button-wrapper"><a class="button primary" href="${safeUrl(apply.href)}">${escapeHtml(apply.textContent.trim())}</a></p>`;
   document.body.append(bar);
   decorateExternalLinks(bar);
   const main = block.closest('main');
@@ -145,7 +147,7 @@ export default async function decorate(block) {
     }
     r.className = 'product-rail-fee';
   });
-  const bar = stickyBar(block, ph);
+  const bar = stickyBar(block);
   if (record) {
     trackProduct(block, record, { detail: isProductDetail() });
     if (offerRow) {

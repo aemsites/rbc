@@ -111,6 +111,7 @@ function renderDetails() {
     addDetail(details, 'Persona', product.persona);
     addDetail(details, 'Variant of', product.variantOf);
     addDetail(details, 'Tagline', product.tagline);
+    addDetail(details, 'Apply button label', product.applyButtonLabel);
   }
   const selectedOffers = offer ? [offer] : product.offers;
   selectedOffers.forEach((entry) => {
