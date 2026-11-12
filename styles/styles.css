@@ -1159,6 +1159,10 @@ main > .section.sticky-title .nav-breadcrumb {
 
     margin-inline: calc(-1 * var(--space-l));
   }
+
+  main > .section.sticky-title.is-stuck .nav-breadcrumb {
+    display: none;
+  }
 }
 
 main > .section.sticky-title.is-stuck h1 {
