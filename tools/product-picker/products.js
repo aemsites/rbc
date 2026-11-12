@@ -5,7 +5,7 @@ export const INDEX_PATH = '/products/query-index.json';
 const OFFER_FIELDS = ['offerId', 'offerName', 'offerHeadline', 'offerBadge', 'offerEyebrow',
   'offerStartDate', 'offerEndDate', 'offerConditions', 'offerDetailsUrl'];
 const PRODUCT_FIELDS = ['name', 'shortName', 'productCode', 'category', 'categoryLabel',
-  'persona', 'variantOf', 'sortOrder', 'tagline', 'applyButtonLabel'];
+  'persona', 'variantOf', 'sortOrder', 'tagline'];
 
 export function languageForPath(path = '') {
   const prefix = path.split('/')[1];

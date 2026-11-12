@@ -1,5 +1,5 @@
 import decorate from '../../../blocks/product-rail/product-rail.js';
-import { createOptimizedPicture } from '../../../scripts/aem.js';
+import { createOptimizedPicture, readBlockConfig } from '../../../scripts/aem.js';
 import { getProduct, offerCells } from '../../../utils/products.js';
 import { expandRefs, footnoteSup, resolveRefLinks } from '../../../utils/footnotes.js';
 import { rateSpan } from '../../../utils/rates.js';
@@ -179,15 +179,20 @@ describe('product-rail decorate', () => {
     expect(block.querySelector('.product-rail-cta a').textContent).toBe('Open Account Online');
   });
 
-  test('uses the product-specific apply label for the rail and sticky CTA', async () => {
-    getProduct.mockResolvedValue({ ...BASE, applyButtonLabel: 'Open a savings account' });
+  test('uses the block cta override for the rail and sticky CTA', async () => {
+    getProduct.mockResolvedValue({ ...BASE });
+    readBlockConfig.mockReturnValue({ cta: 'Open a savings account' });
     const block = makeBlock();
+    const configRow = document.createElement('div');
+    configRow.innerHTML = '<div>cta</div><div><p>Open a savings account</p></div>';
+    block.append(configRow);
     placeInDocument(block);
 
     await decorate(block);
 
     expect(block.querySelector('.product-rail-cta a').textContent).toBe('Open a savings account');
     expect(document.querySelector('.product-rail-bar a').textContent).toBe('Open a savings account');
+    expect(block.textContent).not.toContain('cta');
   });
 
   test('renders image row when cardImage is set', async () => {

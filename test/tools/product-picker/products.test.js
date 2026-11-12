@@ -151,11 +151,3 @@ test('loads every index page from the editor site and preserves offer insertion 
   expect(offerValue(products[0].offers[0])).toBe('Welcome offer:welcome');
   expect(normalizeProduct(row).path).toBe(row.path);
 });
-
-test('preserves the product-specific apply button label from the index', () => {
-  const product = normalizeProduct({
-    path: '/fr/products/high-interest-savings',
-    applyButtonLabel: 'Ouvrir un compte',
-  });
-  expect(product.applyButtonLabel).toBe('Ouvrir un compte');
-});
