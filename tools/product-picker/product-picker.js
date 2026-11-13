@@ -89,7 +89,7 @@ function renderDetails() {
   }
   find('instructions').textContent = isOffer
     ? 'Choose either a product offer or manual entry. Place the cursor in the value cell of an offer Section Metadata row in the hero section, then click Insert Offer ID. Only Name:ID is inserted for analytics tracking; no row, visible offer content, CTA, or product association is created. Existing values do not update automatically.'
-    : 'Use product references in product-summary, cards (product), product-rail, product-picker, account-selector, and account-comparison. Place the cursor in the intended product-reference cell before inserting. For cards (product) and product-picker, use one product per row. This inserts a structured product link, not a product page link.';
+    : 'Use product references in product-summary, cards (product), product-rail, product-picker, account-selector, and account-comparison. Place the cursor in the intended product-reference cell before inserting. For cards (product) and product-picker, use one product per row. In product-rail, add an optional two-cell row with “cta” in the first cell and the CTA label in the second to override the default. This inserts a structured product link, not a product page link.';
   if (manual && !selected.offer.offerName && !selected.offer.offerId) {
     button.disabled = true;
     if (state.actions) selection.textContent = 'Enter Offer Name and Offer ID to enable Insert.';

@@ -51,13 +51,18 @@ and `account-comparison`. Insert into the intended product-reference cell:
 | --- | --- |
 | `product-summary` | First row; an optional second cell holds a `/modals/` link for "View More Account Benefits" |
 | `cards (product)` | First cell of each product row; one product per row |
-| `product-rail` | A block containing only the product reference |
+| `product-rail` | First row; optionally add a two-cell `cta` / label row to override the apply CTA label |
 | `product-picker` | First cell of each product row; one product per row |
 | `account-selector` | Explicit product-reference links in the block |
 | `account-comparison` | One product per header cell after the first label cell |
 
 The plugin inserts one reference at the cursor; it does not create surrounding
 rows or columns. Create the required cells before inserting.
+
+On `product-rail`, add an optional two-cell row with `cta` in the first cell and
+the desired label in the second to override the localized default apply CTA.
+The same label is used for the sticky CTA. Omit the row or leave its value blank
+to use the default.
 
 ## Offers
 
