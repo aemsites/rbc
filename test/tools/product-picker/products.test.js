@@ -119,6 +119,7 @@ test('leaves out offers past their end date', () => {
   };
   expect(normalizeProduct({ ...row, offerEndDate: '2026-10-27' }).offers).toEqual([]);
   expect(normalizeProduct({ ...row, offerEndDate: '2026-10-28' }).offers).toHaveLength(1);
+  expect(normalizeProduct({ ...row, offerStartDate: '2026-10-29' }).offers).toHaveLength(1);
   jest.useRealTimers();
 });
 
