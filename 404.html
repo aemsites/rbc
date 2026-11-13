@@ -14,17 +14,27 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- one 404 serves every path; only French has its own, SC and TC fall back to English -->
+  <!-- the homepage's header (section menu, Advice, more services) and blue footer, in the page's language -->
   <script nonce="aem" type="module">
-    if (window.location.pathname.startsWith('/fr/')) {
+    const fr = window.location.pathname.startsWith('/fr/');
+    const home = fr ? '/fr/personal' : '/personal';
+    const metadata = {
+      header: 'no-main-menu',
+      'section-nav': `${home}/nav`,
+      'more-nav': `${home}/more-services-nav`,
+      footer: `${home}/footer`,
+    };
+    if (fr) {
       document.title = 'RBC Banque Royale - The requested document could not be found on our website';
-      Object.entries({ lang: 'fr-CA', nav: '/fr/nav' }).forEach(([name, content]) => {
-        const meta = document.createElement('meta');
-        meta.name = name;
-        meta.content = content;
-        document.head.append(meta);
-      });
+      Object.assign(metadata, { lang: 'fr-CA', nav: '/fr/nav' });
       document.querySelector('main .fragment a').href = '/fr/fragments/404';
     }
+    Object.entries(metadata).forEach(([name, content]) => {
+      const meta = document.createElement('meta');
+      meta.name = name;
+      meta.content = content;
+      document.head.append(meta);
+    });
   </script>
   <script nonce="aem" src="/scripts/scripts.js" type="module"></script>
   <script nonce="aem" type="module">

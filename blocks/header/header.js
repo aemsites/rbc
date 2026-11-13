@@ -296,6 +296,106 @@ function buildSectionNav(fragment) {
   return nav;
 }
 
+/**
+ * Wire a vertical tab list: click or arrow keys select a tab and show its panel.
+ * @param {Element} list the role="tablist" element
+ * @param {Element} panels the element holding the tab panels
+ */
+function wireTabs(list, panels) {
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const select = (tab, focus) => {
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      panels.querySelector(`[id="${t.getAttribute('aria-controls')}"]`).hidden = !on;
+    });
+    if (focus) tab.focus();
+  };
+  list.addEventListener('click', (e) => {
+    const tab = e.target.closest('[role="tab"]');
+    if (tab) select(tab);
+  });
+  list.addEventListener('keydown', (e) => {
+    const at = tabs.indexOf(document.activeElement);
+    if (at < 0) return;
+    const next = {
+      ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: tabs.length - 1,
+    }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    select(tabs[(next + tabs.length) % tabs.length], true);
+  });
+}
+
+/**
+ * Build the "more" menu from its nav document: the h2 names the control, each h3 is a tab
+ * (bold text in it is a badge), and the h4 + list pairs under an h3 are that tab's columns.
+ * @param {Element} fragment the loaded nav document
+ * @param {string} id prefix for the tab and panel ids
+ * @returns {{item: Element, mobile: Element[]}|null} the desktop item and mobile list items
+ */
+function buildMoreMenu(fragment, id) {
+  const label = fragment.querySelector('h2')?.textContent.trim();
+  const groups = [];
+  fragment.querySelectorAll('h3, h4, ul').forEach((node) => {
+    if (node.closest('li')) return;
+    if (node.tagName === 'H3') {
+      const badge = node.querySelector('strong');
+      badge?.remove();
+      const title = node.textContent.trim();
+      groups.push({ title, badge: badge?.textContent.trim(), columns: [] });
+    } else if (node.tagName === 'H4') {
+      groups.at(-1)?.columns.push({ heading: node.textContent.trim(), list: null });
+    } else {
+      const column = groups.at(-1)?.columns.at(-1);
+      if (column && !column.list) column.list = node;
+    }
+  });
+  const tabbed = groups.filter((g) => g.title && g.columns.some((c) => c.list));
+  if (!label || !tabbed.length) return null;
+
+  const tablist = el('div', { class: 'nav-more-tabs', role: 'tablist', 'aria-orientation': 'vertical' });
+  const panels = el('div', { class: 'nav-more-panels' });
+  const mobile = tabbed.map((group, i) => {
+    const tab = el('button', {
+      class: 'nav-more-tab',
+      type: 'button',
+      role: 'tab',
+      id: `${id}-tab-${i}`,
+      'aria-controls': `${id}-panel-${i}`,
+    }, group.title);
+    if (group.badge) tab.append(' ', el('span', { class: 'nav-dd-pill' }, group.badge));
+    tablist.append(tab);
+
+    const columns = group.columns.filter((c) => c.list);
+    const cols = el('div', { class: 'nav-dd-cols' });
+    cols.style.setProperty('--cols', columns.length);
+    cols.style.setProperty('--rows', Math.max(...columns.map((c) => c.list.children.length)) + 1);
+    const branches = columns.map(({ heading, list }) => {
+      const copy = list.cloneNode(true);
+      cols.append(el('div', { class: 'nav-dd-col' }, [el('h3', null, heading), megaList(list)]));
+      return el('li', null, [el('p', null, heading), copy]);
+    });
+    panels.append(el('div', {
+      class: 'nav-more-panel',
+      role: 'tabpanel',
+      id: `${id}-panel-${i}`,
+      'aria-labelledby': tab.id,
+    }, cols));
+    return el('li', null, [el('p', null, group.title), el('ul', null, branches)]);
+  });
+
+  const item = dropdown('', el('div', null, [tablist, panels]));
+  item.classList.add('nav-more');
+  const toggle = item.querySelector(':scope > button');
+  toggle.classList.add('nav-more-toggle');
+  toggle.setAttribute('aria-label', label);
+  wireTabs(tablist, panels);
+  tablist.querySelector('[role="tab"]').click();
+  return { item, mobile };
+}
+
 function buildNestedNav(source, name, label) {
   const list = source?.querySelector('ul');
   if (!list) return null;
@@ -408,9 +508,10 @@ function wireAccordion(nav) {
   });
 }
 
-function buildMobileNav(source, label) {
-  const list = source?.querySelector('ul');
+function buildMobileNav(source, label, extras = []) {
+  const list = source?.querySelector('ul') || (extras.length ? el('ul') : null);
   if (!list) return null;
+  list.append(...extras);
   const ul = mobileList(list);
   if (!ul.children.length) return null;
   const nav = el('nav', { class: 'nav-mobile' });
@@ -614,6 +715,12 @@ export default async function decorate(block) {
 
   const main = el('div', { class: 'nav-main' });
   if (brand) main.append(brand);
+  // a page with a more-nav menu also gets the main menu's plain links (Advice) in its section nav
+  const morePath = getMetadata('more-nav');
+  const mainLinks = morePath ? [...(pick('mega')?.querySelector('ul')?.children || [])]
+    .filter((li) => !li.querySelector('ul'))
+    .map((li) => li.querySelector('a')?.cloneNode(true))
+    .filter(Boolean) : [];
   // header: no-main-menu leaves Product / Solution / Advice to a page whose section nav covers them
   const mega = getMetadata('header') === 'no-main-menu' ? null : buildNestedNav(pick('mega'), 'mega', ph.megaLabel);
   if (mega) main.append(mega);
@@ -665,10 +772,21 @@ export default async function decorate(block) {
   nav.append(main, drawer);
 
   if (sectionPath) {
-    const sectionFragment = await loadNavFragment(new URL(sectionPath, window.location).pathname);
+    const [sectionFragment, moreFragment] = await Promise.all([
+      loadNavFragment(new URL(sectionPath, window.location).pathname),
+      morePath && loadNavFragment(new URL(morePath, window.location).pathname),
+    ]);
     const sectionNav = sectionFragment && buildSectionNav(sectionFragment);
+    const more = moreFragment && buildMoreMenu(moreFragment, 'nav-more');
+    const sectionList = sectionNav?.querySelector('.nav-section-list');
+    mainLinks.forEach((a) => {
+      a.classList.add('nav-action');
+      sectionList?.append(el('li', { class: 'nav-section-link nav-item' }, a.cloneNode(true)));
+    });
+    if (more) sectionList?.append(more.item);
     if (sectionNav) drawer.append(sectionNav);
-    const mobileNav = buildMobileNav(sectionFragment?.querySelector('.mobile'), ph.megaLabel);
+    const extras = [...mainLinks.map((a) => el('li', null, a)), ...(more?.mobile || [])];
+    const mobileNav = buildMobileNav(sectionFragment?.querySelector('.mobile'), ph.megaLabel, extras);
     if (mobileNav) drawer.append(mobileNav);
   }
 

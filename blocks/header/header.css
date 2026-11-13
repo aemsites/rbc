@@ -677,6 +677,122 @@ header .nav-section-overview>a:active {
   background-color: var(--nav-surface-active);
 }
 
+header .nav-section-link>.nav-action {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-2xs) var(--space-s);
+  color: inherit;
+  font-size: var(--body-font-size-s);
+  font-weight: 400;
+}
+
+header .nav-section-link>.nav-action:hover,
+header .nav-section-link>.nav-action:focus-visible {
+  background-color: var(--nav-surface-tint);
+  box-shadow: inset 0 -2px 0 var(--rbc-blue);
+  color: var(--rbc-blue);
+  text-decoration: none;
+}
+
+/* more services: three dots after a rule, opening production's tabbed panel */
+header .nav-more {
+  margin-left: var(--space-2xs);
+  padding-left: var(--space-2xs);
+  border-left: 1px solid var(--rbc-grey-200);
+}
+
+header .nav-section-list>li>.nav-more-toggle {
+  justify-content: center;
+  min-width: 44px;
+}
+
+header nav .nav-dd>.nav-more-toggle::after {
+  content: none;
+}
+
+header .nav-more-toggle::before {
+  content: "";
+  width: 4px;
+  height: 18px;
+  background: radial-gradient(circle, currentcolor 2px, transparent 2.5px) center / 4px 7px repeat-y;
+}
+
+header .nav-section-list .nav-more>.nav-dd-panel {
+  align-items: stretch;
+  overflow: hidden;
+}
+
+header .nav-more-tabs {
+  display: flex;
+  flex: 0 0 200px;
+  flex-direction: column;
+  padding: var(--space-l) 0;
+  background-color: var(--nav-surface-tint);
+}
+
+header .nav-more-tab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3xs) var(--space-2xs);
+  padding: var(--space-2xs) var(--space-l);
+  border-left: 3px solid transparent;
+  background: none;
+  color: var(--rbc-blue);
+  font-size: var(--body-font-size-s);
+  font-weight: 400;
+  text-align: left;
+}
+
+header .nav-more-tab:hover,
+header .nav-more-tab:focus-visible {
+  text-decoration: underline;
+}
+
+header .nav-more-tab[aria-selected="true"] {
+  border-left-color: var(--rbc-blue);
+  color: var(--rbc-grey-900);
+  font-weight: 500;
+}
+
+header .nav-more-panels {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* production's compact columns: dark headings, blue links, no row alignment across columns */
+header .nav-more-panel .nav-dd-cols {
+  row-gap: 0;
+  padding: var(--space-l) var(--space-xl);
+}
+
+header .nav-more-panel .nav-dd-col,
+header .nav-more-panel .nav-dd-col>ul {
+  display: block;
+}
+
+header .nav-more-panel .nav-dd-cols h3 {
+  color: var(--rbc-grey-900);
+  font-family: var(--body-font-family);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+header .nav-more-panel .nav-dd-col .nav-action {
+  padding: var(--space-3xs) var(--space-2xs) var(--space-3xs) 0;
+  color: var(--rbc-blue);
+}
+
+header .nav-more-panel .nav-dd-text {
+  padding-left: 0;
+}
+
+header .nav-more-panel .nav-dd-title {
+  font-weight: 400;
+}
+
 header .nav-section-overview>a:hover,
 header .nav-section-overview>a:focus-visible {
   padding-inline: 42px var(--space-s);
