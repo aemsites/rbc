@@ -2,7 +2,7 @@ import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
 import {
   expandRefs, footnoteSup, pageLists, refIds, stripRefs,
 } from './footnotes.js';
-import offerExpired from './offers.js';
+import offerExpired, { offerPending } from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
@@ -27,7 +27,7 @@ function parseItem(html) {
 
 function normalize(row) {
   const product = { ...row };
-  if (offerExpired(row)) {
+  if (offerExpired(row) || offerPending(row)) {
     Object.keys(product).filter((key) => key.startsWith('offer')).forEach((key) => delete product[key]);
   }
   product.slug = row.path.split('/').pop();

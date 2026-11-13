@@ -153,7 +153,11 @@ describe('fetchProducts / getProduct / getProducts', () => {
       persona: 'general',
       productCode: 'SS001',
       offerHeadline: 'Deal',
+      offerStartDate: '2026-10-28',
       offerEndDate: '2026-10-28',
+    },
+    {
+      path: '/products/visa-avion', sortOrder: '3', highlights: [], fees: [], offerHeadline: 'Soon', offerStartDate: '2026-10-29',
     },
   ];
 
@@ -179,10 +183,18 @@ describe('fetchProducts / getProduct / getProducts', () => {
     expect(expired).not.toHaveProperty('offerEndDate');
   });
 
+  test('fetchProducts drops offers whose start date is still ahead in Toronto', async () => {
+    const [current, , pending] = await fetchProducts();
+    expect(current.offerStartDate).toBe('2026-10-28');
+    expect(pending.path).toBe('/products/visa-avion');
+    expect(pending).not.toHaveProperty('offerHeadline');
+    expect(pending).not.toHaveProperty('offerStartDate');
+  });
+
   test('fetchProducts returns array sorted by sortOrder', async () => {
     const products = await fetchProducts();
     expect(Array.isArray(products)).toBe(true);
-    expect(products.length).toBe(2);
+    expect(products.length).toBe(3);
     expect(products[0].slug).toBe('smart-savings');
     expect(products[1].slug).toBe('visa-gold');
   });
@@ -232,7 +244,7 @@ describe('fetchProducts / getProduct / getProducts', () => {
 
   test('getProducts returns all with no filter', async () => {
     const all = await getProducts();
-    expect(all.length).toBe(2);
+    expect(all.length).toBe(3);
   });
 
   test('getProducts filters by category', async () => {

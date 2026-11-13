@@ -86,7 +86,7 @@ values prevent hero promotion tracking. Cards and product rails read identity
 from their product records instead.
 
 Offer insertion is a snapshot. Updating the index does not update previously
-inserted text. Offers past their end date (Toronto time) are left out here and on the site; start dates are not enforced.
+inserted text. Offers past their end date (Toronto time) are left out here and on the site. Offers before their start date stay listed here so they can be inserted ahead of launch, but the site hides them until that date.
 The separate promotion-analytics implementation must be deployed for hero tracking.
 
 ## Finding records
@@ -118,7 +118,7 @@ acknowledged save; confirm the result in the document.
 Insert is disabled while loading or sending an insertion, without a selection,
 or when the selected offer identity is invalid. It is enabled again after the
 insertion attempt if the selection is valid. Close the dialog manually when done.
-The picker does not validate the cursor location or enforce offer start dates.
+The picker does not validate the cursor location.
 
 ## Development
 

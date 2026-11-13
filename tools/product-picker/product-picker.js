@@ -118,7 +118,7 @@ function renderDetails() {
     addDetail(details, 'Offer ID', entry.offerId);
     addDetail(details, 'Offer headline', entry.offerHeadline);
     addDetail(details, 'Offer badge', entry.offerBadge);
-    addDetail(details, 'Start date (not enforced)', entry.offerStartDate);
+    addDetail(details, 'Start date', entry.offerStartDate);
     addDetail(details, 'End date', entry.offerEndDate);
     addDetail(details, 'Conditions', entry.offerConditions);
     addDetail(details, 'Offer details URL', entry.offerDetailsUrl);
