@@ -263,6 +263,22 @@ describe('decorate – campaign mode', () => {
     await decorate(block);
     expect(block.querySelector('.nav-breadcrumb')).toBeNull();
   });
+
+  test('campaign-with-breadcrumbs nav renders existing breadcrumb metadata', async () => {
+    getMetadata.mockImplementation((k) => {
+      if (k === 'header') return 'campaign-with-breadcrumbs';
+      if (k === 'breadcrumb') return 'Home|/home';
+      return null;
+    });
+    document.body.innerHTML = '<main><h1>Savings Calculator</h1></main>';
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    expect(block.querySelector('.nav-campaign')).not.toBeNull();
+    expect(block.querySelector('.nav-breadcrumb-list a').getAttribute('href')).toBe('/home');
+    expect(block.querySelector('.nav-breadcrumb-list [aria-current="page"]').textContent).toBe('Savings Calculator');
+  });
 });
 
 // ── decorate: full nav ────────────────────────────────────────────────────────

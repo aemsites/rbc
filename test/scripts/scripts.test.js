@@ -50,6 +50,26 @@ describe('page analytics startup order', () => {
   });
 
   test.each([
+    ['campaign', false],
+    ['campaign-with-breadcrumbs', true],
+  ])('reserves the breadcrumb row for header mode %s', async (mode, reservesBreadcrumb) => {
+    getMetadata.mockImplementation((key) => {
+      if (key === 'header') return mode;
+      if (key === 'breadcrumb') return 'Home|/home';
+      return '';
+    });
+
+    await jest.isolateModulesAsync(async () => {
+      await import('../../scripts/scripts.js');
+      await flush();
+    });
+
+    const header = document.querySelector('header');
+    expect(header.classList.contains('nav-campaign')).toBe(true);
+    expect(header.classList.contains('nav-has-breadcrumb')).toBe(reservesBreadcrumb);
+  });
+
+  test.each([
     ['', false],
     ['', true],
     ['?visitor-segment=student', false],
