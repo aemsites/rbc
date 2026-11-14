@@ -1218,3 +1218,154 @@ describe('buildBreadcrumbs', () => {
     expect(() => window.dispatchEvent(new Event('resize'))).not.toThrow();
   });
 });
+
+// ── more services menu (more-nav metadata) ───────────────────────────────────
+
+function buildMoreFragment({
+  label = 'More services', tabs = ['Ways to Bank', 'Insurance'], badge = 'New', heading = 'Mobile Banking apps',
+} = {}) {
+  const frag = document.createElement('div');
+  const section = document.createElement('div');
+  section.className = 'section';
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = `<h2>${label}</h2>${tabs.map((tab, i) => `<h3>${tab}${i === 1 ? ` <strong>${badge}</strong>` : ''}</h3>
+    <h4>${tab}</h4><ul><li><a href="/t${i}/a">${tab} Overview</a></li><li><a href="/t${i}/b">${tab} Two</a></li></ul>
+    <h4>${heading}</h4><ul><li><a href="/t${i}/c">${tab} Three</a></li></ul>`).join('')}`;
+  section.append(wrapper);
+  frag.append(section);
+  return frag;
+}
+
+// the live main menu: Product and Solution dropdowns, then a plain Advice link
+function navWithAdvice(advice = 'Advice', href = 'https://www.rbcroyalbank.com/en-ca/my-money-matters/') {
+  const frag = buildNavFragment();
+  frag.querySelector('.mega > ul > li:last-child').replaceChildren(makeLink(href, advice));
+  return frag;
+}
+
+async function renderMore({ nav = navWithAdvice(), more = buildMoreFragment(), meta = {} } = {}) {
+  const metadata = {
+    header: 'no-main-menu', 'section-nav': '/section-nav', 'more-nav': '/more', ...meta,
+  };
+  getMetadata.mockImplementation((k) => metadata[k] ?? null);
+  loadFragment.mockImplementation(async (path) => ({
+    '/nav': nav, '/section-nav': buildSectionFragment(), '/more': more,
+  }[path] ?? null));
+  const block = document.createElement('div');
+  document.body.append(block);
+  await decorate(block);
+  return block;
+}
+
+describe('more services menu', () => {
+  test('adds a labelled three-dot dropdown after the section items and Advice', async () => {
+    const block = await renderMore();
+    const items = [...block.querySelectorAll('.nav-section-list > li')];
+    const advice = block.querySelector('.nav-section-link a');
+    const toggle = block.querySelector('.nav-more > .nav-more-toggle');
+    expect(advice.textContent).toBe('Advice');
+    expect(advice.getAttribute('href')).toBe('https://www.rbcroyalbank.com/en-ca/my-money-matters/');
+    expect(items.at(-2)).toBe(advice.parentElement);
+    expect(items.at(-1).classList.contains('nav-more')).toBe(true);
+    expect(toggle.getAttribute('aria-label')).toBe('More services');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toBe('');
+  });
+
+  test('renders one tab per h3, with its badge, and the h4 columns in each panel', async () => {
+    const block = await renderMore();
+    const tabs = [...block.querySelectorAll('.nav-more [role="tab"]')];
+    const panels = [...block.querySelectorAll('.nav-more [role="tabpanel"]')];
+    expect(tabs.map((t) => t.firstChild.textContent)).toEqual(['Ways to Bank', 'Insurance']);
+    expect(tabs[1].querySelector('.nav-dd-pill').textContent).toBe('New');
+    expect(panels[0].getAttribute('aria-labelledby')).toBe(tabs[0].id);
+    expect(tabs[0].getAttribute('aria-controls')).toBe(panels[0].id);
+    expect([...panels[0].querySelectorAll('.nav-dd-col h3')].map((h) => h.textContent))
+      .toEqual(['Ways to Bank', 'Mobile Banking apps']);
+    expect([...panels[1].querySelectorAll('a')].map((a) => a.getAttribute('href')))
+      .toEqual(['/t1/a', '/t1/b', '/t1/c']);
+  });
+
+  test('selects the first tab and switches tabs by click and arrow keys', async () => {
+    const block = await renderMore();
+    const [first, second] = block.querySelectorAll('.nav-more [role="tab"]');
+    const panel = (tab) => block.querySelector(`[id="${tab.getAttribute('aria-controls')}"]`);
+    expect(first.getAttribute('aria-selected')).toBe('true');
+    expect(panel(first).hidden).toBe(false);
+    expect(panel(second).hidden).toBe(true);
+    expect(second.tabIndex).toBe(-1);
+
+    second.click();
+    expect(second.getAttribute('aria-selected')).toBe('true');
+    expect(panel(first).hidden).toBe(true);
+
+    second.focus();
+    second.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(first.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(first);
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(second.getAttribute('aria-selected')).toBe('true');
+  });
+
+  test('opens and closes like the other dropdowns, including Escape', async () => {
+    const block = await renderMore();
+    const toggle = block.querySelector('.nav-more-toggle');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    block.querySelector('.nav-more [role="tab"]').click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    block.querySelector('#nav').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('lists Advice and every group, column and link in the mobile menu', async () => {
+    const block = await renderMore();
+    const list = block.querySelector('.nav-mobile-list');
+    const top = [...list.children];
+    expect(top.map((li) => li.querySelector(':scope > a, :scope > button').textContent))
+      .toEqual(['Branch', 'Link', 'Advice', 'Ways to Bank', 'Insurance']);
+    const insurance = top.at(-1);
+    const columns = [...insurance.querySelectorAll(':scope > .nav-mobile-panel > ul > li > button')];
+    expect(columns.map((b) => b.textContent)).toEqual(['Insurance', 'Mobile Banking apps']);
+    expect([...insurance.querySelectorAll('a')].map((a) => a.textContent))
+      .toEqual(['Insurance Overview', 'Insurance Two', 'Insurance Three']);
+  });
+
+  test('uses the localized labels and links of the French documents', async () => {
+    const block = await renderMore({
+      nav: navWithAdvice('Conseils', 'https://www.rbcroyalbank.com/fr-ca/mes-finances-dabord/'),
+      more: buildMoreFragment({
+        label: 'Plus de services', tabs: ['Modes d’accès', 'Assurance'], badge: 'Nouvelle', heading: 'Applis mobiles',
+      }),
+    });
+    const advice = block.querySelector('.nav-section-link a');
+    expect(advice.textContent).toBe('Conseils');
+    expect(advice.getAttribute('href')).toBe('https://www.rbcroyalbank.com/fr-ca/mes-finances-dabord/');
+    expect(block.querySelector('.nav-more-toggle').getAttribute('aria-label')).toBe('Plus de services');
+    const tabs = [...block.querySelectorAll('.nav-more [role="tab"]')];
+    expect(tabs.map((t) => t.firstChild.textContent)).toEqual(['Modes d’accès', 'Assurance']);
+    expect(tabs[1].querySelector('.nav-dd-pill').textContent).toBe('Nouvelle');
+  });
+
+  test('ordinary pages without more-nav keep their section and mobile menus unchanged', async () => {
+    getMetadata.mockImplementation((k) => ({ header: 'no-main-menu', 'section-nav': '/section-nav' }[k] ?? null));
+    loadFragment.mockImplementation(async (path) => ({
+      '/nav': navWithAdvice(), '/section-nav': buildSectionFragment(),
+    }[path] ?? null));
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-more, .nav-section-link')).toBeNull();
+    expect([...block.querySelectorAll('.nav-section-list > li')].map((li) => li.firstElementChild.textContent))
+      .toEqual(['Banking', 'Overview']);
+    expect([...block.querySelectorAll('.nav-mobile > .nav-mobile-list > li')]
+      .map((li) => li.firstElementChild.textContent)).toEqual(['Branch', 'Link']);
+    expect(loadFragment).not.toHaveBeenCalledWith('/more');
+  });
+
+  test('skips the menu but keeps Advice when the more document is missing or empty', async () => {
+    const empty = document.createElement('div');
+    const block = await renderMore({ more: empty });
+    expect(block.querySelector('.nav-more')).toBeNull();
+    expect(block.querySelector('.nav-section-link a').textContent).toBe('Advice');
+  });
+});

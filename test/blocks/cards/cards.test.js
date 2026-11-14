@@ -1,9 +1,10 @@
 import decorate from '../../../blocks/cards/cards.js';
 import {
-  getProduct, getProducts, monthlyFees, pickHighlights,
+  getProduct, getProducts, monthlyFees, pickHighlights, seniorsFee,
 } from '../../../utils/products.js';
 import { trackProduct, trackPromotion } from '../../../scripts/ecommerce-analytics.js';
 import { readBlockConfig, createOptimizedPicture } from '../../../scripts/aem.js';
+import fetchLocalPlaceholders from '../../../utils/placeholders.js';
 
 // -----------------------------------------------------------------
 // Module mocks
@@ -21,6 +22,7 @@ jest.mock('../../../utils/products.js', () => ({
   zeroPrice: jest.fn(() => '$0.00'),
   calculatorLink: jest.fn(() => null),
   cardFootnotes: jest.fn((fee) => fee?.footnotes || ''),
+  seniorsFee: jest.fn(() => undefined),
   rebateFootnotes: jest.fn((product, own) => own),
 }));
 
@@ -39,6 +41,8 @@ jest.mock('../../../scripts/scripts.js', () => ({
 jest.mock('../../../utils/rates.js', () => ({
   rateSpan: jest.fn((code, fallback) => `<span data-rate-code="${code}">${fallback}</span>`),
 }));
+
+jest.mock('../../../utils/placeholders.js', () => jest.fn());
 
 // -----------------------------------------------------------------
 // Shared mock product
@@ -79,6 +83,7 @@ beforeEach(() => {
   getProduct.mockResolvedValue(MOCK_PRODUCT);
   getProducts.mockResolvedValue([MOCK_PRODUCT]);
   readBlockConfig.mockReturnValue({});
+  fetchLocalPlaceholders.mockResolvedValue({});
 });
 
 // -----------------------------------------------------------------
@@ -321,6 +326,61 @@ describe('decorate – expandable', () => {
     expect(open.getAttribute('aria-expanded')).toBe('false');
   });
 
+  test.each([
+    ['Learn More', 'Close'],
+    ['En savoir plus', 'Fermer'],
+  ])('uses the localized visible label and keeps an informative accessible name: %s', async (label, closeLabel) => {
+    fetchLocalPlaceholders.mockResolvedValue({ learnMore: label, close: closeLabel });
+    const block = buildExpandableBlock('<div></div>', '<h3>Banking Support</h3>', '<p>Detail</p>');
+    await decorate(block);
+    const open = block.querySelector('.cards-card-open');
+    expect(open.textContent).toBe(label);
+    expect(open.getAttribute('aria-label')).toBe(`${label}: Banking Support`);
+    expect(block.querySelector('.cards-card-close').getAttribute('aria-label')).toBe(`${closeLabel}: Banking Support`);
+  });
+
+  test('list cards use the fallback label when the placeholder is unavailable', async () => {
+    const block = buildExpandableBlock('<div></div>', '<h3>Title</h3>', '<p>Detail</p>');
+    block.classList.add('list');
+    await decorate(block);
+    const open = block.querySelector('.cards-card-open');
+    expect(open.textContent).toBe('Learn More');
+    expect(open.getAttribute('aria-label')).toBe('Learn More: Title');
+  });
+
+  test('uses the standalone authored details link as a button label', async () => {
+    const block = buildExpandableBlock(
+      '<span class="icon icon-faqs"></span>',
+      '<h3>Title</h3><p>Body <a href="/page">other link</a></p><p class="link-wrapper"><a href="#details">More about advice</a></p>',
+      '<p>Detail <a href="#details">Detail link</a></p>',
+    );
+    block.classList.add('list');
+    await decorate(block);
+    const open = block.querySelector('.cards-card-open');
+    expect(open.textContent).toBe('More about advice');
+    expect(open.getAttribute('aria-label')).toBe('More about advice: Title');
+    expect(block.querySelector('.cards-card-body a[href="#details"]')).toBeNull();
+    expect(block.querySelector('.cards-card-body a[href="/page"]')).not.toBeNull();
+    expect(block.querySelector('.cards-card-detail a[href="#details"]')).not.toBeNull();
+    open.click();
+    expect(block.querySelector('.cards-card-detail').hidden).toBe(false);
+  });
+
+  test('does not consume details links outside a standalone final paragraph or without a detail cell', async () => {
+    const block = buildExpandableBlock(
+      '<div></div>',
+      '<h3>Title</h3><p>Read <a href="#details">details</a> here</p>',
+      '<p>Detail</p>',
+    );
+    await decorate(block);
+    expect(block.querySelector('.cards-card-open').textContent).toBe('Learn More');
+    expect(block.querySelector('.cards-card-body a[href="#details"]')).not.toBeNull();
+    const twoCell = buildExpandableBlock('<h3>Title</h3>', '<p><a href="#details">Details</a></p>');
+    await decorate(twoCell);
+    expect(twoCell.querySelector('a[href="#details"]')).not.toBeNull();
+    expect(twoCell.querySelector('.cards-card-open')).toBeNull();
+  });
+
   test('pressing Escape inside detail closes it', async () => {
     const block = buildExpandableBlock('<div></div>', '<h3>Title</h3>', '<p>Detail</p>');
     await decorate(block);
@@ -382,6 +442,27 @@ describe('decorate – yellow-eyebrow', () => {
 // Product cards – renderProductRows & decorateProduct
 // =================================================================
 describe('decorate – product', () => {
+  test('a bold underlined line above the product link becomes the card ribbon', async () => {
+    const block = buildProductBlock();
+    block.firstElementChild.firstElementChild.innerHTML = '<p><u><strong>Featured Offer</strong></u></p><p><a href="/products/test">/products/test</a></p>';
+    await decorate(block);
+    const li = block.querySelector('ul > li');
+    expect(li.firstElementChild.className).toBe('cards-product-ribbon');
+    expect(li.firstElementChild.textContent).toBe('Featured Offer');
+    expect(li.querySelector('.cards-product-category').textContent).toBe('Chequing');
+  });
+
+  test('the seniors variant shows the seniors fee under the price', async () => {
+    seniorsFee.mockReturnValue({ displayValue: '$12.95', footnotes: 'seniors-rebate' });
+    const plain = buildProductBlock();
+    await decorate(plain);
+    expect(plain.querySelector('.cards-product-seniors')).toBeNull();
+    const seniors = buildProductBlock('seniors');
+    await decorate(seniors);
+    expect(seniors.querySelector('.cards-product-regular .cards-product-seniors').textContent).toContain('$12.95 for seniors 65+');
+    seniorsFee.mockReturnValue(undefined);
+  });
+
   test('calls getProduct and renders a ul', async () => {
     const block = buildProductBlock();
     await decorate(block);
@@ -426,10 +507,65 @@ describe('decorate – product', () => {
     expect(trackPromotion).toHaveBeenCalledTimes(1);
   });
 
-  test('no-label class is respected (no crash)', async () => {
-    const block = buildProductBlock('no-label');
+  describe.each(['default', 'picture'])('%s category labels', (variant) => {
+    const classes = variant === 'picture' ? ['picture'] : [];
+
+    test.each([
+      ['savings', 'High Interest Savings', 'Savings Account'],
+      ['savings', 'Automatic Savings', 'Savings Account'],
+      ['savings', 'Épargne à intérêt élevé', "Compte d'épargne"],
+      ['savings', 'Épargne automatique', "Compte d'épargne"],
+      ['chequing', 'Chequing', 'Chequing Account'],
+      ['chequing', 'Chèques', 'Compte chèques'],
+    ])('prefers the authored %s label %s over %s', async (category, categoryLabel, fallback) => {
+      getProduct.mockResolvedValueOnce({ ...MOCK_PRODUCT, category, categoryLabel });
+      fetchLocalPlaceholders.mockResolvedValue({
+        [category === 'savings' ? 'categorySavings' : 'categoryChequing']: fallback,
+      });
+      const block = buildProductBlock(...classes);
+      await decorate(block);
+      expect(block.querySelector('.cards-product-category').textContent).toBe(categoryLabel);
+      expect(block.querySelector('ul > li').dataset.category).toBe(category);
+    });
+
+    test.each([undefined, ''])('uses the category placeholder when categoryLabel is %s', async (categoryLabel) => {
+      getProduct.mockResolvedValueOnce({ ...MOCK_PRODUCT, categoryLabel });
+      fetchLocalPlaceholders.mockResolvedValue({ categoryChequing: 'Chequing Account' });
+      const block = buildProductBlock(...classes);
+      await decorate(block);
+      expect(block.querySelector('.cards-product-category').textContent).toBe('Chequing Account');
+    });
+
+    test('renders the product label when the category placeholder is missing', async () => {
+      const block = buildProductBlock(...classes);
+      await decorate(block);
+      expect(block.querySelector('.cards-product-category').textContent).toBe('Chequing');
+    });
+
+    test('no-label hides both the product label and placeholder', async () => {
+      fetchLocalPlaceholders.mockResolvedValue({ categoryChequing: 'Chequing Account' });
+      const block = buildProductBlock(...classes, 'no-label');
+      await decorate(block);
+      expect(block.querySelector('.cards-product-category')).toBeNull();
+      expect(block.textContent).not.toContain('Chequing');
+    });
+
+    test('escapes the authored product label', async () => {
+      getProduct.mockResolvedValueOnce({ ...MOCK_PRODUCT, categoryLabel: '<strong>Savings</strong>' });
+      const block = buildProductBlock(...classes);
+      await decorate(block);
+      const label = block.querySelector('.cards-product-category');
+      expect(label.textContent).toBe('<strong>Savings</strong>');
+      expect(label.querySelector('strong')).toBeNull();
+    });
+  });
+
+  test('preserves an authored eyebrow instead of the product label or placeholder', async () => {
+    fetchLocalPlaceholders.mockResolvedValue({ categoryChequing: 'Chequing Account' });
+    const block = buildProductBlock();
+    block.firstElementChild.firstElementChild.innerHTML = '<p>For your everyday banking</p><p><a href="/products/test">/products/test</a></p>';
     await decorate(block);
-    expect(block.querySelector('ul')).not.toBeNull();
+    expect(block.querySelector('.cards-product-category').textContent).toBe('For your everyday banking');
   });
 
   test('compact variant renders a simpler product body', async () => {

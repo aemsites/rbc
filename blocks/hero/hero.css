@@ -21,7 +21,7 @@ main > .section.hero-container:has(
 .hero-container .hero-wrapper {
   max-width: unset;
   padding: 0;
-  margin-bottom: 0;
+  margin-block: 0;
 }
 
 .hero {

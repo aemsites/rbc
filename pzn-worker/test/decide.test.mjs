@@ -71,7 +71,9 @@ test('rules null runs the prospect chain: pure-prospect A, gate B, engine, then 
     jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
     handlers: {
       rules: () => new Response('null'),
-      pe: () => ({ xieyqfbtfmAZ: 'newcomer', xVDyzSDAiclQ: 'feature', WgneDCQtAOzb: 'fee' }),
+      pe: () => ({
+        xieyqfbtfmAZ: 'newcomer', xVDyzSDAiclQ: 'feature', WgneDCQtAOzb: 'fee', nEwFieLd: 'Later',
+      }),
       conductrics: conductricsAnswer({ 'a-pure': 'A', 'a-gate': 'B', 'a-p-newcomer': 'B' }),
     },
   });
@@ -79,9 +81,15 @@ test('rules null runs the prospect chain: pure-prospect A, gate B, engine, then 
   assert.deepEqual(calls[3].body, {
     ipAddress: '24.114.0.10', campaignInd: 0, studentInd: 0, newcomerInd: 0,
   });
-  assert.deepEqual(calls[4].body.traits, ['visitorsegment:newcomer-p', 'segment-source:prospect', 'xvdyzsdaiclq:feature', 'wgnedcqtaozb:fee']);
+  // every engine field goes out by its lowercased name, including ones the worker never heard of
+  assert.deepEqual(calls[4].body.traits, [
+    'visitorsegment:newcomer-p', 'segment-source:prospect', 'xvdyzsdaiclq:feature', 'wgnedcqtaozb:fee',
+    'xieyqfbtfmaz:newcomer', 'newfield:later',
+  ]);
+  // remembered with the profile, so the next page still sends them
+  assert.equal(decision.profiles.pba.pe.nEwFieLd, 'Later');
   assert.deepEqual(decision.strategy.map((s) => s.action), ['next', 'engine']);
-  like(decision.profile, { kind: 'prospect', audience: 'prospect_newcomer', source: 'pe' });
+  like(decision.profile, { kind: 'prospect', audience: 'potential_newcomer', source: 'pe' });
   assert.deepEqual(decision.slots, { hero: 'newcomer' });
 });
 
@@ -113,13 +121,21 @@ test('no consent still runs the non-personalized pure-prospect test, nothing els
   assert.equal(decision.persist, undefined);
 });
 
-test('every agent the visitor qualifies for is asked in one call', async () => {
-  const { decision, calls } = await run('/bank-accounts', {
+test('a potential prospect gets the tiles agent, a confirmed one the tab agent', async () => {
+  const potential = await run('/bank-accounts', {
     jar: traits('visitorsegment:student-p'),
     handlers: { conductrics: conductricsAnswer({ 'a-tiles-student': 'C' }) },
   });
-  assert.deepEqual(calls[0].body.commands, [{ a: 'a-p-student' }, { a: 'a-tiles-student' }]);
-  assert.deepEqual(decision.slots, { tiles: 'student-offer-driven' });
+  assert.deepEqual(potential.calls[0].body.commands, [{ a: 'a-tiles-student' }]);
+  like(potential.decision.profile, { audience: 'potential_student' });
+  assert.deepEqual(potential.decision.slots, { tiles: 'student-offer-driven' });
+
+  const confirmed = await run('/bank-accounts', {
+    jar: traits('visitorsegment:student'),
+    handlers: { conductrics: conductricsAnswer({ 'a-p-student': 'B' }) },
+  });
+  assert.deepEqual(confirmed.calls[0].body.commands, [{ a: 'a-p-student' }]);
+  like(confirmed.decision.profile, { audience: 'prospect_student' });
 });
 
 test('agents for slots the page lacks are never asked', async () => {
@@ -219,6 +235,35 @@ test('Conductrics preview params force arms and keep the session untouched', asy
   assert.deepEqual(calls, []);
   assert.deepEqual(decision.slots, { hero: 'student' });
   assert.equal(decision.persist, false);
+});
+
+test('pzn-ip goes straight to the Prospect Engine, skipping the chain\'s agents', async () => {
+  const { decision, calls } = await run('/bank-accounts/chequing-accounts', {
+    query: '?pzn-ip=99.230.4.1',
+    handlers: {
+      pe: () => ({ xieyqfbtfmAZ: 'newcomer' }),
+      conductrics: conductricsAnswer({ 'a-p-newcomer': 'B' }),
+    },
+  });
+  assert.deepEqual(names(calls), ['pe', 'conductrics']);
+  like(decision.profile, { audience: 'potential_newcomer', source: 'pe' });
+  assert.deepEqual(decision.slots, { hero: 'newcomer' });
+  assert.equal(decision.persist, false);
+});
+
+test('pzn- overrides and the older names RBC\'s testing plan uses mean the same', async () => {
+  const ask = (query) => run('/bank-accounts/chequing-accounts', {
+    query, handlers: { conductrics: conductricsAnswer({ 'a-pure': 'A' }) },
+  });
+  const [prefixed, legacy] = await Promise.all([
+    ask('?pzn-segment=student-c&pzn-region=QC'), ask('?segment=student-c&consentregion=QC'),
+  ]);
+  like(prefixed.decision.consent, { has: false, region: 'QC' });
+  like(legacy.decision.consent, { has: false, region: 'QC' });
+  const { decision } = await run('/bank-accounts/chequing-accounts', {
+    query: '?pzn-segment=student-c', handlers: { conductrics: conductricsAnswer({}) },
+  });
+  like(decision.profile, { kind: 'client', audience: 'student' });
 });
 
 test('a model override stands in for the Rules Engine on preview deployments', async () => {

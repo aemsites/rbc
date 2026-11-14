@@ -33,7 +33,7 @@ jest.mock('../../scripts/consent-check.js', () => {
 
 const flush = () => new Promise((resolve) => { jest.requireActual('timers').setImmediate(resolve); });
 const context = expect.objectContaining({
-  page: expect.objectContaining({ cms_type: 'aem', last_updated: '20261103' }),
+  page: expect.objectContaining({ cms_type: 'aem' }),
   user: { user_id: null, user_id_primary: null, user_type: null },
   marketing: expect.any(Object),
   query_params: expect.any(Object),

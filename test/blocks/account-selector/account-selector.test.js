@@ -217,16 +217,17 @@ describe('selector analytics', () => {
     const form = block.querySelector('form');
     const expected = [];
     steps.forEach((step, index) => {
-      const location = `${window.location.origin}${window.location.pathname}/${step}`;
+      const location = `${window.location.origin}${window.location.pathname}`;
       let lifecycle = 'tool_progress';
       if (index === 0) lifecycle = 'tool_start';
       if (index === 5) lifecycle = 'tool_complete';
       expected.push({
         event: 'page_view',
-        page_location: location,
+        page_location: window.location.href,
         page_title: `account selector tool - ${step.replaceAll('_', ' ')}`,
-        page_referrer: index ? `${window.location.origin}${window.location.pathname}/${steps[index - 1]}` : '',
+        page_referrer: document.referrer,
         clean_url: location,
+        step_name: step,
       }, toolEvent(lifecycle, step));
       if (index < 5) {
         if (index === 4) choose(form);
@@ -252,7 +253,7 @@ describe('selector analytics', () => {
       toolEvent('tool_navigate', steps[1], {
         navigation_type: 'back', target_step_name: steps[0], navigation_name: 'Back',
       }),
-      expect.objectContaining({ event: 'page_view', page_referrer: expect.stringContaining(steps[1]) }),
+      expect.objectContaining({ event: 'page_view', page_referrer: document.referrer, step_name: steps[0] }),
       toolEvent('tool_progress', steps[0]),
     ]);
     expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_start')).toHaveLength(1);
@@ -281,7 +282,7 @@ describe('selector analytics', () => {
     expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_complete')).toHaveLength(2);
     expect(window.rbcDataLayerQueue.slice(-2)).toEqual([
       expect.objectContaining({
-        event: 'page_view', page_referrer: expect.stringContaining(steps[4]),
+        event: 'page_view', page_referrer: document.referrer, step_name: steps[5],
       }),
       toolEvent('tool_complete', steps[5]),
     ]);
@@ -347,7 +348,7 @@ describe('selector analytics', () => {
     block.querySelector('[data-action=retry]').click();
     await flush();
     expect(window.rbcDataLayerQueue.slice(-2)).toEqual([
-      expect.objectContaining({ event: 'page_view', page_referrer: expect.stringContaining(steps[5]) }),
+      expect.objectContaining({ event: 'page_view', page_referrer: document.referrer, step_name: steps[5] }),
       toolEvent('tool_complete', steps[5]),
     ]);
     expect(window.rbcDataLayerQueue.filter((event) => event.event === 'tool_complete')).toHaveLength(2);
@@ -509,6 +510,36 @@ describe('full selector', () => {
     const events = window.rbcDataLayerQueue.filter((e) => ['page_view', 'tool_start', 'tool_progress', 'tool_complete'].includes(e.event));
     expect(events.slice(0, 2).map((e) => e.event)).toEqual(['page_view', 'tool_start']);
     expect(events.slice(-2).map((e) => e.event)).toEqual(['page_view', 'tool_complete']);
+    const views = events.filter((e) => e.event === 'page_view');
+    expect(views.map((e) => e.step_name)).toEqual([
+      'monthly_transaction_count', 'monthly_non_rbc_atm_usage', 'additional_products_features',
+      'value_program_awareness', 'fee_savings_eligibility', 'recommended_product',
+    ]);
+    views.forEach((view) => {
+      expect(view.page_location).toBe(window.location.href);
+      expect(view.page_referrer).toBe(document.referrer);
+      expect(view.clean_url).toBe(window.location.href);
+    });
+  });
+
+  test('preserves the real page URL and referrer while cleaning tracking parameters', async () => {
+    const originalUrl = window.location.href;
+    window.history.replaceState({}, '', '/bank-accounts/chequing-accounts/find-chequing-account.html?campaign=test#results?tracking=test');
+    try {
+      const block = sourceBlock();
+      await decorate(block);
+      finish(block.querySelector('form'));
+      await flush();
+      const views = window.rbcDataLayerQueue.filter((e) => e.event === 'page_view');
+      expect(views.at(-1).step_name).toBe('recommended_product');
+      views.forEach((view) => {
+        expect(view.page_location).toBe(window.location.href);
+        expect(view.page_referrer).toBe(document.referrer);
+        expect(view.clean_url).toBe(`${window.location.origin}/bank-accounts/chequing-accounts/find-chequing-account.html#results`);
+      });
+    } finally {
+      window.history.replaceState({}, '', originalUrl);
+    }
   });
 
   test('recalculates inline without restarting or completing the tool again', async () => {

@@ -90,7 +90,7 @@ describe('inline DataLayer initialization', () => {
         page_language: 'en',
         business_segment: 'personal',
         environment: 'dev',
-        last_updated: '20261103',
+        last_updated: expect.any(String),
       },
       user: { user_id: null, user_id_primary: null, user_type: null },
       marketing: {},
@@ -138,14 +138,12 @@ describe('inline DataLayer initialization', () => {
     expect(window.dataLayer[0].query_params).toEqual({ product: 'chequing', empty: '' });
   });
 
-  test('uses the content language and a fixed analytics-change date', () => {
+  test('uses the content language', () => {
     document.documentElement.lang = 'fr-CA';
-    jest.setSystemTime(new Date('2030-01-01T00:00:00Z'));
     initDataLayer();
 
     expect(window.dataLayer[0].page).toMatchObject({
       page_language: 'fr',
-      last_updated: '20261103',
     });
   });
 

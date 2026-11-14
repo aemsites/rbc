@@ -1,9 +1,14 @@
 import decorate from '../../../blocks/product-rail/product-rail.js';
-import { createOptimizedPicture } from '../../../scripts/aem.js';
+import { createOptimizedPicture, readBlockConfig } from '../../../scripts/aem.js';
 import { getProduct, offerCells } from '../../../utils/products.js';
 import { expandRefs, footnoteSup, resolveRefLinks } from '../../../utils/footnotes.js';
 import { rateSpan } from '../../../utils/rates.js';
 import { trackProduct, trackPromotion } from '../../../scripts/ecommerce-analytics.js';
+import { decorateExternalLinks } from '../../../scripts/scripts.js';
+
+jest.mock('../../../scripts/scripts.js', () => ({
+  decorateExternalLinks: jest.fn(),
+}));
 
 jest.mock('../../../utils/products.js', () => ({
   ...jest.requireActual('../../../utils/products.js'),
@@ -171,6 +176,23 @@ describe('product-rail decorate', () => {
     await decorate(block);
     expect(block.querySelector('.product-rail-fee')).not.toBeNull();
     expect(block.querySelector('.product-rail-cta')).not.toBeNull();
+    expect(block.querySelector('.product-rail-cta a').textContent).toBe('Open Account Online');
+  });
+
+  test('uses the block cta override for the rail and sticky CTA', async () => {
+    getProduct.mockResolvedValue({ ...BASE });
+    readBlockConfig.mockReturnValue({ cta: 'Open a savings account' });
+    const block = makeBlock();
+    const configRow = document.createElement('div');
+    configRow.innerHTML = '<div>cta</div><div><p>Open a savings account</p></div>';
+    block.append(configRow);
+    placeInDocument(block);
+
+    await decorate(block);
+
+    expect(block.querySelector('.product-rail-cta a').textContent).toBe('Open a savings account');
+    expect(document.querySelector('.product-rail-bar a').textContent).toBe('Open a savings account');
+    expect(block.textContent).not.toContain('cta');
   });
 
   test('renders image row when cardImage is set', async () => {
@@ -361,6 +383,7 @@ describe('product-rail decorate', () => {
     await decorate(block);
     const bar = document.querySelector('.product-rail-bar');
     expect(bar).not.toBeNull();
+    expect(decorateExternalLinks).toHaveBeenCalledWith(bar);
     expect(global.IntersectionObserver).toHaveBeenCalled();
   });
 

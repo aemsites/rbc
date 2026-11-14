@@ -1,4 +1,5 @@
-import { createOptimizedPicture } from '../../scripts/aem.js';
+import { createOptimizedPicture, readBlockConfig, toClassName } from '../../scripts/aem.js';
+import { decorateExternalLinks } from '../../scripts/scripts.js';
 import {
   getProduct, isRebateFee, keyList, modalUrl, offerCells,
 } from '../../utils/products.js';
@@ -40,7 +41,7 @@ function noteMarker(copy) {
 }
 
 // the rail an author would otherwise write row by row, built from the product record
-function railRows(product, ph, eager) {
+function railRows(product, ph, eager, cta) {
   const rows = [];
   let offerIndex;
   if (product.cardImage) {
@@ -75,21 +76,24 @@ function railRows(product, ph, eager) {
     const details = product.feeDetailsUrl ? ` <a href="${safeUrl(product.feeDetailsUrl)}">${escapeHtml(ph.viewFeeDetails || 'View the fee details')}</a>.` : '';
     rows.push(row(`<p>${note} ${escapeHtml(product.feeDisclaimer)}${details}</p>`));
   }
-  const apply = product.applyUrl ? `<p class="button-wrapper"><a class="button primary" href="${safeUrl(product.applyUrl)}">${escapeHtml(ph.openAccountOnline || 'Open Account Online')}</a></p>` : '';
+  const applyLabel = typeof cta === 'string' && cta.trim()
+    ? cta.trim() : ph.openAccountOnline || 'Open Account Online';
+  const apply = product.applyUrl ? `<p class="button-wrapper"><a class="button primary" href="${safeUrl(product.applyUrl)}">${escapeHtml(applyLabel)}</a></p>` : '';
   rows.push(row(`${apply}<p class="link-wrapper"><a href="#legal-disclaimers">${escapeHtml(ph.viewLegalDisclaimers || 'View legal disclaimers')}</a></p>`));
   return { html: rows.join(''), offerIndex };
 }
 
 // once the rail scrolls away, a bar with the page title keeps its apply button in reach;
 // it lives on body because the rail's sticky column would trap its z-index
-function stickyBar(block, ph) {
+function stickyBar(block) {
   const apply = block.querySelector('.product-rail-cta a.button');
   const title = document.querySelector('main h1');
   if (!apply || !title) return undefined;
   const bar = createElement('div', { class: 'product-rail-bar' });
   bar.innerHTML = `<p class="product-rail-bar-title" aria-hidden="true">${escapeHtml(title.textContent)}</p>
-    <p class="button-wrapper"><a class="button primary" href="${safeUrl(apply.href)}">${escapeHtml(ph.openAccount || 'Open Account')}</a></p>`;
+    <p class="button-wrapper"><a class="button primary" href="${safeUrl(apply.href)}">${escapeHtml(apply.textContent.trim())}</a></p>`;
   document.body.append(bar);
+  decorateExternalLinks(bar);
   const main = block.closest('main');
   const updateOffset = () => {
     main.style.setProperty('--product-rail-bar-height', `${bar.getBoundingClientRect().height}px`);
@@ -107,17 +111,26 @@ export default async function decorate(block) {
   const ph = await fetchLocalPlaceholders();
   let record;
   let offerRow;
+  const config = readBlockConfig(block);
   // a record link in the first row builds the rail; rows after it are page copy for above the CTA
   const [lead, ...extra] = [...block.children];
+  const ctaRows = extra.filter((r) => r.children.length === 2
+    && toClassName(r.firstElementChild.textContent) === 'cta');
+  const contentRows = extra.filter((r) => !ctaRows.includes(r));
   const link = lead?.querySelector('a[href*="/products/"]');
   if (link && lead.textContent.trim() === link.textContent.trim()) {
     const product = await getProduct(link.getAttribute('href'));
     if (product) {
       record = product;
-      const { html, offerIndex } = railRows(product, ph, !!block.closest('main > .section.rail'));
+      const { html, offerIndex } = railRows(
+        product,
+        ph,
+        !!block.closest('main > .section.rail'),
+        config.cta,
+      );
       block.innerHTML = html;
       offerRow = block.children[offerIndex];
-      block.lastElementChild.before(...extra);
+      block.lastElementChild.before(...contentRows);
     }
     await resolveRefLinks(block);
   }
@@ -143,7 +156,7 @@ export default async function decorate(block) {
     }
     r.className = 'product-rail-fee';
   });
-  const bar = stickyBar(block, ph);
+  const bar = stickyBar(block);
   if (record) {
     trackProduct(block, record, { detail: isProductDetail() });
     if (offerRow) {

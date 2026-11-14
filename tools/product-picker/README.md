@@ -51,13 +51,18 @@ and `account-comparison`. Insert into the intended product-reference cell:
 | --- | --- |
 | `product-summary` | First row; an optional second cell holds a `/modals/` link for "View More Account Benefits" |
 | `cards (product)` | First cell of each product row; one product per row |
-| `product-rail` | A block containing only the product reference |
+| `product-rail` | First row; optionally add a two-cell `cta` / label row to override the apply CTA label |
 | `product-picker` | First cell of each product row; one product per row |
 | `account-selector` | Explicit product-reference links in the block |
 | `account-comparison` | One product per header cell after the first label cell |
 
 The plugin inserts one reference at the cursor; it does not create surrounding
 rows or columns. Create the required cells before inserting.
+
+On `product-rail`, add an optional two-cell row with `cta` in the first cell and
+the desired label in the second to override the localized default apply CTA.
+The same label is used for the sticky CTA. Omit the row or leave its value blank
+to use the default.
 
 ## Offers
 
@@ -81,7 +86,7 @@ values prevent hero promotion tracking. Cards and product rails read identity
 from their product records instead.
 
 Offer insertion is a snapshot. Updating the index does not update previously
-inserted text. Offers past their end date (Toronto time) are left out here and on the site; start dates are not enforced.
+inserted text. Offers past their end date (Toronto time) are left out here and on the site. Offers before their start date stay listed here so they can be inserted ahead of launch, but the site hides them until that date.
 The separate promotion-analytics implementation must be deployed for hero tracking.
 
 ## Finding records
@@ -113,7 +118,7 @@ acknowledged save; confirm the result in the document.
 Insert is disabled while loading or sending an insertion, without a selection,
 or when the selected offer identity is invalid. It is enabled again after the
 insertion attempt if the selection is valid. Close the dialog manually when done.
-The picker does not validate the cursor location or enforce offer start dates.
+The picker does not validate the cursor location.
 
 ## Development
 

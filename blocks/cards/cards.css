@@ -799,8 +799,32 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   column-gap: var(--space-xs);
 }
 
-.cards.product .cards-product-price-split > .cards-product-amount {
+.cards.product .cards-product-price-split > .cards-product-amount,
+.cards.product .cards-product-price-split > .cards-product-regular {
   justify-self: end;
+}
+
+.cards.product .cards-product-regular {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cards.product .cards-product-seniors {
+  font-size: var(--body-font-size-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cards.product .cards-product-ribbon {
+  margin: 0;
+  padding: var(--space-3xs) var(--space-s);
+  background-color: var(--rbc-orange);
+  font-size: var(--body-font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 .cards.product .cards-product-or {
@@ -1224,9 +1248,42 @@ main > .section.left .cards.product > ul {
 /* in a list, an expandable item is a card of its own and opens over just itself */
 .cards.list.expandable > ul > li:has(> .cards-card-open) {
   position: relative;
-  min-height: 13rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 250px;
   margin-top: var(--space-s);
   background-color: var(--rbc-white);
+}
+
+.cards.list.expandable > ul > li:has(> .cards-card-open) > .cards-card-image {
+  position: absolute;
+  right: -55px;
+  bottom: -55px;
+  display: grid;
+  place-items: center;
+  width: 205px;
+  height: 205px;
+  margin: 0;
+  border-radius: 50%;
+  background-color: #c3e2fa;
+}
+
+.cards.list.expandable > ul > li:has(> .cards-card-open) > .cards-card-image :is(.icon, img) {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.cards.list.expandable > ul > li:has(> .cards-card-open) > .cards-card-body {
+  z-index: 1;
+}
+
+.cards.list.expandable > ul > li > .cards-card-open {
+  z-index: 1;
+  justify-self: start;
+  max-width: calc(100% - 115px);
+  margin-top: 120px;
+  text-align: left;
 }
 
 /* hidden, not display: none, so the detail's copy of the icon can still use the original's svg masks */
@@ -1237,29 +1294,96 @@ main > .section.left .cards.product > ul {
 
 .cards.list.expandable .cards-card-detail {
   position: static;
+  grid-column: 1 / -1;
   flex: 1;
-  padding: var(--space-m);
+  min-height: 202px;
+  justify-content: flex-start;
+  align-items: flex-start;
+  overflow: visible;
+  padding: 0;
   box-shadow: none;
+  text-align: left;
+}
+
+.cards.list.expandable .cards-card-detail > .cards-card-image {
+  position: absolute;
+  right: -55px;
+  bottom: -55px;
+  display: grid;
+  place-items: center;
+  width: 205px;
+  height: 205px;
+  border-radius: 50%;
+  background-color: #c3e2fa;
+}
+
+.cards.list.expandable .cards-card-detail > .cards-card-image :is(.icon, img) {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.cards.list.expandable .cards-card-detail > :not(.cards-card-image, .cards-card-close) {
+  z-index: 1;
+  max-width: calc(100% - 115px);
+}
+
+.cards.list.expandable .cards-card-detail > .cards-card-detail-title {
+  max-width: calc(100% - 40px);
+}
+
+.cards.list.expandable .cards-card-detail > p:last-child:has(> a:only-child) {
+  margin-top: auto;
+}
+
+@media (width < 1000px) {
+  .cards.list.expandable .cards-card-detail > p:not(:last-child, .cards-card-detail-title) {
+    max-width: 100%;
+  }
+
+  .cards.list.expandable .cards-card-detail > p:last-child:has(> a:only-child) {
+    margin-top: 120px;
+  }
+}
+
+.cards.list.expandable .cards-card-close {
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--rbc-yellow);
+  font-size: 18px;
 }
 
 .cards.expandable .cards-card-open {
   align-self: flex-end;
-  width: 24px;
-  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 24px;
   margin: var(--space-s) 0 0;
   border: 0;
-  border-radius: 50%;
   padding: 0;
-  background-color: var(--rbc-yellow);
-  color: var(--rbc-grey-900);
-  font-size: var(--body-font-size-m);
+  background-color: transparent;
+  color: var(--rbc-blue);
+  font-size: var(--body-font-size-s);
   font-weight: 700;
-  line-height: 24px;
+  line-height: 1.4;
   cursor: pointer;
 }
 
 .cards.expandable .cards-card-open::before {
   content: "+";
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--rbc-yellow);
+  color: var(--rbc-grey-900);
+  font-size: var(--body-font-size-m);
+  line-height: 24px;
 }
 
 .cards.expandable .cards-card-detail {
@@ -1287,9 +1411,15 @@ main > .section.left .cards.product > ul {
   margin: 0;
 }
 
-.cards.expandable .cards-card-detail .icon {
+.cards.expandable .cards-card-detail > .cards-card-image .icon {
   width: 80px;
   height: 80px;
+}
+
+.cards.expandable .cards-card-detail > .cards-card-image img:not(.icon img) {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
 }
 
 .cards.expandable .cards-card-detail-title {

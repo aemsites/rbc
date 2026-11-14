@@ -5,7 +5,7 @@ import {
   cookies, visitorId, visitorCookie, identityKey, readSession, sessionCookie,
 } from './session.js';
 import { createBudget } from './clients.js';
-import decide from './decide.js';
+import decide, { testParam } from './decide.js';
 import {
   edgeRule, originPath, originHeaders, finish,
 } from './origin.js';
@@ -142,9 +142,12 @@ export default {
     const slots = hints.then((h) => new Set([...h.slots.keys(), ...(h.rows.length ? ['tab'] : [])]));
 
     const jar = cookies(request.headers.get('cookie'));
-    const vid = visitorId(jar, testing ? url.searchParams.get('vid') : null);
+    const vid = visitorId(jar, testing ? testParam(url, 'vid', 'vid') : null);
     const key = await identityKey(jar);
-    const session = await readSession(jar, env.PZN_SECRET, key);
+    // a test visitor named in the URL (the preview panel's) neither reads nor keeps a session, so
+    // one preview never leaks into the next in the same browser
+    const scripted = testing && Boolean(testParam(url, 'vid', 'vid'));
+    const session = scripted ? null : await readSession(jar, env.PZN_SECRET, key);
     const userAgent = request.headers.get('user-agent') || 'Mozilla/5.0';
     const cf = request.cf || {};
     const budget = createBudget(SETTINGS.budgetMs);
@@ -156,10 +159,11 @@ export default {
         env,
         testing,
         budget,
+        signals: config.signals,
         jar,
         url,
         geo: { country: cf.country, region: cf.regionCode },
-        ip: (testing && url.searchParams.get('ip')) || request.headers.get('cf-connecting-ip'),
+        ip: (testing && testParam(url, 'ip', 'ip')) || request.headers.get('cf-connecting-ip'),
         userAgent,
         isBot: Boolean(cf.botManagement?.verifiedBot) || BOT.test(userAgent),
         session,
@@ -178,6 +182,8 @@ export default {
     Object.assign(trace, {
       family: page.family.mapper,
       consent: decision.consent?.code,
+      consented: decision.consent?.has,
+      region: decision.consent?.region,
       profile: decision.profile && `${decision.profile.kind}:${decision.profile.audience || decision.profile.segment || '-'}`,
       profileSource: decision.profileSource,
       stages: decision.stages,
@@ -245,7 +251,7 @@ export default {
       headers.delete('surrogate-control');
       const secure = url.protocol === 'https:';
       if (vid.isNew) headers.append('set-cookie', visitorCookie(vid.uuid, secure));
-      if (decision.persist && decision.consent?.has && env.PZN_SECRET) {
+      if (decision.persist && !scripted && decision.consent?.has && env.PZN_SECRET) {
         headers.append('set-cookie', await sessionCookie({
           secret: env.PZN_SECRET,
           key,
