@@ -50,6 +50,27 @@ describe('page analytics startup order', () => {
   });
 
   test.each([
+    ['Home|/home', true],
+    ['none', false],
+    ['', false],
+  ])('reserves the campaign breadcrumb row for metadata %s', async (breadcrumb, reservesBreadcrumb) => {
+    getMetadata.mockImplementation((key) => {
+      if (key === 'header') return 'campaign';
+      if (key === 'breadcrumb') return breadcrumb;
+      return '';
+    });
+
+    await jest.isolateModulesAsync(async () => {
+      await import('../../scripts/scripts.js');
+      await flush();
+    });
+
+    const header = document.querySelector('header');
+    expect(header.classList.contains('nav-campaign')).toBe(true);
+    expect(header.classList.contains('nav-has-breadcrumb')).toBe(reservesBreadcrumb);
+  });
+
+  test.each([
     ['', false],
     ['', true],
     ['?visitor-segment=student', false],

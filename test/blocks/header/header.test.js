@@ -252,16 +252,32 @@ describe('decorate – campaign mode', () => {
     expect(block.querySelector('.nav-language')).toBeNull();
   });
 
-  test('campaign nav omits breadcrumbs even when metadata set', async () => {
+  test.each(['', 'none'])('campaign nav omits breadcrumbs when metadata is %s', async (breadcrumb) => {
     getMetadata.mockImplementation((k) => {
       if (k === 'header') return 'campaign';
-      if (k === 'breadcrumb') return 'Home|/home';
+      if (k === 'breadcrumb') return breadcrumb;
       return null;
     });
     loadFragment.mockResolvedValue(buildNavFragment());
     const block = document.createElement('div');
     await decorate(block);
     expect(block.querySelector('.nav-breadcrumb')).toBeNull();
+  });
+
+  test('campaign nav renders existing breadcrumb metadata', async () => {
+    getMetadata.mockImplementation((k) => {
+      if (k === 'header') return 'campaign';
+      if (k === 'breadcrumb') return 'Home|/home';
+      return null;
+    });
+    document.body.innerHTML = '<main><h1>Savings Calculator</h1></main>';
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    expect(block.querySelector('.nav-campaign')).not.toBeNull();
+    expect(block.querySelector('.nav-breadcrumb-list a').getAttribute('href')).toBe('/home');
+    expect(block.querySelector('.nav-breadcrumb-list [aria-current="page"]').textContent).toBe('Savings Calculator');
   });
 });
 

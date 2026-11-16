@@ -380,7 +380,7 @@ function reserveHeaderHeight(header) {
   else if (mode === 'campaign') header.classList.add('nav-campaign');
   else if (getMetadata('section-nav')) header.classList.add('nav-has-section');
   const crumbs = getMetadata('breadcrumb');
-  if (!['none', 'campaign'].includes(mode) && crumbs && crumbs !== 'none') header.classList.add('nav-has-breadcrumb');
+  if (mode !== 'none' && crumbs && crumbs !== 'none') header.classList.add('nav-has-breadcrumb');
 }
 
 async function loadTemplate(main) {
