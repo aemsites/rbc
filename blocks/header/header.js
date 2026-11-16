@@ -476,11 +476,22 @@ function drawerTabs(contact, language) {
 
 function mobileList(list) {
   const ul = el('ul', { class: 'nav-mobile-list' });
+  const currentPath = window.location.pathname.replace(/\/$/, '');
   [...list.children].forEach((li) => {
     const sub = li.querySelector(':scope > ul');
     if (!sub) {
       const link = li.querySelector('a');
-      if (link) ul.append(el('li', { class: 'nav-mobile-link' }, link));
+      if (link) {
+        const href = link.getAttribute('href');
+        if (href && !href.startsWith('#')) {
+          if (link.origin === window.location.origin
+            && !link.hash
+            && link.pathname.replace(/\/$/, '') === currentPath) {
+            link.setAttribute('aria-current', 'page');
+          }
+        }
+        ul.append(el('li', { class: 'nav-mobile-link' }, link));
+      }
       return;
     }
     const trigger = li.querySelector(':scope > p, :scope > a');
@@ -517,6 +528,11 @@ function buildMobileNav(source, label, extras = []) {
   const nav = el('nav', { class: 'nav-mobile' });
   nav.setAttribute('aria-label', label);
   nav.append(ul);
+  let panel = nav.querySelector('[aria-current="page"]')?.closest('.nav-mobile-panel');
+  while (panel) {
+    panel.previousElementSibling.setAttribute('aria-expanded', 'true');
+    panel = panel.parentElement.closest('.nav-mobile-panel');
+  }
   wireAccordion(nav);
   return nav;
 }

@@ -127,7 +127,7 @@ function buildNavFragment({
 /**
  * Build a section fragment consumed by buildSectionNav / buildMobileNav.
  */
-function buildSectionFragment() {
+function buildSectionFragment(mobileLinkHref = '/link') {
   const frag = document.createElement('div');
 
   // section with h2 + h3 + ul → dropdown with column
@@ -172,7 +172,7 @@ function buildSectionFragment() {
 
   // li with plain link
   const mli2 = document.createElement('li');
-  mli2.append(makeLink('/link', 'Link'));
+  mli2.append(makeLink(mobileLinkHref, 'Link'));
   mobUl.append(mli2);
 
   mob.append(mobUl);
@@ -347,6 +347,83 @@ describe('decorate – full nav', () => {
 
     expect(block.querySelector('.nav-section')).not.toBeNull();
     expect(block.querySelector('.nav-mobile')).not.toBeNull();
+  });
+
+  test('marks only the current page in the mobile section nav', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/section-nav' : null));
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(buildSectionFragment(window.location.pathname));
+
+    const block = document.createElement('div');
+    await decorate(block);
+
+    expect(block.querySelector('.nav-mobile-link a[aria-current="page"]')?.textContent).toBe('Link');
+    expect(block.querySelector('.nav-mobile-link a[href="/sub"][aria-current="page"]')).toBeNull();
+  });
+
+  test.each([
+    ['/?tracking=1', true],
+    ['https://other.example/', false],
+    ['/#section', false],
+    ['#section', false],
+    ['/different-page', false],
+    ['http://[', false],
+  ])('checks mobile section link %s against the current page', async (href, current) => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/section-nav' : null));
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(buildSectionFragment(href));
+
+    const block = document.createElement('div');
+    await decorate(block);
+
+    const link = [...block.querySelectorAll('.nav-mobile-link a')].find((a) => a.textContent === 'Link');
+    expect(link.getAttribute('aria-current') === 'page').toBe(current);
+  });
+
+  test('opens the current page ancestor branches without changing accordion behavior', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/section-nav' : null));
+    const fragment = buildSectionFragment();
+    const branch = fragment.querySelector('.mobile > ul > li');
+    const nested = document.createElement('li');
+    const label = document.createElement('p');
+    label.textContent = 'Nested';
+    const nestedList = document.createElement('ul');
+    const currentItem = document.createElement('li');
+    currentItem.append(makeLink(window.location.pathname, 'Current'));
+    nestedList.append(currentItem);
+    nested.append(label, nestedList);
+    branch.querySelector('ul').append(nested);
+    const other = branch.cloneNode(true);
+    other.querySelector('p').textContent = 'Other';
+    other.querySelector('a[href="/"]').setAttribute('href', '/other');
+    branch.after(other);
+    loadFragment.mockResolvedValueOnce(buildNavFragment()).mockResolvedValueOnce(fragment);
+
+    const block = document.createElement('div');
+    await decorate(block);
+    const buttons = [...block.querySelectorAll('.nav-mobile-branch > button')];
+    expect(buttons.map((button) => button.getAttribute('aria-expanded')))
+      .toEqual(['true', 'true', 'false', 'false']);
+    buttons[1].click();
+    expect(buttons[1].getAttribute('aria-expanded')).toBe('false');
+    buttons[1].click();
+    expect(buttons[1].getAttribute('aria-expanded')).toBe('true');
+    buttons[2].click();
+    expect(buttons[0].getAttribute('aria-expanded')).toBe('false');
+    expect(buttons[2].getAttribute('aria-expanded')).toBe('true');
+  });
+
+  test('leaves mobile branches collapsed when there is no current page match', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/section-nav' : null));
+    loadFragment
+      .mockResolvedValueOnce(buildNavFragment())
+      .mockResolvedValueOnce(buildSectionFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-mobile-branch > button').getAttribute('aria-expanded'))
+      .toBe('false');
   });
 
   test('handles null section fragment gracefully', async () => {
