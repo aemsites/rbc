@@ -327,6 +327,42 @@ describe('decorate – expandable', () => {
   });
 
   test.each([
+    '<span class="icon icon-mobile"></span>',
+    '<img src="https://example.com/phone.svg" alt="">',
+    '<picture><img src="https://example.com/phone.svg" alt=""></picture>',
+  ])('uses standalone leading detail artwork instead of cloning the front: %s', async (art) => {
+    const block = buildExpandableBlock(
+      '<p><span class="icon icon-star-circle"></span></p>',
+      '<h3>Snapshot</h3>',
+      `<p>${art}</p><p>Detail copy</p><p><a href="/page">Explore</a></p>`,
+    );
+    await decorate(block);
+    const detail = block.querySelector('.cards-card-detail');
+    expect(detail.querySelectorAll('.cards-card-image')).toHaveLength(1);
+    expect(detail.querySelector('.cards-card-image').innerHTML).toBe(art);
+    expect(detail.querySelector('.icon-star-circle')).toBeNull();
+    expect(block.querySelector('li > .cards-card-image .icon-star-circle')).not.toBeNull();
+    expect(detail.textContent).toContain('Detail copy');
+    expect(detail.querySelector('a').getAttribute('href')).toBe('/page');
+  });
+
+  test.each([
+    '<p><span class="icon icon-mobile"></span> Call us</p>',
+    '<p><a href="/page"><img src="https://example.com/phone.svg" alt=""></a></p>',
+    '<p>Detail copy</p><p><span class="icon icon-mobile"></span></p>',
+  ])('preserves ordinary detail content and clones the front artwork: %s', async (copy) => {
+    const block = buildExpandableBlock(
+      '<p><span class="icon icon-star-circle"></span></p>',
+      '<h3>Snapshot</h3>',
+      copy,
+    );
+    await decorate(block);
+    const detail = block.querySelector('.cards-card-detail');
+    expect(detail.querySelector('.cards-card-image .icon-star-circle')).not.toBeNull();
+    expect(detail.innerHTML).toContain(copy);
+  });
+
+  test.each([
     ['Learn More', 'Close'],
     ['En savoir plus', 'Fermer'],
   ])('uses the localized visible label and keeps an informative accessible name: %s', async (label, closeLabel) => {
