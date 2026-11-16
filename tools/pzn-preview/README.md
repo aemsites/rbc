@@ -7,6 +7,17 @@ visitor (`?pzn-segment=student-c&pzn-region=QC`, `?pzn-ip=…`), so a copied lin
 when opened. The stage worker fronts `main`'s previewed content, so unpublished fragments and
 sheet changes show; branch code doesn't.
 
+Each site previews on the stage worker that fronts its content, picked by host so RBC's code sync
+never needs to change it:
+
+| Site | Stage worker |
+|---|---|
+| `*--rbc--aemsites` and localhost | `rbc-pzn-stage.aem-poc-lab.workers.dev` |
+| `main--crw0-nonprod--rbc` | `dxp-qa.sterbcroyalbank.com` |
+| `main--crw0--rbc` (prod content) | none: production workers ignore test parameters, so the panel only shows slots and client-side preview there |
+
+Add a row to `WORKERS` in `pzn-preview.js` when a site gets a stage worker.
+
 Developers can still show fragments on a `.page` or branch URL by hand with
 `?pzn-variant=<slot>:<fragment>`: `utils/pzn-preview.js` inlines them into their `pzn-slot`
 sections before decoration, the way the worker does. Production hosts ignore the parameter.

@@ -1,8 +1,14 @@
 import { createElement } from '../../utils/dom.js';
 import { previewVariants } from '../../utils/pzn-preview.js';
 
-// the preview worker answers for the sheet's `stage-agent` column (RBC's DEV agents)
-const WORKER = 'https://rbc-pzn-stage.aem-poc-lab.workers.dev';
+// each site previews on the stage worker that fronts its content, answering for the sheet's
+// `stage-agent` column (RBC's DEV agents); RBC's sites sync this code, so it picks by host
+const WORKERS = [
+  [/--crw0-nonprod--rbc\./, 'https://dxp-qa.sterbcroyalbank.com'],
+  [/--rbc--aemsites\.|^localhost$/, 'https://rbc-pzn-stage.aem-poc-lab.workers.dev'],
+];
+// RBC's prod site (crw0) has none: production workers ignore test parameters by design
+const WORKER = WORKERS.find(([host]) => host.test(window.location.hostname))?.[1];
 const AGENT_COLUMN = 'stage-agent';
 const STATE = 'pzn-preview-state';
 const STAGE_TAB = 'pzn-stage';
@@ -732,6 +738,10 @@ async function render() {
   rows = await loadRows();
   renderSlots();
   renderExpress();
+  if (!WORKER) {
+    status('This site has no stage worker, so the panel can\'t preview its decisions. Preview on RBC\'s non-prod site.');
+    return;
+  }
   if (!rows.length) {
     status('This page has no rows in /pzn-config, so the stage worker doesn\'t personalize it.');
     return;
