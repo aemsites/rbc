@@ -50,12 +50,13 @@ describe('page analytics startup order', () => {
   });
 
   test.each([
-    ['campaign', false],
-    ['campaign-with-breadcrumbs', true],
-  ])('reserves the breadcrumb row for header mode %s', async (mode, reservesBreadcrumb) => {
+    ['Home|/home', true],
+    ['none', false],
+    ['', false],
+  ])('reserves the campaign breadcrumb row for metadata %s', async (breadcrumb, reservesBreadcrumb) => {
     getMetadata.mockImplementation((key) => {
-      if (key === 'header') return mode;
-      if (key === 'breadcrumb') return 'Home|/home';
+      if (key === 'header') return 'campaign';
+      if (key === 'breadcrumb') return breadcrumb;
       return '';
     });
 

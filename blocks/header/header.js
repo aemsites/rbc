@@ -561,9 +561,7 @@ export default async function decorate(block) {
   Object.assign(ph, await placeholders);
 
   const pick = (name) => fragment.querySelector(`.${name}`);
-  const headerMode = getMetadata('header');
-  const campaign = ['campaign', 'campaign-with-breadcrumbs'].includes(headerMode);
-  const campaignBreadcrumbs = headerMode === 'campaign-with-breadcrumbs';
+  const campaign = getMetadata('header') === 'campaign';
 
   const nav = el('nav');
   nav.id = 'nav';
@@ -577,7 +575,7 @@ export default async function decorate(block) {
     if (language) main.append(language);
     nav.append(main);
     nav.classList.add('nav-campaign');
-    block.replaceChildren(...[nav, campaignBreadcrumbs && buildBreadcrumbs()].filter(Boolean));
+    block.replaceChildren(...[nav, buildBreadcrumbs()].filter(Boolean));
     return;
   }
 
