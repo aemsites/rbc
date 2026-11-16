@@ -133,10 +133,12 @@ function productBody(product, ph, variant, keys = [], options = {}) {
       <p class="link-wrapper"><a href="${productLink}">${escapeHtml(ph.viewAccount || 'View Account')}</a></p>`;
   }
   if (variant === 'picture') {
+    const authoredHighlights = list?.cloneNode(true);
+    if (authoredHighlights) authoredHighlights.insertAdjacentHTML('beforeend', rate);
     const pricing = monthlyFees(product).rebate ? priceLine(product, ph)
       : `<p>${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${colon} ${escapeHtml(fee?.displayValue)}${feeSup}</p>`;
     return `${cardLabel(product, ph, options.label)}<h3><a href="${productLink}">${name}</a></h3>
-      ${pricing}${note}<ul>${highlights}</ul>
+      ${pricing}${note}${authoredHighlights ? authoredHighlights.outerHTML : `<ul>${highlights}</ul>`}
       <p class="button-wrapper"><a class="button primary" href="${productLink}">${escapeHtml(ph.learnMore || 'Learn More')}</a>${product.applyUrl ? ` <a class="button secondary" href="${safeUrl(product.applyUrl)}">${escapeHtml(cta)}</a>` : ''}</p>`;
   }
   const offerPage = offerLegalPage(product);

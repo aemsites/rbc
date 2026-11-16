@@ -1,6 +1,6 @@
 import decorate from '../../../blocks/cards/cards.js';
 import {
-  getProduct, getProducts, monthlyFees, pickHighlights,
+  getProduct, getProducts, monthlyFees, pickHighlights, keyList,
 } from '../../../utils/products.js';
 import { trackProduct, trackPromotion } from '../../../scripts/ecommerce-analytics.js';
 import { readBlockConfig, createOptimizedPicture } from '../../../scripts/aem.js';
@@ -111,7 +111,9 @@ function productRow(href = '/products/test') {
   const a = document.createElement('a');
   a.setAttribute('href', href);
   a.textContent = href;
-  cell.append(a);
+  const paragraph = document.createElement('p');
+  paragraph.append(a);
+  cell.append(paragraph);
   row.append(cell);
   return row;
 }
@@ -494,6 +496,100 @@ describe('decorate – product', () => {
     const block = buildProductBlock();
     await decorate(block);
     expect(block.querySelector('ul > li')).not.toBeNull();
+  });
+
+  test('keeps the standard trailing link for unmodified promotional highlights', async () => {
+    const highlight = {
+      key: 'bonus-rate',
+      text: 'Get 4.70% interest[[esavings-bonus-rate]] on your savings when you open your first account',
+      url: 'https://www.rbcroyalbank.com/investments/psi/hisa.html',
+    };
+    getProduct.mockResolvedValueOnce({
+      ...MOCK_PRODUCT,
+      path: '/products/another-savings-account',
+    });
+    pickHighlights.mockReturnValueOnce([highlight]);
+    const block = buildProductBlock();
+    await decorate(block);
+    const claimLink = block.querySelector('ul > li a');
+    expect(claimLink.textContent).toBe('on your savings when you open your first account');
+    expect(claimLink.getAttribute('href')).toBe(highlight.url);
+    expect(block.querySelector('ul > li').textContent).toContain('on your savings when you open your first account');
+  });
+
+  test('keeps post-reference links for other product highlights', async () => {
+    const highlight = {
+      key: 'terms',
+      text: 'Details[[ref1]] linked separately',
+      url: '/details',
+    };
+    pickHighlights.mockReturnValueOnce([highlight]);
+    const block = buildProductBlock();
+    await decorate(block);
+    const claimLink = block.querySelector('ul > li a');
+    expect(claimLink.textContent).toBe('linked separately');
+    expect(claimLink.href).toBe('http://localhost/details');
+  });
+
+  test.each(['ul', 'ol'])('picture card accepts authored %s highlights and appends the live-rate field', async (tag) => {
+    getProduct.mockResolvedValueOnce({
+      ...MOCK_PRODUCT,
+      rateFallbackValue: '0.650%',
+      rateLabel: 'Regular Interest Rate',
+      rateRateCode: 'test-rate',
+    });
+    pickHighlights.mockReturnValueOnce([{ text: 'Original shared highlight', url: '/old' }]);
+    const block = buildProductBlock('picture');
+    block.querySelector(':scope > div > div').insertAdjacentHTML(
+      'beforeend',
+      `<${tag}><li><a href="/offer">Authored offer phrase</a><sup><a href="#legal-5" class="footnote">5</a></sup> plain following text</li><li>Currency: Canadian</li></${tag}>`,
+    );
+    await decorate(block);
+    const list = block.querySelector(`.cards-card-body > ${tag}`);
+    expect(list.children).toHaveLength(3);
+    expect(list.firstElementChild.querySelector('a').textContent).toBe('Authored offer phrase');
+    expect(list.firstElementChild.querySelector('a').getAttribute('href')).toBe('/offer');
+    expect(list.firstElementChild.querySelector('a sup')).toBeNull();
+    expect(list.firstElementChild.querySelector('sup a').getAttribute('href')).toBe('#legal-5');
+    expect(list.firstElementChild.lastChild.textContent).toBe(' plain following text');
+    expect(list.textContent).not.toContain('Original shared highlight');
+    expect(list.lastElementChild.textContent).toBe('Regular Interest Rate: 0.650%');
+    expect(list.querySelector('[data-rate-code]').dataset.rateCode).toBe('test-rate');
+    expect(block.querySelectorAll('[data-rate-code]')).toHaveLength(1);
+    expect(trackProduct).toHaveBeenCalledTimes(1);
+    expect(new URL(block.querySelector('a.button.primary').href).pathname).toBe(MOCK_PRODUCT.productPage);
+    expect(new URL(block.querySelector('a.button.secondary').href).pathname).toBe(MOCK_PRODUCT.applyUrl);
+  });
+
+  test('picture card without an authored list keeps shared highlights and one static rate', async () => {
+    getProduct.mockResolvedValueOnce({
+      ...MOCK_PRODUCT, rateFallbackValue: '0.200%', rateLabel: 'Interest rate',
+    });
+    pickHighlights.mockReturnValueOnce([{ text: 'Shared benefit', url: '/benefit' }]);
+    const block = buildProductBlock('picture');
+    await decorate(block);
+    const items = block.querySelectorAll('.cards-card-body > ul > li');
+    expect([...items].map((item) => item.textContent)).toEqual(['Shared benefit', 'Interest rate: 0.200%']);
+  });
+
+  test('authored picture highlights respect selected keys that exclude the rate', async () => {
+    keyList.mockReturnValueOnce(['currency']);
+    getProduct.mockResolvedValueOnce({
+      ...MOCK_PRODUCT, rateFallbackValue: '0.650%', rateLabel: 'Interest rate', rateRateCode: 'test-rate',
+    });
+    const block = buildProductBlock('picture');
+    block.querySelector(':scope > div > div').insertAdjacentHTML('beforeend', '<ul><li>Authored currency</li></ul>');
+    await decorate(block);
+    expect(block.querySelectorAll('.cards-card-body > ul > li')).toHaveLength(1);
+    expect(block.querySelector('[data-rate-code]')).toBeNull();
+  });
+
+  test('authored picture highlights work when no product rate is provided', async () => {
+    const block = buildProductBlock('picture');
+    block.querySelector(':scope > div > div').insertAdjacentHTML('beforeend', '<ul><li>Authored benefit</li></ul>');
+    await decorate(block);
+    expect([...block.querySelectorAll('.cards-card-body > ul > li')].map((li) => li.textContent))
+      .toEqual(['Authored benefit']);
   });
 
   test('product with rateFallbackValue renders rate span', async () => {

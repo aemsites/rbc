@@ -23,10 +23,10 @@ Edge Delivery Services. Read a block first. Omissions are in the repo or known.
 - A PR without a `{branch}--{repo}--{owner}.aem.page/{path}` link is rejected.
 - All committed files are served. Use `.hlxignore`.
 - Skills: `/plugin marketplace add adobe/skills`, then `aem-edge-delivery-services` (24 skills, incl. `docs-search`).
-- When adding a block that accepts structured product references, or changing its
-  reference placement, update the product picker's usage instructions in
-  `tools/product-picker/product-picker.html` and `tools/product-picker/product-picker.js`,
-  plus the supported-block placement guide in `tools/product-picker/README.md`.
+- Do not update the product picker's usage instructions in
+  `tools/product-picker/product-picker.html`, `tools/product-picker/product-picker.js`,
+  or `tools/product-picker/README.md` unless explicitly requested. Keep those
+  instructions focused on the product-picker plugin, not general block authoring.
 - Add/update unit tests where applicable for any work done in this repo.
 
 ## PR issue references
