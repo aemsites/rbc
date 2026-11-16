@@ -1449,6 +1449,44 @@ header .nav-drawer a.nav-action:focus-visible {
     height: 24px;
     fill: none;
   }
+
+  header .nav-drawer .nav-mobile .nav-mobile-panel .nav-mobile-link > a,
+  header .nav-drawer .nav-mobile .nav-mobile-panel .nav-mobile-branch > button {
+    font-weight: 300;
+  }
+
+  header .nav-drawer .nav-mobile > .nav-mobile-list > .nav-mobile-branch > button[aria-expanded="true"],
+  header .nav-drawer .nav-mobile > .nav-mobile-list > .nav-mobile-branch > button[aria-expanded="true"] + .nav-mobile-panel {
+    background-color: #6f6f6f;
+  }
+
+  header .nav-drawer .nav-mobile .nav-mobile-panel .nav-mobile-branch > button[aria-expanded="true"],
+  header .nav-drawer .nav-mobile .nav-mobile-panel .nav-mobile-branch > button[aria-expanded="true"] + .nav-mobile-panel {
+    background-color: #b3b3b3;
+    color: var(--rbc-grey-900);
+  }
+
+  header .nav-drawer .nav-mobile .nav-mobile-panel .nav-mobile-panel .nav-mobile-link > a,
+  header .nav-drawer .nav-mobile .nav-mobile-panel .nav-mobile-panel .nav-mobile-branch > button {
+    color: var(--rbc-grey-900);
+  }
+
+  header .nav-drawer .nav-mobile .nav-mobile-list .nav-mobile-link > a[aria-current="page"] {
+    box-shadow: inset 8px 0 var(--rbc-yellow);
+    font-weight: 500;
+  }
+
+  header .nav-drawer .nav-mobile .nav-mobile-list .nav-mobile-link > a:focus-visible,
+  header .nav-drawer .nav-mobile .nav-mobile-list .nav-mobile-branch > button:focus-visible {
+    outline: 2px solid var(--rbc-white);
+    outline-offset: -2px;
+  }
+
+  header .nav-drawer .nav-mobile .nav-mobile-panel .nav-mobile-branch > button[aria-expanded="true"]:focus-visible,
+  header .nav-drawer .nav-mobile .nav-mobile-panel .nav-mobile-panel .nav-mobile-link > a:focus-visible,
+  header .nav-drawer .nav-mobile .nav-mobile-panel .nav-mobile-panel .nav-mobile-branch > button:focus-visible {
+    outline-color: var(--rbc-grey-900);
+  }
 }
 
 @media (width >=769px) {
