@@ -310,7 +310,13 @@ function decorateDetail(li, detail, ph, front) {
   const title = document.createElement('p');
   title.className = 'cards-card-detail-title';
   title.textContent = heading?.textContent || '';
-  const icon = li.querySelector('.cards-card-image')?.cloneNode(true);
+  const detailArt = detail.firstElementChild;
+  const hasDetailArt = detailArt?.matches('p')
+    && detailArt.children.length === 1
+    && detailArt.firstElementChild.matches('picture, img, .icon')
+    && !detailArt.textContent.trim();
+  const icon = hasDetailArt ? detailArt : li.querySelector('.cards-card-image')?.cloneNode(true);
+  icon?.classList.add('cards-card-image');
   const iconButton = (className, label) => {
     const el = document.createElement('button');
     el.type = 'button';
