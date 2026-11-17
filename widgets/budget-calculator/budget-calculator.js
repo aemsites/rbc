@@ -2,10 +2,12 @@
 export default function decorate(widget) {
   const frame = widget.querySelector('iframe');
   const lang = document.documentElement.lang.startsWith('fr') ? 'fr' : 'en';
-  frame.title = document.querySelector('h1')?.textContent.trim() || '';
+  frame.title = document.querySelector('h1')?.textContent.trim()
+    || (lang === 'fr' ? 'Calculatrice de budget étudiant' : 'Student Budget Calculator');
   frame.src = `${window.hlx.codeBasePath}/widgets/budget-calculator/app/index.html?lang=${lang}`;
   frame.addEventListener('load', () => {
     const win = frame.contentWindow;
+    win.document.querySelector('main').setAttribute('aria-label', frame.title);
     // the design library stretches its wrappers to the viewport, so measure the app root
     const app = win.document.getElementById('root');
     const fit = () => { frame.style.height = `${app.getBoundingClientRect().bottom + win.scrollY}px`; };

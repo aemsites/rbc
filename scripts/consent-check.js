@@ -1,4 +1,5 @@
 import { loadScript } from './aem.js';
+import { createElement } from '../utils/dom.js';
 
 const OT_DOMAIN_ID = '051ec25d-8edf-4043-a57e-af9e3a458709';
 const OT_PRODUCTION_HOST = /(^|\.)rbcroyalbank\.com$/;
@@ -148,6 +149,20 @@ function recoverHandoff() {
   if (!groupsFromCookie() && !pendingOpen) openPreferences();
 }
 
+function decorateConsentBanner() {
+  const banner = document.getElementById('onetrust-banner-sdk');
+  if (!banner) return;
+  if (!banner.hasAttribute('role')) banner.setAttribute('role', 'region');
+  if (banner.getAttribute('role') === 'region' && !banner.hasAttribute('aria-labelledby')) {
+    const label = banner.getAttribute('aria-label');
+    if (label) {
+      // The SDK removes its aria-label on the first Tab; keep the landmark's name available.
+      banner.append(createElement('span', { id: 'onetrust-banner-label', hidden: '' }, label));
+      banner.setAttribute('aria-labelledby', 'onetrust-banner-label');
+    }
+  }
+}
+
 const existingWrapper = window.OptanonWrapper;
 let handlingConsent = false;
 window.OptanonWrapper = function optanonWrapper(...args) {
@@ -178,6 +193,7 @@ window.OptanonWrapper = function optanonWrapper(...args) {
       : active.split(',').includes(CONSENT_GROUPS.personalization));
     onConsentUpdate(consented);
     if (typeof existingWrapper === 'function') existingWrapper.apply(this, args);
+    decorateConsentBanner();
   } finally {
     handlingConsent = false;
   }

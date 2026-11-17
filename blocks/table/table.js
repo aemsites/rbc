@@ -5,11 +5,10 @@
  */
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import swipeTable from '../../utils/table-swipe.js';
+import { createElement } from '../../utils/dom.js';
 
-function buildCell(rowIndex) {
-  const cell = rowIndex ? document.createElement('td') : document.createElement('th');
-  if (!rowIndex) cell.setAttribute('scope', 'col');
-  return cell;
+function buildCell(isHeader) {
+  return createElement(isHeader ? 'th' : 'td', isHeader ? { scope: 'col' } : {});
 }
 
 export default async function decorate(block) {
@@ -25,8 +24,9 @@ export default async function decorate(block) {
     const row = document.createElement('tr');
     if (header && i === 0) thead.append(row);
     else tbody.append(row);
-    [...child.children].forEach((col) => {
-      const cell = buildCell(header ? i : i + 1);
+    [...child.children].forEach((col, j) => {
+      const emptyCorner = i === 0 && j === 0 && !col.innerHTML.trim();
+      const cell = buildCell(header && i === 0 && !emptyCorner);
       const align = col.getAttribute('data-align');
       const valign = col.getAttribute('data-valign');
       if (align) cell.style.textAlign = align;
@@ -40,7 +40,7 @@ export default async function decorate(block) {
 
   // stack: on small screens each row becomes a card, so every value carries its column name
   if (header && block.classList.contains('stack')) {
-    const labels = [...thead.querySelectorAll('th')].map((th) => th.textContent.trim());
+    const labels = [...(thead.rows[0]?.cells || [])].map((cell) => cell.textContent.trim());
     tbody.querySelectorAll('tr').forEach((row) => [...row.cells].forEach((cell, i) => {
       if (i && labels[i]) cell.dataset.label = labels[i];
     }));

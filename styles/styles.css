@@ -505,6 +505,10 @@ a:has(> sup:only-child) {
   text-decoration: none;
 }
 
+main .default-content-wrapper > p:not(.button-wrapper, .link-wrapper) a:any-link:not(.button, .footnote, .link, .tooltip-trigger, [role="button"], sup a, :has(> sup:only-child)) {
+  text-decoration: underline;
+}
+
 /* buttons */
 p.button-wrapper {
   display: flex;

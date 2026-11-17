@@ -1,4 +1,31 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import decorate from '../../../blocks/columns/columns.js';
+
+describe('checklist inline-link styles', () => {
+  const css = readFileSync(resolve(__dirname, '../../../blocks/columns/columns.css'), 'utf8');
+
+  test.each([
+    ['<li>Access to <a href="/advisor">MyAdvisor</a></li>', true],
+    ['<li><strong>Set up <a href="/save">Save Matic</a> to save</strong></li>', true],
+    ['<li>Un <a href="/save" data-external>Plan Épargne-MATIQUE<svg></svg></a></li>', true],
+    ['<li><a href="/apply" class="button">Apply</a></li>', false],
+    ['<li>Interest<sup><a href="#legal-1" class="footnote">1</a></sup></li>', false],
+    ['<li><a href="/more" class="link">Learn more</a></li>', false],
+    ['<li><span>Not a link</span></li>', false],
+  ])('underlines checklist copy without changing controls: %s', (html, underlined) => {
+    const rule = css.match(/([^{}]+)\{\s*text-decoration:\s*underline;\s*\}/);
+    expect(rule).not.toBeNull();
+    const block = document.createElement('div');
+    block.className = 'columns checklist';
+    block.innerHTML = `<ul>${html}</ul>`;
+    expect(block.querySelectorAll(rule[1].trim()).length > 0).toBe(underlined);
+    block.classList.remove('checklist');
+    expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
+    block.className = 'cards checklist';
+    expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
+  });
+});
 
 // columns.js uses IntersectionObserver for the slide-in feature
 let ioCallback;

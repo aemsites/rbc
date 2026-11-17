@@ -18,6 +18,7 @@ main > .section.branch-finder-container {
 
 .branch-finder {
   width: 100%;
+  min-width: 0;
   max-width: 480px;
   padding: var(--space-xl);
   background-color: var(--rbc-white);
@@ -38,6 +39,7 @@ main > .section.branch-finder-container {
 }
 
 .branch-finder fieldset {
+  min-width: 0;
   margin: 0 0 var(--space-l);
   border: 0;
   padding: 0;

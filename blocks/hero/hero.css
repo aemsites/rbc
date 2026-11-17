@@ -77,6 +77,14 @@ main > .section.hero-container:has(
   font-weight: 400;
 }
 
+.hero .hero-copy p:not(.button-wrapper, .link-wrapper) a:any-link:not(.button, .footnote, .link) {
+  text-decoration: underline;
+}
+
+.hero .hero-copy h2 a.footnote {
+  color: inherit;
+}
+
 .hero :is(h1, h2, h3) em {
   font-style: normal;
   color: var(--rbc-yellow);
