@@ -8,6 +8,14 @@ describe('isPrice', () => {
   test('matches spaced prefix format', () => expect(isPrice('$ 10')).toBe(true));
   test('matches suffix dollar-amount format', () => expect(isPrice('4 $')).toBe(true));
   test('matches $0', () => expect(isPrice('$0')).toBe(true));
+  test.each(['HK$0', 'US$3', '€0', '£0', '0,00 HKD', '0,00 €', '0,00 £', '3,00 $ US'])(
+    'matches foreign currency amount %s',
+    (value) => expect(isPrice(value)).toBe(true),
+  );
+  test.each(['As low as $4', '6 debits', '1 RBC account'])(
+    'rejects %s',
+    (value) => expect(isPrice(value)).toBe(false),
+  );
   test('rejects plain text', () => expect(isPrice('Free')).toBe(false));
   test('rejects empty string', () => expect(isPrice('')).toBe(false));
   test('returns false with no argument', () => expect(isPrice()).toBe(false));
