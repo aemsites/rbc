@@ -142,10 +142,6 @@ export const zeroPrice = () => new Intl.NumberFormat(getMetadata('lang') || 'en-
 
 export const isRebateFee = (fee) => /value program|programme valeur/i.test(fee.label);
 
-// the Value Program fee can cite seniors-rebate too, so only a fee of its own counts
-export const seniorsFee = (product) => product.fees.slice(1)
-  .find((fee) => !isRebateFee(fee) && keyList({ textContent: fee.footnotes }).includes('seniors-rebate'));
-
 const onOwnPage = (product) => {
   const path = (value) => String(value || '').replace(/(\.html|\/)$/, '');
   return path(product?.productPage) === path(window.location.pathname);

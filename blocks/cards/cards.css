@@ -820,6 +820,7 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   color: var(--rbc-grey-600);
   font-size: var(--body-font-size-xs);
   text-align: center;
+  font-weight: 400;
 }
 
 .cards.product .cards-product-price strong {
@@ -842,21 +843,8 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   column-gap: var(--space-xs);
 }
 
-.cards.product .cards-product-price-split > .cards-product-amount,
-.cards.product .cards-product-price-split > .cards-product-regular {
+.cards.product .cards-product-price-split > .cards-product-amount {
   justify-self: end;
-}
-
-.cards.product .cards-product-regular {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.cards.product .cards-product-seniors {
-  font-size: var(--body-font-size-xs);
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 .cards.product .cards-product-ribbon {

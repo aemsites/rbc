@@ -1,6 +1,6 @@
 import linkFootnotes, {
   normalizeLabel, legalId, footnoteSup, expandRefs, stripRefs, refIds,
-  resolveRefLinks, revealLegalHash,
+  resolveRefLinks, revealLegalHash, expandAuthoredRefs,
 } from '../../utils/footnotes.js';
 
 // ── normalizeLabel ───────────────────────────────────────────────────────────
@@ -332,6 +332,20 @@ describe('linkFootnotes', () => {
 
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  test('leaves [[id]] markers in product cards for the block to resolve', () => {
+    document.body.innerHTML = '<div class="disclaimers"><ul><li data-label="1" data-id="a">A</li></ul></div><div id="root"><p>Fee[[a]]</p><div class="cards product"><p>Seniors[[b]]</p></div></div>';
+    linkFootnotes(document.getElementById('root'));
+    expect(document.querySelector('#root > p sup a.footnote').textContent).toBe('1');
+    expect(document.querySelector('.cards.product p').textContent).toBe('Seniors[[b]]');
+  });
+
+  test('expandAuthoredRefs falls back to the given record page', () => {
+    document.body.innerHTML = '<div id="root"><p>Seniors[[b,c]]</p></div>';
+    expect(expandAuthoredRefs(document.getElementById('root'), '/products/day')).toBe(1);
+    const refs = [...document.querySelectorAll('#root a[data-ref]')];
+    expect(refs.map((a) => [a.dataset.ref, a.dataset.page])).toEqual([['b', '/products/day'], ['c', '/products/day']]);
   });
 
   test('wraps a matching sup text with a footnote link', () => {
