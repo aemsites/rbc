@@ -6,11 +6,11 @@ import {
 } from '../../utils/dom.js';
 import { decorateIcons } from '../../scripts/scripts.js';
 import {
-  footnoteSup, expandRefs, stripRefs, refIds, resolveRefLinks,
+  footnoteSup, expandRefs, stripRefs, refIds, resolveRefLinks, expandAuthoredRefs,
 } from '../../utils/footnotes.js';
 import {
   getProduct, getProducts, monthlyFees, pickHighlights, keyList, offerLegalPage, isPrice, zeroPrice,
-  calculatorLink, cardFootnotes, rebateFootnotes as rebateNote, seniorsFee,
+  calculatorLink, cardFootnotes, rebateFootnotes as rebateNote,
 } from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
@@ -36,7 +36,7 @@ function offerLink(product, text) {
 }
 
 // unit 'label' spells out the fee under the amount ("monthly fee") instead of "/mo" beside it
-function priceLine(product, ph, unit, seniors) {
+function priceLine(product, ph, unit) {
   const {
     regular, rebate, regularFootnotes, rebateFootnotes,
   } = monthlyFees(product);
@@ -47,11 +47,7 @@ function priceLine(product, ph, unit, seniors) {
   const amount = (value, footnotes) => (unit === 'label'
     ? `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong><span class="cards-product-unit">${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${sup(footnotes)}</span></span>`
     : `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong>${per(value)}${sup(footnotes)}</span>`);
-  const senior = seniors && seniorsFee(product);
-  const regularAmount = senior
-    ? `<span class="cards-product-regular">${amount(price, regularFootnotes)}
-      <span class="cards-product-seniors">${escapeHtml(senior.displayValue)}${per(senior.displayValue)} ${escapeHtml(ph.forSeniors || 'for seniors 65+')}${sup(senior.footnotes)}</span></span>`
-    : amount(price, regularFootnotes);
+  const regularAmount = amount(price, regularFootnotes);
   if (!rebate || rebate === regular) return `<p class="cards-product-price">${regularAmount}</p>`;
   return `<p class="cards-product-price cards-product-price-split">${regularAmount}
     <em class="cards-product-or">${escapeHtml(ph.or || 'or')}</em>
@@ -154,9 +150,10 @@ function productBody(product, ph, variant, keys = [], options = {}) {
     <p class="link-wrapper"><a href="${productLink}">${escapeHtml(ph.viewMoreAccountBenefits || 'View More Account Benefits')}</a></p>`;
   const ribbon = eyebrow.find((el) => labelKind(el) === 'tag');
   const lead = eyebrow.filter((el) => el !== ribbon);
+  const priceNotes = (options.priceNotes || []).map((el) => `<p class="cards-product-note">${el.innerHTML}</p>`).join('');
   return `${ribbon ? `<p class="cards-product-ribbon">${escapeHtml(ribbon.textContent.trim())}</p>` : ''}${lead.length ? outer(lead) : cardLabel(product, ph, options.label)}<h3>${name}</h3>
     ${lines.length ? outer(lines) : `<p>${escapeHtml(product.tagline)}</p>`}${list ? list.outerHTML : `<ul>${highlights}</ul>`}
-    ${waiverLines(product, ph, options.all || [])}${badge}${caption}${priceLine(product, ph, options.unit, options.seniors)}${note}${actions}`;
+    ${waiverLines(product, ph, options.all || [])}${badge}${caption}${priceLine(product, ph, options.unit)}${priceNotes}${note}${actions}`;
 }
 
 const CONFIG_KEYS = ['category', 'persona', 'cta'];
@@ -188,14 +185,13 @@ async function renderProductRows(block) {
     label: block.classList.contains('no-label') ? 'none' : undefined,
     offer: !block.classList.contains('no-offer'),
     unit: block.classList.contains('yellow-eyebrow') ? 'label' : undefined,
-    seniors: block.classList.contains('seniors'),
     all: await getProducts(),
   };
   const productLink = (row) => row.firstElementChild?.querySelector('a[href*="/products/"]');
   const rows = [...block.children].filter((row) => {
     const a = productLink(row);
     const alone = a?.parentElement.textContent.trim() === a?.textContent.trim();
-    return a && alone && row.children.length <= 2;
+    return a && alone && row.children.length <= 3;
   });
   if (!rows.length) return records;
   const ph = await fetchLocalPlaceholders();
@@ -205,7 +201,11 @@ async function renderProductRows(block) {
     const link = productLink(row);
     const product = await getProduct(link.getAttribute('href'));
     if (!product) { row.remove(); return; }
+    expandAuthoredRefs(row, product.productPage);
     records.set(row, { product });
+    const priceCell = row.children[2];
+    const priceLines = priceCell?.children.length ? [...priceCell.children] : [priceCell];
+    const priceNotes = priceLines.filter((el) => el?.textContent.trim());
     const extras = rowExtras(row.firstElementChild, link);
     // the highlight-keys cell can also hold no-offer, hiding this card's offer only
     const cellWords = keyList(row.children[1]);
@@ -237,7 +237,9 @@ async function renderProductRows(block) {
       return;
     }
     const body = document.createElement('div');
-    body.innerHTML = productBody(product, ph, variant, keys, { ...options, offer, extras });
+    body.innerHTML = productBody(product, ph, variant, keys, {
+      ...options, offer, extras, priceNotes,
+    });
     records.set(row, { product, badge: body.querySelector('p.cards-product-badge') });
     if (variant !== 'compact') body.dataset.category = product.category;
     row.replaceChildren(body);
@@ -250,6 +252,7 @@ async function renderProductRows(block) {
       else row.prepend(image);
     }
   }));
+  expandAuthoredRefs(block);
   await resolveRefLinks(block);
   return records;
 }

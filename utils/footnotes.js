@@ -215,23 +215,31 @@ export function revealLegalHash() {
   if (li?.closest('.disclaimers')) reveal(li);
 }
 
-function expandAuthoredRefs(root) {
+/**
+ * Turns authored [[id]] markers under root into footnote refs, left for resolveRefLinks.
+ * @param {Element} root the content to scan
+ * @param {string} [page] record page to fall back to when this page doesn't list an id
+ * @param {string} [skip] selector for content whose markers are left alone
+ * @returns {number} how many text nodes carried markers
+ */
+export function expandAuthoredRefs(root, page, skip = '.disclaimers') {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (node.textContent.includes('[[') && !node.parentElement.closest('.disclaimers')) nodes.push(node);
+    if (node.textContent.includes('[[') && !node.parentElement.closest(skip)) nodes.push(node);
   }
   nodes.forEach((node) => {
     const template = document.createElement('template');
-    template.innerHTML = expandRefs(escapeHtml(node.textContent));
+    template.innerHTML = expandRefs(escapeHtml(node.textContent), page);
     node.replaceWith(template.content);
   });
-  if (nodes.length) resolveRefLinks(root);
+  return nodes.length;
 }
 
 export default function linkFootnotes(root) {
-  expandAuthoredRefs(root);
+  // product cards resolve their rows' markers against each row's product page
+  if (expandAuthoredRefs(root, undefined, '.disclaimers, .cards.product')) resolveRefLinks(root);
   root.querySelectorAll('sup a[href], a[href]:has(> sup)').forEach((a) => {
     if (!isOtherPageLegal(a)) return;
     a.target = '_blank';

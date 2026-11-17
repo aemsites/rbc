@@ -1,6 +1,6 @@
 import {
   isPrice, keyList, pickHighlights, monthlyFees, isCreditCard, offerLegalPage,
-  fetchProducts, getProduct, getProducts, zeroPrice, offerCells, cardStats, seniorsFee,
+  fetchProducts, getProduct, getProducts, zeroPrice, offerCells, cardStats,
 } from '../../utils/products.js';
 
 describe('isPrice', () => {
@@ -98,21 +98,6 @@ describe('monthlyFees', () => {
     expect(result.regularFootnotes).toBe('note-1');
     expect(result.rebateFootnotes).toBe('note-2');
   });
-});
-
-describe('seniorsFee', () => {
-  const fee = (label, footnotes) => ({ label, footnotes, displayValue: label });
-  test('is the seniors fee row, not the Value Program row that also cites it', () => {
-    const product = {
-      fees: [
-        fee('Monthly fee', 'monthly-fee-charged'),
-        fee('Monthly fee with Value Program Rebate', 'monthly-fee-charged, seniors-rebate'),
-        fee('Monthly fee with Seniors Rebate', 'seniors-rebate'),
-      ],
-    };
-    expect(seniorsFee(product).label).toBe('Monthly fee with Seniors Rebate');
-  });
-  test('is undefined without one', () => expect(seniorsFee({ fees: [fee('Monthly fee', '')] })).toBeUndefined());
 });
 
 describe('isCreditCard', () => {

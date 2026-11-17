@@ -1,6 +1,6 @@
 import decorate from '../../../blocks/cards/cards.js';
 import {
-  getProduct, getProducts, monthlyFees, pickHighlights, seniorsFee,
+  getProduct, getProducts, monthlyFees, pickHighlights,
 } from '../../../utils/products.js';
 import { trackProduct, trackPromotion } from '../../../scripts/ecommerce-analytics.js';
 import { readBlockConfig, createOptimizedPicture } from '../../../scripts/aem.js';
@@ -22,7 +22,6 @@ jest.mock('../../../utils/products.js', () => ({
   zeroPrice: jest.fn(() => '$0.00'),
   calculatorLink: jest.fn(() => null),
   cardFootnotes: jest.fn((fee) => fee?.footnotes || ''),
-  seniorsFee: jest.fn(() => undefined),
   rebateFootnotes: jest.fn((product, own) => own),
 }));
 
@@ -32,6 +31,7 @@ jest.mock('../../../utils/footnotes.js', () => ({
   stripRefs: jest.fn((text) => text || ''),
   refIds: jest.fn(() => ''),
   resolveRefLinks: jest.fn(() => Promise.resolve()),
+  expandAuthoredRefs: jest.fn(() => 0),
 }));
 
 jest.mock('../../../scripts/scripts.js', () => ({
@@ -531,15 +531,28 @@ describe('decorate – product', () => {
     expect(li.querySelector('.cards-product-category').textContent).toBe('Chequing');
   });
 
-  test('the seniors variant shows the seniors fee under the price', async () => {
-    seniorsFee.mockReturnValue({ displayValue: '$12.95', footnotes: 'seniors-rebate' });
-    const plain = buildProductBlock();
-    await decorate(plain);
-    expect(plain.querySelector('.cards-product-seniors')).toBeNull();
-    const seniors = buildProductBlock('seniors');
-    await decorate(seniors);
-    expect(seniors.querySelector('.cards-product-regular .cards-product-seniors').textContent).toContain('$12.95 for seniors 65+');
-    seniorsFee.mockReturnValue(undefined);
+  test('a third cell puts its lines under the price, above the record note', async () => {
+    getProduct.mockResolvedValueOnce({ ...MOCK_PRODUCT, note: 'Record note' });
+    const block = buildProductBlock();
+    const row = block.firstElementChild;
+    row.append(document.createElement('div'), document.createElement('div'));
+    row.lastElementChild.innerHTML = '<p>$12.95/mo for seniors 65+</p>';
+    await decorate(block);
+    const notes = [...block.querySelectorAll('.cards-product-price ~ .cards-product-note')];
+    expect(notes.map((p) => p.textContent)).toEqual(['$12.95/mo for seniors 65+', 'Record note']);
+    expect(block.querySelector('.cards-product-head').textContent).toContain('A great account');
+  });
+
+  test('a third cell holding bare text works too, and an empty one adds nothing', async () => {
+    const block = buildProductBlock();
+    const empty = productRow();
+    [block.firstElementChild, empty].forEach((row) => row.append(document.createElement('div'), document.createElement('div')));
+    block.firstElementChild.lastElementChild.textContent = 'For seniors';
+    block.append(empty);
+    await decorate(block);
+    const [first, second] = block.querySelectorAll('ul > li');
+    expect(first.querySelector('.cards-product-note').textContent).toBe('For seniors');
+    expect(second.querySelector('.cards-product-note')).toBeNull();
   });
 
   test('calls getProduct and renders a ul', async () => {
