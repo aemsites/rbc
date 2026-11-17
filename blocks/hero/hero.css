@@ -83,6 +83,7 @@ main > .section.hero-container:has(
 
 .hero .hero-copy h2 a.footnote {
   color: inherit;
+  text-decoration: underline;
 }
 
 .hero :is(h1, h2, h3) em {

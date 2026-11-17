@@ -37,8 +37,8 @@ describe('hero heading-footnote styles', () => {
     ['<p>Offer details<sup><a href="#legal-1" class="footnote">1</a></sup></p>', false],
     ['<h3>Other heading<sup><a href="#legal-1" class="footnote">1</a></sup></h3>', false],
     ['<h2><a href="/offer">Offer</a></h2>', false],
-  ])('inherits heading color only for H2 legal markers: %s', (html, inherits) => {
-    const rule = css.match(/(\.hero \.hero-copy h2 a\.footnote)\s*\{\s*color:\s*inherit;\s*\}/);
+  ])('inherits heading color and underlines only H2 legal links: %s', (html, inherits) => {
+    const rule = css.match(/(\.hero \.hero-copy h2 a\.footnote)\s*\{\s*color:\s*inherit;\s*text-decoration:\s*underline;\s*\}/);
     expect(rule).not.toBeNull();
     const block = document.createElement('div');
     block.className = 'hero';
