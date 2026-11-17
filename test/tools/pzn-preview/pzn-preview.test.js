@@ -216,7 +216,7 @@ test('asks the worker with a string URL, since RBC wraps fetch and splits its fi
   }
 });
 
-test('previews a client-side (Express) arm on any page with slots, even outside the sheet', async () => {
+test('offers Static and Express tabs on any page with slots, even outside the sheet', async () => {
   window.history.replaceState({}, '', '/personal?utm_source=x&pzn-variant=hero:d2d');
   document.body.innerHTML = `<main><div data-pzn-slot="hero" data-pzn-hisa="/fragments/pzn/savings-hero/hisa"
     data-pzn-d2d="/fragments/pzn/savings-hero/d2d" data-pzn-decided data-pzn-applied="/fragments/pzn/savings-hero/d2d"></div>
@@ -229,21 +229,33 @@ test('previews a client-side (Express) arm on any page with slots, even outside 
     expect(toggle()).toBe(true);
     await flush();
     const root = document.getElementById('pzn-preview').shadowRoot;
-    const express = root.querySelector('.pzn-express');
-    // no sheet rows, so the worker has nothing here, but Express still can
-    expect(root.querySelector('.pzn-status').textContent).toMatch(/stage worker doesn't personalize/);
-    expect(express.hidden).toBe(false);
-    expect(express.open).toBe(true);
-    // its section tabs are never preselected, since the worker skips the page
-    expect([...root.querySelectorAll('.pzn-slot-list li > button')].map((b) => b.textContent)).toEqual(['hero']);
-    // the slot's own variants, from its section metadata, with the one this tab shows selected
-    const fragment = root.querySelector('[name="express-fragment"]');
-    expect([...fragment.options].map((o) => [o.value, o.textContent]))
-      .toEqual([['', 'Choose a fragment'], ['hero:hisa', 'hero · hisa'], ['hero:d2d', 'hero · d2d']]);
-    expect(fragment.value).toBe('hero:d2d');
-    fragment.value = 'hero:hisa';
-    fragment.dispatchEvent(new Event('change'));
-    expect(root.querySelector('.pzn-express-show').getAttribute('href')).toBe('/personal?utm_source=x&pzn-variant=hero:hisa');
+    // no sheet rows, so the worker has nothing here: Static and Express only, Static first
+    expect(root.querySelector('.pzn-status').textContent).toBe('');
+    const tabs = () => [...root.querySelectorAll('[role="tab"]')].filter((t) => !t.hidden)
+      .map((t) => [t.dataset.tab, t.getAttribute('aria-selected')]);
+    expect(tabs()).toEqual([['static', 'true'], ['express', 'false']]);
+    expect(root.querySelector('.pzn-static').hidden).toBe(false);
+    expect(root.querySelector('.pzn-express').hidden).toBe(true);
+    // its section tabs are never preselected, since the worker skips the page; the slot says
+    // what this tab shows
+    expect([...root.querySelectorAll('.pzn-slot-list li')].map((li) => [...li.children].slice(0, 2)
+      .map((c) => c.textContent))).toEqual([['hero', '→ d2d']]);
+    // a picker per slot from its section metadata, one for the tabs, each showing this tab's pick
+    const pickers = () => [...root.querySelectorAll('.pzn-static-slots select')]
+      .map((sel) => [sel.dataset.slot, sel.value, [...sel.options].map((o) => o.value)]);
+    expect(pickers()).toEqual([['hero', 'd2d', ['', 'hisa', 'd2d']], ['tab', '', ['', 'all']]]);
+    const [hero, tab] = root.querySelectorAll('.pzn-static-slots select');
+    hero.value = 'hisa';
+    hero.dispatchEvent(new Event('change'));
+    expect(root.querySelector('.pzn-static-show').getAttribute('href')).toBe('/personal?utm_source=x&pzn-variant=hero:hisa');
+    tab.value = 'all';
+    tab.dispatchEvent(new Event('change'));
+    expect(root.querySelector('.pzn-static-show').getAttribute('href')).toBe('/personal?utm_source=x&pzn-variant=hero:hisa,tab:all');
+    // the Express tab, remembered for the session
+    root.querySelector('[data-tab="express"]').click();
+    expect(tabs()).toEqual([['static', 'false'], ['express', 'true']]);
+    expect(root.querySelector('.pzn-static').hidden).toBe(true);
+    expect(JSON.parse(sessionStorage.getItem('pzn-preview-state')).tab).toBe('express');
     // what Conductrics is forcing in this tab, and what the slot ended up with
     expect(root.querySelector('[name="express-agent"]').value).toBe('a-express');
     expect(root.querySelector('[name="express-arm"]').value).toBe('D');
@@ -269,7 +281,7 @@ test('lists the page\'s slots, then what the decision put in each', async () => 
   document.body.innerHTML = `<main>
     <div data-pzn-slot="hero" data-pzn-student="/fragments/pzn/hero/student" data-pzn-prospect="/fragments/pzn/hero/prospect"></div>
     <div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles/"></div>
-    <div class="tabs sections"><a data-opens="default"></a><a data-opens="student"></a></div>
+    <div class="tabs sections"><a data-opens="default"></a><a data-opens="help-me-choose"></a></div>
     <div class="tabs vertical"><a data-opens="step-1"></a></div></main>`;
   const trace = {
     variants: { hero: 'prospect', tiles: 'prospect', tab: 'newcomer' },
@@ -291,7 +303,7 @@ test('lists the page\'s slots, then what the decision put in each', async () => 
     expect(slots()).toEqual([
       ['hero', '', 'student, prospect'],
       ['tiles', '', 'folder /fragments/pzn/tiles'],
-      ['tab', '', 'tabs default, student'],
+      ['tab', '', 'tabs default, help-me-choose'],
     ]);
     // each fragment opens in DA's editor, a folder in its listing
     expect([...root.querySelectorAll('.pzn-slot-about a')].map((a) => a.href)).toEqual([
@@ -301,6 +313,9 @@ test('lists the page\'s slots, then what the decision put in each', async () => 
     ]);
     // every sheet row's slot is on this page
     expect(root.querySelector('.pzn-unslotted').hidden).toBe(true);
+    // the worker decides every slot of a page in the sheet, so Express has nothing to fill
+    expect([...root.querySelectorAll('[role="tab"]')].filter((t) => !t.hidden).map((t) => t.dataset.tab))
+      .toEqual(['server', 'static']);
 
     // only the window scrolls, so a carousel holding the slot keeps its place
     Element.prototype.animate = jest.fn(() => ({}));
@@ -351,7 +366,9 @@ test('lists the page\'s slots, then what the decision put in each', async () => 
 
 test('warns when the sheet targets a slot the page doesn\'t have', async () => {
   window.history.replaceState({}, '', '/personal');
-  document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
+  // like chequing-accounts: section tabs, but no tab row and no Help me choose tab to preselect
+  document.body.innerHTML = `<main><div data-pzn-slot="hero"></div>
+    <div class="tabs sections"><a data-opens="all"></a><a data-opens="student"></a></div></main>`;
   const originalFetch = global.fetch;
   global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
   try {
@@ -361,6 +378,35 @@ test('warns when the sheet targets a slot the page doesn\'t have', async () => {
     const root = document.getElementById('pzn-preview').shadowRoot;
     expect(root.querySelector('.pzn-unslotted').hidden).toBe(false);
     expect(root.querySelector('.pzn-unslotted').textContent).toMatch(/rows for tiles, but this page has no such slot/);
+    expect([...root.querySelectorAll('.pzn-slot-list li > button')].map((b) => b.textContent)).toEqual(['hero']);
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('offers a folder slot every fragment name the sheet can produce, to show without the worker', async () => {
+  window.history.replaceState({}, '', '/personal');
+  document.body.innerHTML = '<main><div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles"></div></main>';
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    // a page in the sheet, on a site with a stage worker, starts on Server side; a folder slot
+    // is the worker's, so there's no Express tab
+    expect([...root.querySelectorAll('[role="tab"]')].filter((t) => !t.hidden)
+      .map((t) => [t.dataset.tab, t.getAttribute('aria-selected')]))
+      .toEqual([['server', 'true'], ['static', 'false']]);
+    expect(root.querySelector('.pzn-server').hidden).toBe(false);
+    const tiles = root.querySelector('.pzn-static-slots select');
+    // the tiles row's names for its audience, and the prospect test's banner, which fills any slot
+    expect([...tiles.options].map((o) => o.value)).toEqual(['', 'prospect', 'student-offer-driven']);
+    tiles.value = 'student-offer-driven';
+    tiles.dispatchEvent(new Event('change'));
+    expect(root.querySelector('.pzn-static-show').getAttribute('href')).toBe('/personal?pzn-variant=tiles:student-offer-driven');
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;
