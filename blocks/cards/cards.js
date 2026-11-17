@@ -407,11 +407,7 @@ export default async function decorate(block) {
     });
   }
   ul.querySelectorAll('h2, h3, h4, h5, h6').forEach((heading) => {
-    const title = document.createElement('p');
-    title.className = `cards-card-title ${heading.tagName.toLowerCase()}`;
-    if (heading.id) title.id = heading.id;
-    title.append(...heading.childNodes);
-    heading.replaceWith(title);
+    heading.classList.add('cards-card-title', heading.tagName.toLowerCase());
   });
   block.replaceChildren(ul);
 

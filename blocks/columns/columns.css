@@ -359,6 +359,10 @@
   margin-top: var(--space-s);
 }
 
+.columns.checklist li a:any-link:not(.button, .footnote, .link) {
+  text-decoration: underline;
+}
+
 .columns.numbered {
   counter-reset: columns-row;
 }

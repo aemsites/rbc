@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import decorate from '../../../blocks/branch-finder/branch-finder.js';
 import { getMetadata } from '../../../scripts/aem.js';
 
@@ -16,6 +18,31 @@ describe('branch-finder decorate — smoke test', () => {
   afterEach(() => {
     jest.restoreAllMocks();
     getMetadata.mockImplementation((key) => (key === 'lang' ? 'en-CA' : null));
+  });
+
+  describe('branch-finder narrow layout', () => {
+    test('allows the card and fieldset to shrink below their intrinsic widths', async () => {
+      const style = document.createElement('style');
+      style.textContent = readFileSync(
+        resolve(__dirname, '../../../blocks/branch-finder/branch-finder.css'),
+        'utf8',
+      );
+      const block = makeBlock();
+      block.className = 'branch-finder';
+      await decorate(block);
+      document.head.append(style);
+      document.body.append(block);
+
+      try {
+        expect(getComputedStyle(block).minWidth).toBe('0');
+        expect(getComputedStyle(block.querySelector('fieldset')).minWidth).toBe('0');
+        expect(block.querySelector('input[name="postal"]')).not.toBeNull();
+        expect(block.querySelector('button[type="submit"]').textContent).toBe('Search');
+      } finally {
+        style.remove();
+        block.remove();
+      }
+    });
   });
 
   test('does not throw with a minimal block', async () => {

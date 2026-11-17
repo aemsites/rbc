@@ -156,12 +156,13 @@ describe('decorate – plain cards', () => {
     expect(block.querySelector('.cards-card-body')).not.toBeNull();
   });
 
-  test('headings are converted to .cards-card-title paragraphs', async () => {
+  test('headings retain their semantic level and title styling classes', async () => {
     const block = buildBlock([], '<h3>My Title</h3><p>Body</p>');
     await decorate(block);
     const title = block.querySelector('.cards-card-title');
     expect(title).not.toBeNull();
-    expect(title.tagName).toBe('P');
+    expect(title.tagName).toBe('H3');
+    expect(title.classList.contains('h3')).toBe(true);
     expect(title.textContent).toBe('My Title');
   });
 
@@ -170,6 +171,48 @@ describe('decorate – plain cards', () => {
     await decorate(block);
     const title = block.querySelector('.cards-card-title.h2');
     expect(title).not.toBeNull();
+    expect(title.tagName).toBe('H2');
+  });
+
+  test.each(['h2', 'h3', 'h4', 'h5', 'h6'])('preserves the authored %s node, attributes, and legal reference', async (tag) => {
+    const block = buildBlock([], `<${tag} id="benefit" class="authored" lang="fr">Avion <sup><a href="#legal-1" class="footnote">1</a></sup></${tag}><p>Body</p>`);
+    const heading = block.querySelector(tag);
+    const reference = heading.querySelector('a');
+
+    await decorate(block);
+
+    expect(block.querySelector('.cards-card-title')).toBe(heading);
+    expect(heading.tagName.toLowerCase()).toBe(tag);
+    expect(heading.classList.contains('authored')).toBe(true);
+    expect(heading.id).toBe('benefit');
+    expect(heading.lang).toBe('fr');
+    expect(heading.querySelector('a')).toBe(reference);
+    expect(reference.getAttribute('href')).toBe('#legal-1');
+  });
+
+  test('retains the two Value Program H3 headings before a following H4', async () => {
+    const page = document.createElement('main');
+    const block = buildBlock(
+      [],
+      '<h3>Earn Avion points</h3><p>Earn points on debit.</p>',
+      '<h3>Save on monthly fees</h3><p>No minimum balance needed.</p>',
+    );
+    page.innerHTML = '<h2>More Rewards. More Savings. Every Day.</h2>';
+    page.append(block);
+    const next = document.createElement('h4');
+    next.textContent = 'The best part?';
+    page.append(next);
+
+    await decorate(block);
+
+    expect([...page.querySelectorAll('h2, h3, h4')].map((h) => h.tagName))
+      .toEqual(['H2', 'H3', 'H3', 'H4']);
+  });
+
+  test('does not infer headings from plain card text', async () => {
+    const block = buildBlock([], '<p>Body text</p>');
+    await decorate(block);
+    expect(block.querySelector('.cards-card-title, h2, h3, h4, h5, h6')).toBeNull();
   });
 
   test('images with same origin are replaced by optimized pictures', async () => {

@@ -1,5 +1,53 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import decorate from '../../../blocks/hero/hero.js';
 import { createOptimizedPicture } from '../../../scripts/aem.js';
+
+describe('hero inline-link styles', () => {
+  const css = readFileSync(resolve(__dirname, '../../../blocks/hero/hero.css'), 'utf8');
+
+  test.each([
+    ['<p><strong>Interest rate:</strong> <a href="/rates">Tiered</a></p>', true],
+    ['<p>Read <strong><a href="/details">these details</a></strong> first.</p>', true],
+    ['<p><a href="/apply" class="button">Open Account</a></p>', false],
+    ['<p class="button-wrapper"><a href="/apply">Open Account</a></p>', false],
+    ['<p class="link-wrapper"><a href="/more">Learn more</a></p>', false],
+    ['<p><a href="/more" class="link">Learn more</a></p>', false],
+    ['<p>Interest<sup><a href="#legal-1" class="footnote">1</a></sup></p>', false],
+  ])('underlines hero copy without changing controls: %s', (html, underlined) => {
+    const rule = css.match(/([^{}]+)\{\s*text-decoration:\s*underline;\s*\}/);
+    expect(rule).not.toBeNull();
+    const block = document.createElement('div');
+    block.className = 'hero';
+    block.innerHTML = `<div class="hero-copy">${html}</div>`;
+    expect(block.querySelectorAll(rule[1].trim()).length > 0).toBe(underlined);
+    block.className = 'cards';
+    expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
+    block.className = 'header';
+    expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
+  });
+});
+
+describe('hero heading-footnote styles', () => {
+  const css = readFileSync(resolve(__dirname, '../../../blocks/hero/hero.css'), 'utf8');
+
+  test.each([
+    ['<h2>Earn points<sup><a href="#legal-1" class="footnote">1</a></sup></h2>', true],
+    ['<h2>Save on fees<sup><a href="#legal-2" class="footnote">2</a></sup></h2>', true],
+    ['<p>Offer details<sup><a href="#legal-1" class="footnote">1</a></sup></p>', false],
+    ['<h3>Other heading<sup><a href="#legal-1" class="footnote">1</a></sup></h3>', false],
+    ['<h2><a href="/offer">Offer</a></h2>', false],
+  ])('inherits heading color and underlines only H2 legal links: %s', (html, inherits) => {
+    const rule = css.match(/(\.hero \.hero-copy h2 a\.footnote)\s*\{\s*color:\s*inherit;\s*text-decoration:\s*underline;\s*\}/);
+    expect(rule).not.toBeNull();
+    const block = document.createElement('div');
+    block.className = 'hero';
+    block.innerHTML = `<div class="hero-copy">${html}</div>`;
+    expect(block.querySelectorAll(rule[1]).length > 0).toBe(inherits);
+    block.className = 'cards';
+    expect(block.querySelectorAll(rule[1])).toHaveLength(0);
+  });
+});
 
 // ── global mocks ──────────────────────────────────────────────────────────────
 

@@ -328,7 +328,7 @@ main > .section > .cards-wrapper + .default-content-wrapper {
   font-size: var(--body-font-size-m);
 }
 
-.cards.list .cards-card-body p {
+.cards.list .cards-card-body :where(p, .cards-card-title) {
   margin: var(--space-3xs) 0 0;
 }
 
@@ -665,7 +665,7 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   font-size: var(--heading-font-size-l);
 }
 
-.cards.product .cards-product-head p {
+.cards.product .cards-product-head :where(p, .cards-card-title) {
   margin: var(--space-2xs) 0 0;
   font-style: italic;
   font-weight: 400;
@@ -1108,6 +1108,11 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   min-height: 360px;
   border: 0;
   border-radius: var(--radius-m);
+}
+
+.cards.tile > ul > li.tile-yellow:not(.tile-photo) {
+  --link-color: var(--rbc-grey-900);
+  --link-hover-color: var(--rbc-grey-900);
 }
 
 .cards.tile.compact > ul > li {
