@@ -630,18 +630,18 @@ main img {
   vertical-align: -0.15em;
 }
 
-main :is(.default-content-wrapper, .cards-card-body) :is(a, button) > .icon {
+main :is(.default-content-wrapper, .cards-card-body, .cards-category-cta) :is(a, button) > .icon {
   width: 20px;
   height: 20px;
   margin-inline: var(--space-2xs);
   vertical-align: -0.3em;
 }
 
-main :is(.default-content-wrapper, .cards-card-body) :is(a, button) > .icon svg [fill]:not([fill="none"], [fill="white"]) {
+main :is(.default-content-wrapper, .cards-card-body, .cards-category-cta) :is(a, button) > .icon svg [fill]:not([fill="none"], [fill="white"]) {
   fill: currentcolor;
 }
 
-main :is(.default-content-wrapper, .cards-card-body) :is(a, button) > .icon svg [stroke]:not([stroke="none"]) {
+main :is(.default-content-wrapper, .cards-card-body, .cards-category-cta) :is(a, button) > .icon svg [stroke]:not([stroke="none"]) {
   stroke: currentcolor;
 }
 
