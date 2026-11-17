@@ -41,75 +41,81 @@ const TEMPLATE = `
     </header>
     <p class="pzn-current"></p>
     <p class="pzn-status" role="status" aria-live="polite" data-tone="busy">Loading…</p>
-    <form class="pzn-form" hidden>
-      <fieldset>
-        <legend>Visitor</legend>
-        <label>Audience <select name="audience"></select></label>
-        <label class="pzn-detail" hidden><span></span> <input name="detail"></label>
-        <label>Variant <select name="variant"></select></label>
-        <p class="pzn-hint">A variant stands in for its agent's pick, so consent and audience rules still apply; unpublished fragments work.</p>
-        <div class="pzn-row">
-          <label class="pzn-inline"><input type="checkbox" name="quebec"> Quebec visitor (no consent)</label>
-          <label class="pzn-ip" hidden>IP address <input name="ip" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 142.245.193.4"></label>
+    <div class="pzn-tabs" role="tablist" aria-label="Preview with" hidden>
+      <button type="button" role="tab" id="pzn-tab-server" aria-controls="pzn-server" data-tab="server" hidden>Server side</button>
+      <button type="button" role="tab" id="pzn-tab-static" aria-controls="pzn-static" data-tab="static" hidden>Static</button>
+      <button type="button" role="tab" id="pzn-tab-express" aria-controls="pzn-express" data-tab="express" hidden>Express</button>
+    </div>
+    <div class="pzn-server" id="pzn-server" role="tabpanel" aria-labelledby="pzn-tab-server" hidden>
+      <form class="pzn-form">
+        <fieldset>
+          <legend>Visitor</legend>
+          <label>Audience <select name="audience"></select></label>
+          <label class="pzn-detail" hidden><span></span> <input name="detail"></label>
+          <label>Variant <select name="variant"></select></label>
+          <p class="pzn-hint">A variant stands in for its agent's pick, so consent and audience rules still apply; unpublished fragments work.</p>
+          <div class="pzn-row">
+            <label class="pzn-inline"><input type="checkbox" name="quebec"> Quebec visitor (no consent)</label>
+            <label class="pzn-ip" hidden>IP address <input name="ip" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 142.245.193.4"></label>
+          </div>
+          <p class="pzn-hint pzn-ip" hidden>Asks the Prospect Engine for this address, skipping the prospect test and gate.</p>
+        </fieldset>
+        <div class="pzn-actions pzn-primary">
+          <button type="submit">Preview on stage</button>
+          <button type="button" name="reset">Reset</button>
+          <button type="button" name="copy" aria-live="polite">Copy link</button>
         </div>
-        <p class="pzn-hint pzn-ip" hidden>Asks the Prospect Engine for this address, skipping the prospect test and gate.</p>
-      </fieldset>
-      <div class="pzn-actions pzn-primary">
-        <button type="submit">Preview on stage</button>
-        <button type="button" name="reset">Reset</button>
-        <button type="button" name="copy" aria-live="polite">Copy link</button>
-      </div>
-      <p class="pzn-hint">Opens the page on the stage worker in another tab, as this visitor. A copied link decides again when opened.</p>
-    </form>
-    <section class="pzn-result" hidden>
-      <h2>Decision</h2>
-      <p class="pzn-who"></p>
-      <div class="pzn-budget">
-        <div class="pzn-budget-bar"></div>
-        <p class="pzn-budget-total"></p>
-      </div>
-      <ul class="pzn-calls"></ul>
-      <dl></dl>
+        <p class="pzn-hint">Opens the page on the stage worker in another tab, as this visitor. A copied link decides again when opened.</p>
+      </form>
+      <section class="pzn-result" hidden>
+        <h2>Decision</h2>
+        <p class="pzn-who"></p>
+        <div class="pzn-budget">
+          <div class="pzn-budget-bar"></div>
+          <p class="pzn-budget-total"></p>
+        </div>
+        <ul class="pzn-calls"></ul>
+        <dl></dl>
+        <div class="pzn-actions">
+          <button type="button" name="copy-decision" aria-live="polite">Copy for bug report</button>
+        </div>
+      </section>
+      <details class="pzn-agents" hidden>
+        <summary>Agents on this page</summary>
+        <p class="pzn-hint">From <code>/pzn-config</code>, asked as each audience would be. <em>Not attached</em>: add the agent to Conductrics' Server-Side API deploy target. <em>Not targeted</em>: its targeting doesn't match this audience's traits.</p>
+        <div class="pzn-actions">
+          <button type="button" name="check-all">Check all audiences</button>
+        </div>
+        <table>
+          <thead><tr><th>Slot</th><th>Audience</th><th>Agent</th><th>Result</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
+    </div>
+    <div class="pzn-static" id="pzn-static" role="tabpanel" aria-labelledby="pzn-tab-static" hidden>
+      <p class="pzn-hint">Loads fragments straight into this page, with no worker and no decision, whether the worker or Express would fill the slot. Works on branch URLs with code changes and with unpublished fragments; audience and consent don't apply.</p>
+      <div class="pzn-static-slots"></div>
       <div class="pzn-actions">
-        <button type="button" name="copy-decision" aria-live="polite">Copy for bug report</button>
+        <a class="pzn-button pzn-static-show" href="#">Show here</a>
+        <button type="button" name="static-clear">Clear</button>
       </div>
-    </section>
+    </div>
+    <div class="pzn-express" id="pzn-express" role="tabpanel" aria-labelledby="pzn-tab-express" hidden>
+      <p class="pzn-hint">For experiences Conductrics' browser script decides, such as the savings-accounts hero. Forces an arm through Conductrics' own preview, to check it fires the right fragment. Agent IDs and arms are in Conductrics; RBC's agents only run on <code>main</code>'s <code>.page</code> and RBC's hosts.</p>
+      <div class="pzn-express-fields">
+        <label>Agent ID <input name="express-agent" autocomplete="off" spellcheck="false" placeholder="a-…"></label>
+        <label>Arm <input name="express-arm" autocomplete="off" spellcheck="false" placeholder="B"></label>
+      </div>
+      <div class="pzn-actions">
+        <a class="pzn-button pzn-express-preview" href="#">Force arm</a>
+        <button type="button" name="express-clear">Clear</button>
+      </div>
+      <p class="pzn-hint pzn-express-status"></p>
+    </div>
     <details class="pzn-slots" open hidden>
       <summary>Slots on this page</summary>
       <ul class="pzn-slot-list"></ul>
       <p class="pzn-hint pzn-unslotted" hidden></p>
-    </details>
-    <details class="pzn-agents" hidden>
-      <summary>Agents on this page</summary>
-      <p class="pzn-hint">From <code>/pzn-config</code>, asked as each audience would be. <em>Not attached</em>: add the agent to Conductrics' Server-Side API deploy target. <em>Not targeted</em>: its targeting doesn't match this audience's traits.</p>
-      <div class="pzn-actions">
-        <button type="button" name="check-all">Check all audiences</button>
-      </div>
-      <table>
-        <thead><tr><th>Slot</th><th>Audience</th><th>Agent</th><th>Result</th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </details>
-    <details class="pzn-express" hidden>
-      <summary>Client-side (Express) preview</summary>
-      <p class="pzn-hint">For experiences Conductrics' browser script decides on this page. Shows a slot's fragment in this tab; unpublished fragments work.</p>
-      <label>Fragment <select name="express-fragment"></select></label>
-      <div class="pzn-actions">
-        <a class="pzn-button pzn-express-show" href="#">Preview here</a>
-        <button type="button" name="express-clear">Clear</button>
-      </div>
-      <details class="pzn-express-arm">
-        <summary>Check a Conductrics arm</summary>
-        <p class="pzn-hint">Forces an arm through Conductrics' own preview, to check it shows the right fragment. Agent IDs and arms are in Conductrics.</p>
-        <div class="pzn-express-fields">
-          <label>Agent ID <input name="express-agent" autocomplete="off" spellcheck="false" placeholder="a-…"></label>
-          <label>Arm <input name="express-arm" autocomplete="off" spellcheck="false" placeholder="B"></label>
-        </div>
-        <div class="pzn-actions">
-          <a class="pzn-button pzn-express-preview" href="#">Force arm</a>
-        </div>
-      </details>
-      <p class="pzn-hint pzn-express-status"></p>
     </details>
   </aside>
   <button type="button" class="pzn-pill" name="expand"></button>`;
@@ -385,9 +391,23 @@ function pageSlots() {
   });
 }
 
-/** Each slot's variants on this page, from its `pzn-<variant>` metadata, as `slot:variant`. */
-function slotFragments() {
-  return pageSlots().flatMap(({ name, variants }) => Object.keys(variants).map((v) => `${name}:${v}`));
+// the prospect chain's actions that hand over to the next step rather than name a banner
+const NOT_BANNERS = ['next', 'engine'];
+
+/**
+ * The variants a slot can show: its own `pzn-<variant>` rows and, for a folder, every name the
+ * sheet's rows for it (or the prospect test's banners) can produce, e.g. `senior-feature-driven`.
+ */
+function variantsFor({ name, variants, folder }) {
+  const named = Object.keys(variants);
+  if (!folder) return named;
+  const fromSheet = rows.filter((row) => [name, 'prospect-test'].includes(row.slot) && row.variants)
+    .flatMap((row) => (row.audiences.length ? row.audiences : ['']).flatMap((audience) => armsOf(
+      row,
+      templateVars(audience, DETAILS[audience]?.value || ''),
+    ).map(([, variant]) => variant)))
+    .filter((variant) => !NOT_BANNERS.includes(variant) && !variant.includes('{'));
+  return [...new Set([...named, ...fromSheet])];
 }
 
 // what a decision put in a slot, the way the worker resolves it (`fragmentPath`)
@@ -458,8 +478,12 @@ function slotAbout({ variants, folder }) {
 
 /** The page's slots, what can fill each and, after a preview, what the decision put there. */
 function renderSlots(trace) {
-  // a tab is preselected only on pages the worker personalizes, by a tab row or Help me choose
-  const tabs = rows.length && document.querySelector(SECTION_TABS);
+  // the worker preselects a tab for a sheet `tab` row, or a Help me choose visitor on pages
+  // that have that tab (decide.js), as tabs.js matches keys
+  const helpMeChoose = [...document.querySelectorAll(`${SECTION_TABS} [data-opens]`)]
+    .some((el) => [el.dataset.opens, ...(el.dataset.activatedBy || '').split(',')].includes('help-me-choose'));
+  const tabs = (rows.some((row) => row.slot === 'tab') || helpMeChoose)
+    && document.querySelector(SECTION_TABS);
   const tabNames = [...new Set([...document.querySelectorAll(`${SECTION_TABS} [data-opens]`)]
     .map((el) => el.dataset.opens))];
   const slots = [
@@ -608,36 +632,85 @@ function showExpressStatus() {
     : 'No arm forced.';
 }
 
+// what `?pzn-variant` shows in this tab, shaped like a worker trace so the slots list can read it
+function shownTrace() {
+  const shown = previewVariants(new URLSearchParams(window.location.search));
+  if (!shown.size) return undefined;
+  const key = shown.get('tab');
+  const tab = key && [...document.querySelectorAll(`${SECTION_TABS} [data-opens]`)]
+    .find((el) => el.dataset.opens === key || (el.dataset.activatedBy || '').split(',').includes(key));
+  return {
+    variants: Object.fromEntries(shown),
+    missing: [...document.querySelectorAll('main [data-pzn-missing]')].map((s) => s.dataset.pznMissing),
+    ...(tab && { tab: tab.dataset.opens }),
+  };
+}
+
+// a link stays inert until its fields make a URL
+function inert(link) {
+  link.addEventListener('click', (event) => {
+    if (link.getAttribute('href') === '#') event.preventDefault();
+  });
+}
+
+/** Static: puts fragments in this tab through `?pzn-variant` (`utils/pzn-preview.js`). */
+function renderStatic() {
+  const tabs = [...new Set([...document.querySelectorAll(`${SECTION_TABS} [data-opens]`)]
+    .map((el) => el.dataset.opens))];
+  const pickers = [
+    ...pageSlots().map((slot) => [slot.name, variantsFor(slot)]),
+    ...(tabs.length ? [['tab', tabs]] : []),
+  ].filter(([, options]) => options.length);
+  if (!pickers.length) return false;
+  const show = find('static-show');
+  const shown = previewVariants(new URLSearchParams(window.location.search));
+  const selects = pickers.map(([slot, options]) => {
+    const select = createElement('select', { 'data-slot': slot }, [
+      createElement('option', { value: '' }, 'Default'),
+      ...options.map((option) => createElement('option', { value: option }, option)),
+    ]);
+    const current = shown.get(slot) || (slot !== 'tab' && shown.get('*'));
+    select.value = options.includes(current) ? current : '';
+    return select;
+  });
+  find('static-slots').replaceChildren(...selects.map((select) => createElement(
+    'label',
+    {},
+    [select.dataset.slot, select],
+  )));
+  const picked = () => selects.filter((s) => s.value).map((s) => `${s.dataset.slot}:${s.value}`).join(',');
+  const update = () => { show.href = picked() ? hereWith('pzn-variant', picked()) : '#'; };
+  selects.forEach((select) => select.addEventListener('change', update));
+  inert(show);
+  root.querySelector('[name="static-clear"]').addEventListener('click', () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('pzn-variant');
+    window.location.assign(url);
+  });
+  update();
+  return true;
+}
+
 /**
- * Conductrics' browser-side preview, for pages whose slots name their fragments: Express can only
- * fill those (`utils/pzn.js`); slots that name a folder are the worker's.
+ * Express: forces a Conductrics arm for experiences its browser script decides on this page. It
+ * can only fill slots that name their fragments (`utils/pzn.js`), and only on pages the worker
+ * leaves alone: on a page in `/pzn-config` the worker marks every slot decided, so Express is
+ * ignored there.
  */
 function renderExpress() {
-  if (!slotFragments().length) return;
-  const fragment = root.querySelector('[name="express-fragment"]');
-  const show = find('express-show');
+  if (rows.length || !pageSlots().some((slot) => Object.keys(slot.variants).length)) return false;
   const agent = root.querySelector('[name="express-agent"]');
   const arm = root.querySelector('[name="express-arm"]');
   const force = find('express-preview');
-  const shown = new URLSearchParams(window.location.search).get('pzn-variant') || '';
-  fragment.append(
-    createElement('option', { value: '' }, 'Choose a fragment'),
-    ...slotFragments().map((value) => createElement('option', { value }, value.replace(':', ' · '))),
-  );
-  fragment.value = slotFragments().includes(shown) ? shown : '';
   const [forcedAgent = '', forcedArm = ''] = expressForced().split(':');
   agent.value = forcedAgent;
   arm.value = forcedArm;
   const update = () => {
-    show.href = fragment.value ? hereWith('pzn-variant', fragment.value) : '#';
     const [a, b] = [agent.value.trim(), arm.value.trim().toUpperCase()];
     force.href = a && b ? hereWith('c-conductrics-preview', btoa(`${a}:${b}`)) : '#';
   };
-  fragment.addEventListener('change', update);
   [agent, arm].forEach((input) => input.addEventListener('input', update));
-  [show, force].forEach((link) => link.addEventListener('click', (event) => {
-    if (link.getAttribute('href') === '#') event.preventDefault();
-  }));
+  inert(force);
   root.querySelector('[name="express-clear"]').addEventListener('click', () => {
     try {
       sessionStorage.removeItem(EXPRESS_SELS);
@@ -645,17 +718,43 @@ function renderExpress() {
       // nothing forced to clear
     }
     const url = new URL(window.location.href);
-    ['c-conductrics-preview', 'pzn-variant'].forEach((key) => url.searchParams.delete(key));
+    url.searchParams.delete('c-conductrics-preview');
     window.location.assign(url);
   });
   update();
-  find('express').hidden = false;
-  find('express').open = !rows.length || Boolean(expressForced() || shown);
-  find('express-arm').open = Boolean(expressForced());
   showExpressStatus();
   // Express decides after the page loads, so the slots settle a little later
   window.addEventListener('pzn:fragment', () => setTimeout(showExpressStatus, 1000));
   setTimeout(showExpressStatus, 2500);
+  return true;
+}
+
+/** Shows the tabs this page can use and opens the remembered one, else the first. */
+function renderTabs(available, remembered) {
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
+  const select = (name) => {
+    tabs.forEach((tab) => {
+      const on = tab.dataset.tab === name;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      find(tab.dataset.tab).hidden = !on;
+    });
+    saveState({ ...readState(), tab: name });
+  };
+  tabs.forEach((tab) => {
+    tab.hidden = !available.includes(tab.dataset.tab);
+    tab.addEventListener('click', () => select(tab.dataset.tab));
+  });
+  find('tabs').addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const shown = tabs.filter((tab) => !tab.hidden);
+    const next = shown[(shown.indexOf(root.activeElement) + step + shown.length) % shown.length];
+    next.focus();
+    select(next.dataset.tab);
+  });
+  find('tabs').hidden = !available.length;
+  if (available.length) select(available.includes(remembered) ? remembered : available[0]);
 }
 
 /** Opens this visitor on the stage worker and shows its decision here. */
@@ -736,27 +835,24 @@ async function render() {
   if (!state.vid) saveState({ ...state, vid: crypto.randomUUID() });
   renderCurrent();
   rows = await loadRows();
-  renderSlots();
-  renderExpress();
-  if (!WORKER) {
-    status('This site has no stage worker, so the panel can\'t preview its decisions. Preview on RBC\'s non-prod site.');
-    return;
-  }
-  if (!rows.length) {
-    status('This page has no rows in /pzn-config, so the stage worker doesn\'t personalize it.');
-    return;
-  }
+  renderSlots(shownTrace());
+  const server = Boolean(WORKER && rows.length);
+  const available = [
+    server && 'server',
+    renderStatic() && 'static',
+    renderExpress() && 'express',
+  ].filter(Boolean);
+  renderTabs(available, state.tab);
+  // a page outside the sheet just has no Server side tab; a site without a worker needs saying
+  status(WORKER ? '' : 'This site has no stage worker, so the panel can\'t preview its decisions. Preview on RBC\'s non-prod site.');
+  if (!server) return;
   renderVisitor(state);
   renderAgents();
-  find('form').hidden = false;
-  status('');
 
   find('form').addEventListener('submit', preview);
   field().reset.addEventListener('click', () => {
-    saveState({ vid: crypto.randomUUID() });
-    const url = new URL(window.location.href);
-    url.searchParams.delete('pzn-variant');
-    window.location.assign(url);
+    saveState({ vid: crypto.randomUUID(), tab: readState().tab });
+    window.location.reload();
   });
   field().copy.addEventListener('click', (event) => copy(event.currentTarget, workerUrl(visitor())));
   root.querySelector('[name="check-all"]').addEventListener('click', checkAll);

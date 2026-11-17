@@ -323,10 +323,49 @@ a {
   color: var(--accent);
 }
 
+.pzn-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--track);
+}
+
+[role="tab"] {
+  flex: 1;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+[role="tab"]:hover {
+  color: var(--text);
+}
+
+[role="tab"][aria-selected="true"] {
+  background: var(--field);
+  box-shadow: 0 1px 3px rgb(10 25 50 / 18%);
+  color: var(--text);
+}
+
+.pzn-server,
+.pzn-static,
+.pzn-express {
+  display: grid;
+  gap: 20px;
+  margin-top: -4px;
+}
+
+.pzn-static,
+.pzn-express {
+  gap: 12px;
+}
+
 .pzn-result,
 .pzn-slots,
-.pzn-agents,
-.pzn-express {
+.pzn-agents {
   display: grid;
   gap: 12px;
   padding-top: 20px;
@@ -334,9 +373,7 @@ a {
 }
 
 .pzn-slots > * + *,
-.pzn-agents > * + *,
-.pzn-express > * + *,
-.pzn-express-arm > * + * {
+.pzn-agents > * + * {
   margin-top: 12px;
 }
 
@@ -509,6 +546,12 @@ dd {
   margin: 0;
   white-space: pre-line;
   word-break: break-all;
+}
+
+.pzn-static-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
 }
 
 .pzn-express-fields {
