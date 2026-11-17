@@ -667,13 +667,14 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
     justify-content: center;
 
     > ul {
-      grid-row: 1;
+      grid-row: 1 / span 3;
       grid-column: var(--start) / span var(--cards);
-      grid-template-columns: subgrid;
+      grid-template: subgrid / subgrid;
+      row-gap: 0;
     }
 
     > .cards-category-cta {
-      grid-row: 2;
+      grid-row: 4;
       grid-column: var(--start) / span var(--cards);
     }
   }
@@ -867,6 +868,35 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   letter-spacing: 0.04em;
   text-align: center;
   text-transform: uppercase;
+}
+
+.cards.product:not(.featured, .compact, .picture, .yellow-eyebrow) {
+  > ul > li {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  > ul > li > .cards-product-ribbon {
+    grid-row: 1;
+  }
+
+  > ul > li > .cards-product-head {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    grid-row: 2;
+    margin-inline: 0;
+  }
+
+  > ul > li:not(:has(> .cards-product-ribbon)) > .cards-product-head {
+    grid-row: 1 / span 2;
+  }
+
+  > ul > li > .cards-card-body {
+    grid-row: 3;
+  }
 }
 
 .cards.product .cards-product-or {

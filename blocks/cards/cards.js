@@ -455,6 +455,11 @@ export default async function decorate(block) {
   if (block.classList.contains('product') && !block.classList.contains('featured')) {
     ul.querySelectorAll(':scope > li').forEach(decorateProduct);
   }
+  // a head beside the body can share a grid row with the other cards' heads
+  if (block.matches('.product:not(.featured, .compact, .picture, .yellow-eyebrow)')) {
+    ul.querySelectorAll(':scope > li > .cards-card-body > .cards-product-head')
+      .forEach((head) => head.parentElement.before(head));
+  }
   if (!block.classList.contains('compact') && !block.classList.contains('no-calculator')) {
     products.forEach(({ product }, li) => linkCalculator(li, product));
   }

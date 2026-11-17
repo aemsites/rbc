@@ -519,6 +519,20 @@ describe('decorate – product', () => {
     expect(block.querySelector('.cards-product-head')).not.toBeNull();
   });
 
+  test('default product cards lift the head out of the body so heads share a grid row', async () => {
+    const block = buildProductBlock();
+    await decorate(block);
+    const li = block.querySelector('ul > li');
+    expect(li.querySelector(':scope > .cards-product-head + .cards-card-body')).not.toBeNull();
+    expect(li.querySelector('.cards-card-body > .cards-product-category')).not.toBeNull();
+  });
+
+  test('compact product cards keep the head inside the body', async () => {
+    const block = buildProductBlock('compact');
+    await decorate(block);
+    expect(block.querySelector('ul > li > .cards-card-body > .cards-product-head')).not.toBeNull();
+  });
+
   test('decorateProduct sets data-category on the li', async () => {
     const block = buildProductBlock();
     await decorate(block);
