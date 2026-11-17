@@ -133,8 +133,8 @@ export function offerCells(product, ph, { disclose = false, inlineLearnMore = fa
   return [label, `${image}${headline}${conditions}${details}`];
 }
 
-// a dollar amount in either order: "$4" (en) or "4 $" (fr)
-export const isPrice = (value = '') => /^\$\s?\d|\d\s?\$/.test(value);
+// an amount in either order: "$4", "HK$0", "€0" (en) or "4 $", "0,00 HKD" (fr)
+export const isPrice = (value = '') => /^(?:[A-Z]{0,2}\$|[€£])\s?\d|\d\s?(?:[$€£]|(?:CAD|USD|HKD|EUR|GBP)\b)/.test(value);
 
 export const zeroPrice = () => new Intl.NumberFormat(getMetadata('lang') || 'en-CA', {
   style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0,
