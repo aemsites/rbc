@@ -1,12 +1,13 @@
 /* add global styles that can be loaded post LCP here */
 
-/* Keep the policy compact without clipping text behind a keyboard-inaccessible scroll area.
-   OneTrust injects its own stylesheet after this one, so these overrides need !important. */
-#onetrust-banner-sdk #onetrust-policy #onetrust-policy-text,
-#onetrust-banner-sdk #onetrust-policy .ot-b-addl-desc {
+/* OneTrust's policy text out-paints page content and becomes the LCP element. Only the text is
+   constrained: clipping the banner itself would hide the consent buttons where they stack.
+   !important is needed because OneTrust injects its own stylesheet after this one */
+#onetrust-banner-sdk #onetrust-policy-text,
+#onetrust-banner-sdk .ot-b-addl-desc {
   display: block !important;
-  max-height: none !important;
-  overflow: visible !important;
+  max-height: 4.5em !important;
+  overflow-y: auto !important;
   font-size: 12px !important;
   line-height: 1.35 !important;
 }

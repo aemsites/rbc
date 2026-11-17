@@ -1,7 +1,26 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 jest.mock('../../scripts/aem.js', () => ({ loadScript: jest.fn() }));
 
 describe('OneTrust banner accessibility', () => {
   let existingWrapper;
+
+  test('preserves the agreed LCP text constraint without clipping consent controls', () => {
+    const css = readFileSync(resolve(__dirname, '../../styles/lazy-styles.css'), 'utf8');
+    const rule = css.match(/([^{}]+)\{([^{}]+)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule[2]).toMatch(/max-height:\s*4\.5em\s*!important/);
+    expect(rule[2]).toMatch(/overflow-y:\s*auto\s*!important/);
+    const banner = document.createElement('div');
+    banner.id = 'onetrust-banner-sdk';
+    banner.innerHTML = `<div id="onetrust-policy-text">Cookie policy</div>
+      <div class="ot-b-addl-desc">Additional policy</div><button>Accept</button>`;
+    const selector = rule[1].replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    expect(banner.querySelectorAll(selector)).toHaveLength(2);
+    expect(banner.matches(selector)).toBe(false);
+    expect(banner.querySelector('button').matches(selector)).toBe(false);
+  });
 
   beforeAll(async () => {
     existingWrapper = jest.fn();
