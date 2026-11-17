@@ -2,8 +2,9 @@ import {
   createOptimizedPicture, readBlockConfig, toCamelCase, toClassName,
 } from '../../scripts/aem.js';
 import {
-  escapeHtml, labelKind, safeUrl,
+  createElement, escapeHtml, labelKind, safeUrl,
 } from '../../utils/dom.js';
+import { decorateIcons } from '../../scripts/scripts.js';
 import {
   footnoteSup, expandRefs, stripRefs, refIds, resolveRefLinks,
 } from '../../utils/footnotes.js';
@@ -347,6 +348,42 @@ function decorateDetail(li, detail, ph, front) {
   li.append(open, detail);
 }
 
+/**
+ * Splits the cards into one list per product category, each followed by the category's
+ * "view all" link from placeholders (`view-all-{category}` and `view-all-{category}-url`).
+ * @param {Element} block the cards block
+ * @param {Element} ul the decorated card list
+ * @param {Map<Element, {product: object}>} products product records keyed by card
+ */
+async function groupByCategory(block, ul, products) {
+  const ph = await fetchLocalPlaceholders();
+  const groups = new Map();
+  [...ul.children].forEach((li) => {
+    const category = products.get(li)?.product.category || '';
+    groups.set(category, [...(groups.get(category) || []), li]);
+  });
+  block.style.setProperty('--cards-total', ul.children.length);
+  let start = 1;
+  block.replaceChildren(...[...groups].flatMap(([category, items]) => {
+    const place = (el) => {
+      el.style.setProperty('--start', start);
+      el.style.setProperty('--cards', items.length);
+      return el;
+    };
+    const list = place(createElement('ul', {}, items));
+    const label = category && ph[toCamelCase(`view-all-${category}`)];
+    const href = category && ph[toCamelCase(`view-all-${category}-url`)];
+    const link = label && href && createElement('a', { href: safeUrl(href) }, [
+      createElement('span', { class: `icon icon-${toClassName(category)}` }),
+      label,
+    ]);
+    const cta = link && place(createElement('p', { class: 'link-wrapper cards-category-cta' }, link));
+    start += items.length;
+    return [list, cta].filter(Boolean);
+  }));
+  decorateIcons(block);
+}
+
 export default async function decorate(block) {
   if (block.classList.contains('tinted-alternate')) block.classList.add('tinted');
   if (block.classList.contains('feed')) await (await import('./feed.js')).default(block);
@@ -421,8 +458,10 @@ export default async function decorate(block) {
   if (!block.classList.contains('compact') && !block.classList.contains('no-calculator')) {
     products.forEach(({ product }, li) => linkCalculator(li, product));
   }
+  if (block.classList.contains('category-ctas')) await groupByCategory(block, ul, products);
+  const cards = [...block.querySelectorAll(':scope > ul > li')];
   products.forEach(({ product, badge }, li) => {
-    trackProduct(li, product, { list: block, index: [...ul.children].indexOf(li) });
+    trackProduct(li, product, { list: block, index: cards.indexOf(li) });
     if (badge) {
       trackPromotion(
         badge,

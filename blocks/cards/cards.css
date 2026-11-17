@@ -628,6 +628,8 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
 }
 
 .cards.product > ul > li {
+  box-sizing: border-box;
+  width: 100%;
   border-color: var(--rbc-grey-300);
   border-radius: var(--radius-m);
   margin: 0 auto;
@@ -635,6 +637,46 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
 
 .cards.product:not(.picture) > ul > li {
   max-width: 400px;
+}
+
+.cards.product.category-ctas {
+  > .cards-category-cta {
+    margin: var(--space-l) 0 0;
+    text-align: center;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .icon {
+      margin-inline: 0 var(--space-xs);
+    }
+  }
+
+  @media (width < 1024px) {
+    > .cards-category-cta:not(:last-child) {
+      margin-bottom: var(--space-xl);
+    }
+  }
+
+  @media (width >= 1024px) {
+    display: grid;
+    grid-template-columns: repeat(var(--cards-total), minmax(0, 360px));
+    gap: 0 var(--space-l);
+    justify-content: center;
+
+    > ul {
+      grid-row: 1;
+      grid-column: var(--start) / span var(--cards);
+      grid-template-columns: subgrid;
+    }
+
+    > .cards-category-cta {
+      grid-row: 2;
+      grid-column: var(--start) / span var(--cards);
+    }
+  }
 }
 
 .cards.product .cards-card-body {
@@ -931,7 +973,6 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
 /* compact cross-sell tile: name left, fee label over value right, link under a rule */
 .cards.product.compact > ul > li {
   @media (width < 768px) {
-    width: 100%;
     max-width: none;
   }
 }

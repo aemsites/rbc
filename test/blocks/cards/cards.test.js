@@ -543,6 +543,60 @@ describe('decorate – product', () => {
     expect(trackPromotion).toHaveBeenCalledTimes(1);
   });
 
+  describe('category-ctas', () => {
+    const SAVINGS = { ...MOCK_PRODUCT, category: 'savings', productPage: '/products/savings' };
+    const LINKS = {
+      viewAllChequing: 'View All Chequing Accounts',
+      viewAllChequingUrl: '/bank-accounts/chequing-accounts',
+      viewAllSavings: 'View All Savings Accounts',
+      viewAllSavingsUrl: '/bank-accounts/savings-accounts',
+    };
+
+    function mixedBlock(...classes) {
+      getProduct.mockImplementation(async (href) => (href === '/products/savings' ? SAVINGS : MOCK_PRODUCT));
+      const block = buildBlock(['product', ...classes]);
+      block.append(productRow(), productRow('/products/savings'), productRow());
+      return block;
+    }
+
+    test('groups cards by category in first-seen order, each followed by its view-all link', async () => {
+      fetchLocalPlaceholders.mockResolvedValue(LINKS);
+      const block = mixedBlock('category-ctas');
+      await decorate(block);
+      const children = [...block.children];
+      expect(children.map((el) => el.tagName)).toEqual(['UL', 'P', 'UL', 'P']);
+      expect([...children[0].children].map((li) => li.dataset.category)).toEqual(['chequing', 'chequing']);
+      expect(children[1].textContent.trim()).toBe('View All Chequing Accounts');
+      expect(children[1].querySelector('a').getAttribute('href')).toBe('http://localhost/bank-accounts/chequing-accounts');
+      expect(children[1].querySelector('.icon-chequing')).not.toBeNull();
+      expect(children[3].querySelector('.icon-savings')).not.toBeNull();
+      expect(block.style.getPropertyValue('--cards-total')).toBe('3');
+      expect(children.map((el) => [el.style.getPropertyValue('--start'), el.style.getPropertyValue('--cards')]))
+        .toEqual([['1', '2'], ['1', '2'], ['3', '1'], ['3', '1']]);
+    });
+
+    test('a category without placeholders gets no link', async () => {
+      fetchLocalPlaceholders.mockResolvedValue({ viewAllChequing: 'View All Chequing Accounts' });
+      const block = mixedBlock('category-ctas');
+      await decorate(block);
+      expect([...block.children].map((el) => el.tagName)).toEqual(['UL', 'UL']);
+    });
+
+    test('tracks each card by its position across the whole block', async () => {
+      const block = mixedBlock('category-ctas');
+      await decorate(block);
+      const savings = block.querySelector('li[data-category="savings"]');
+      expect(trackProduct).toHaveBeenCalledWith(savings, SAVINGS, { list: block, index: 2 });
+    });
+
+    test('without the variant the cards stay in one list', async () => {
+      fetchLocalPlaceholders.mockResolvedValue(LINKS);
+      const block = mixedBlock();
+      await decorate(block);
+      expect([...block.children].map((el) => el.tagName)).toEqual(['UL']);
+    });
+  });
+
   describe.each(['default', 'picture'])('%s category labels', (variant) => {
     const classes = variant === 'picture' ? ['picture'] : [];
 
