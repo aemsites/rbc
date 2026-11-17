@@ -16,6 +16,9 @@ function render(path) {
   return Object.fromEntries([...document.head.querySelectorAll('meta[name]')].map((m) => [m.name, m.content]));
 }
 
+const alternates = () => [...document.head.querySelectorAll('link[rel="alternate"]')]
+  .map((link) => [link.hreflang, link.getAttribute('href')]);
+
 describe('404 page setup', () => {
   afterAll(() => window.history.replaceState({}, '', '/'));
 
@@ -25,8 +28,19 @@ describe('404 page setup', () => {
       'section-nav': '/personal/nav',
       'more-nav': '/personal/more-services-nav',
       footer: '/personal/footer',
+      'alternate-us': 'https://www.rbcbank.com/index.html',
     });
     expect(document.querySelector('main .fragment a').getAttribute('href')).toBe('/fragments/404');
+  });
+
+  test('offers the French homepage in the English 404 language selector', () => {
+    render('/bank-accounts.html');
+    expect(alternates()).toEqual([['fr-CA', 'https://www.rbcroyalbank.com/fr/personal']]);
+  });
+
+  test('offers the English homepage in the French 404 language selector', () => {
+    render('/fr/comptes-bancaires.html');
+    expect(alternates()).toEqual([['en-CA', 'https://www.rbcroyalbank.com/personal']]);
   });
 
   test('gives French 404s the French menus, footer, language and 404 content', () => {
@@ -35,6 +49,7 @@ describe('404 page setup', () => {
       'section-nav': '/fr/personal/nav',
       'more-nav': '/fr/personal/more-services-nav',
       footer: '/fr/personal/footer',
+      'alternate-us': 'https://www.rbcbank.com/index.html',
       lang: 'fr-CA',
       nav: '/fr/nav',
     });

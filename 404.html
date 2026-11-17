@@ -14,7 +14,8 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- one 404 serves every path; only French has its own, SC and TC fall back to English -->
-  <!-- the homepage's header (section menu, Advice, more services) and blue footer, in the page's language -->
+  <!-- the homepage's header (section menu, Advice, more services) and blue footer, in the page's language;
+       a 404 has no translation, so the language selector offers the other language's homepage -->
   <script nonce="aem" type="module">
     const fr = window.location.pathname.startsWith('/fr/');
     const home = fr ? '/fr/personal' : '/personal';
@@ -23,7 +24,13 @@
       'section-nav': `${home}/nav`,
       'more-nav': `${home}/more-services-nav`,
       footer: `${home}/footer`,
+      'alternate-us': 'https://www.rbcbank.com/index.html',
     };
+    const alternate = document.createElement('link');
+    alternate.rel = 'alternate';
+    alternate.hreflang = fr ? 'en-CA' : 'fr-CA';
+    alternate.href = `https://www.rbcroyalbank.com${fr ? '/personal' : '/fr/personal'}`;
+    document.head.append(alternate);
     if (fr) {
       document.title = 'RBC Banque Royale - The requested document could not be found on our website';
       Object.assign(metadata, { lang: 'fr-CA', nav: '/fr/nav' });
