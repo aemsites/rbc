@@ -469,7 +469,7 @@ main > .section.hero-container:has(
   display: grid;
   grid-template-columns: auto 1fr;
   column-gap: var(--space-s);
-  align-items: start;
+  align-items: center;
   max-width: 400px;
   margin: var(--space-m) 0;
   border-radius: var(--radius-s);
