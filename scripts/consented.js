@@ -4,7 +4,7 @@ import getPublicConfig from '../utils/config.js';
 const CONDUCTRICS_BASE = 'https://client-rbc.cdn-v3.conductrics.com/ac-VyDHnrdzqf/v3/agent-api/js/f-BXnDgyehSJ';
 const DEPLOY_TARGETS = {
   stage: 'dt-DiZPkuv8tW2ROP7lH1QuMBJJYtPat9',
-  prod: 'dt-FuGmpoSyp9pocP3U7tW3shfK8kMD3r',
+  prod: 'dt-5guNDS4GFuH9EdQieVC112ypSNmpff',
 };
 const PROD_HOSTS = ['main--rbc--aemsites.aem.live', 'www.rbcroyalbank.com'];
 
