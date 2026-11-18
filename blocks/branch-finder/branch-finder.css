@@ -25,6 +25,10 @@ main > .section.branch-finder-container {
   color: var(--rbc-grey-900);
 }
 
+.branch-finder h2 {
+  margin-top: 0;
+}
+
 .branch-finder .branch-finder-copy > * {
   margin-top: 0;
 }
