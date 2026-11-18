@@ -82,7 +82,7 @@ export const pageLists = (value, tabs = []) => {
   return ids.length > 0 && ids.every((id) => localLabel(id, tabs));
 };
 
-// Prefer this tab's legal list, then link to the record's page in a new tab.
+// Prefer this tab's legal list, then link a symbol on the record's page in a new tab.
 // Plain refs show the remote symbol without linking an already-linked offer badge.
 export async function resolveRefLinks(root) {
   const pending = [...root.querySelectorAll('a[data-ref]')];
@@ -96,7 +96,9 @@ export async function resolveRefLinks(root) {
       a.href = `#${legalId(local)}`;
       a.textContent = local;
     } else {
-      const label = page?.startsWith('/') ? (await remoteLabels(page)).get(id) : '';
+      const remoteLabel = page?.startsWith('/') ? (await remoteLabels(page)).get(id) : '';
+      // another page's numbers collide with this page's; only symbols mean the same everywhere
+      const label = /^\d+$/.test(remoteLabel || '') ? '' : remoteLabel;
       if (label && 'plain' in a.dataset) {
         a.closest('sup')?.classList.add('footnote-plain');
         a.replaceWith(label);
