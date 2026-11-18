@@ -28,7 +28,7 @@
   background-size: 100% 2px, 0 0;
 }
 
-.disclaimers ul {
+.disclaimers details > ul {
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
@@ -45,6 +45,27 @@
 
 .disclaimers li {
   border-radius: 4px;
+}
+
+.disclaimers details > ul :is(ul, ol) {
+  margin: 0.5em 0;
+  padding-left: var(--space-l);
+}
+
+.disclaimers details > ul > li > ul {
+  list-style-type: disc;
+}
+
+.disclaimers details > ul > li ul ul {
+  list-style-type: circle;
+}
+
+.disclaimers details > ul li li + li {
+  margin-top: 0.25em;
+}
+
+.disclaimers details > ul li li > p {
+  margin: 0;
 }
 
 .disclaimers li:focus {
