@@ -184,6 +184,26 @@ describe('resolveRefLinks', () => {
     expect(a.hasAttribute('data-page')).toBe(false);
   });
 
+  test('drops a remote ref whose label is a number', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: async () => `<div class="disclaimers">
+        <div><div>1</div><div>Remote fee terms</div><div>remote-numbered</div></div>
+      </div>`,
+    });
+    document.body.innerHTML = `<div id="root">
+      <p>$12.95${footnoteSup('remote-numbered', '/remote-numbered-page')}</p>
+      <p>Waiver${footnoteSup('remote-numbered, local-17', '/remote-numbered-page')}</p>
+    </div>
+    <div class="disclaimers"><ul><li data-id="local-17" data-label="17">Local note</li></ul></div>`;
+    await resolveRefLinks(document.getElementById('root'));
+    const [price, waiver] = document.querySelectorAll('#root p');
+    expect(price.querySelector('sup')).toBeNull();
+    expect(waiver.querySelector('sup').textContent).toBe('17');
+    expect(waiver.querySelector('a').getAttribute('href')).toBe('#legal-17');
+    expect(warnSpy).toHaveBeenCalled();
+  });
+
   test('prefers a local mapping without fetching the remote page', async () => {
     global.fetch = jest.fn();
     document.body.innerHTML = `
