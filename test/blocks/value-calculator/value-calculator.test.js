@@ -22,6 +22,8 @@ jest.mock('../../../utils/footnotes.js', () => ({
 
 const mockProduct = {
   name: 'Day to Day',
+  shortName: 'Day to Day Banking',
+  tagline: 'The Essentials',
   fees: [{
     amount: 11.95, displayValue: '$11.95', footnotes: '', label: 'Monthly fee',
   }],
@@ -165,6 +167,59 @@ describe('decorate', () => {
     expect(options.length).toBe(3);
   });
 
+  test('multiple products: account choices show fees and Next starts disabled', async () => {
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+
+    const radios = [...block.querySelectorAll('.value-calculator-mobile-options input[type="radio"]')];
+    expect(radios).toHaveLength(2);
+    expect(radios.every((radio) => !radio.checked)).toBe(true);
+    expect(block.querySelector('.value-calculator-mobile-options').textContent)
+      .toContain('The Essentials');
+    expect(block.querySelector('.value-calculator-mobile-options').textContent)
+      .toContain('$11.95');
+    expect(block.querySelector('.value-calculator-mobile-next').disabled).toBe(true);
+  });
+
+  test('account choices use the full product name without the trailing account label', async () => {
+    getProduct.mockResolvedValue({
+      ...mockProduct,
+      name: 'RBC Day to Day Banking account',
+      shortName: 'Day to Day',
+    });
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+    expect(block.querySelector('.value-calculator-mobile-choices').textContent)
+      .toContain('RBC Day to Day Banking');
+  });
+
+  test('selecting an account enables Next and advances to calculator details', async () => {
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+
+    const radio = block.querySelectorAll('.value-calculator-mobile-options input[type="radio"]')[1];
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+
+    expect(block.querySelector('select[name="account"]').value).toBe('1');
+    expect(block.querySelector('.value-calculator-mobile-next').disabled).toBe(false);
+    expect(block.dataset.mobileStep).toBe('account');
+
+    block.querySelector('.value-calculator-mobile-next').click();
+    expect(block.dataset.mobileStep).toBe('calculator');
+    expect(block.querySelector('.value-calculator-mobile-back').hidden).toBe(false);
+
+    block.querySelector('.value-calculator-mobile-back').click();
+    expect(block.dataset.mobileStep).toBe('account');
+    expect(block.querySelector('.value-calculator-mobile-back').hidden).toBe(true);
+  });
+
+  test('single product: does not render the multi-account choice step', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    expect(block.querySelector('.value-calculator-mobile-options')).toBeNull();
+  });
+
   // --- categories ------------------------------------------------------------
 
   test('creates category checkboxes from copy keys', async () => {
@@ -266,6 +321,19 @@ describe('decorate', () => {
     await expect(decorate(block)).resolves.toBeUndefined();
 
     // Restore default mock behaviour
+    getMetadata.mockImplementation((key) => (key === 'lang' ? 'en-CA' : null));
+  });
+
+  test('mobile step controls use French labels for fr-CA', async () => {
+    const { getMetadata } = await import('../../../scripts/aem.js');
+    getMetadata.mockImplementation((key) => (key === 'lang' ? 'fr-CA' : null));
+
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+
+    expect(block.querySelector('.value-calculator-mobile-next').textContent).toBe('Suivant');
+    expect(block.querySelector('.value-calculator-mobile-choices').textContent).toContain('Par mois');
+
     getMetadata.mockImplementation((key) => (key === 'lang' ? 'en-CA' : null));
   });
 
