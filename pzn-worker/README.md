@@ -113,6 +113,10 @@ production the worker also skips its shared cache, so a sidekick preview shows t
 and lets `*.aem.page` and localhost read `x-pzn-trace`, which the sidekick preview panel
 (`tools/pzn-preview`) reads to show what a visitor would get.
 
+Each outside call is a `stages` entry in the trace with its status and time. A refused one
+(`http_403` and so on) also has a `detail`: the responding server and, from an Akamai block page,
+its reference number (`AkamaiGHost · ref 18.…`), which RBC can look up in Akamai.
+
 Locally, copy `.dev.vars.example` to `.dev.vars`, run `npx aem up` in the repo root, then
 `npx wrangler dev`. The worker fronts the dev server, which serves local `content/`.
 

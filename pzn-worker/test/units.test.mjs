@@ -10,7 +10,7 @@ import {
   identityKey, readSession, sessionCookie, cookies, gaClientId,
 } from '../src/session.js';
 import { slotsIn, fragmentPath, unwrapFragment } from '../src/render.js';
-import { createBudget } from '../src/clients.js';
+import { createBudget, prospectEngine, rulesEngine } from '../src/clients.js';
 import {
   edgeRule, originPath, originHeaders, finish,
 } from '../src/origin.js';
@@ -262,6 +262,29 @@ describe('budget', () => {
     assert.deepEqual(await budget.call('rules', () => { ran = true; }), { status: 'budget' });
     assert.equal(ran, false);
     assert.deepEqual(budget.stages, [{ name: 'rules', status: 'budget', ms: 0 }]);
+  });
+
+  test('a refused call says what refused it: Akamai\'s block reference, else the start of the body', async () => {
+    const realFetch = globalThis.fetch;
+    const replies = [
+      new Response('<HTML><BODY>Access Denied ... Reference&#32;&#35;18&#46;4a3b1b17&#46;1795103266&#46;2f1e7a0b</BODY></HTML>', { status: 403, headers: { server: 'AkamaiGHost' } }),
+      new Response('{"error":"missing key"}', { status: 403 }),
+    ];
+    globalThis.fetch = async () => replies.shift();
+    try {
+      const env = { RULES_URL: 'https://rules.example', PROSPECT_ENGINE_URL: 'https://pe.example' };
+      const budget = createBudget(1000);
+      assert.equal((await prospectEngine(env, budget, { ip: '142.245.193.4', signals: {} })).status, 'http_403');
+      await rulesEngine(env, budget, { gaClientId: '1.2', decisionLogic: 'x', userAgent: 'ua' });
+      assert.deepEqual(budget.stages.map(({ name, status, detail }) => ({ name, status, detail })), [
+        {
+          name: 'prospect-engine', status: 'http_403', detail: 'AkamaiGHost · ref 18.4a3b1b17.1795103266.2f1e7a0b',
+        },
+        { name: 'rules', status: 'http_403', detail: '{"error":"missing key"}' },
+      ]);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 });
 
