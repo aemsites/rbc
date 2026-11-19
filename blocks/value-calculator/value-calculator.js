@@ -2,15 +2,12 @@ import applyConfig from '../../scripts/config.js';
 import { getMetadata } from '../../scripts/aem.js';
 import { decorateIcons } from '../../scripts/scripts.js';
 import { getProduct } from '../../utils/products.js';
+import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { footnoteSup, expandRefs, resolveRefLinks } from '../../utils/footnotes.js';
 import { createElement, escapeHtml } from '../../utils/dom.js';
 
 const SHEET = '/fragments/value-calculator.json';
 const TABS = { 'fr-CA': 'fr', 'zh-Hans': 'sc', 'zh-Hant': 'tc' };
-const MOBILE_COPY = {
-  'en-CA': { next: 'Next', perMonth: 'Per month' },
-  'fr-CA': { next: 'Suivant', perMonth: 'Par mois' },
-};
 
 const TEMPLATE = `
 <form class="value-calculator-form">
@@ -110,6 +107,7 @@ function decoratePointsCopy(block) {
 export default async function decorate(block) {
   const refs = [...block.querySelectorAll('a[href*="/products/"]')].map((a) => a.getAttribute('href'));
   const copy = await loadCopy(block);
+  const ph = await fetchLocalPlaceholders();
   const config = applyConfig(block, TEMPLATE);
   // block rows (already applied by applyConfig) win over the sheet
   const text = (key) => config[key] ?? copy[key];
@@ -146,7 +144,6 @@ export default async function decorate(block) {
   const mobileChoices = block.querySelector('.value-calculator-mobile-choices');
   const next = block.querySelector('.value-calculator-mobile-next');
   const back = block.querySelector('.value-calculator-mobile-back');
-  const mobileCopy = MOBILE_COPY[getMetadata('lang')] || MOBILE_COPY['en-CA'];
   if (single) {
     block.querySelector('.value-calculator-select').remove();
     mobileOptions.remove();
@@ -156,7 +153,7 @@ export default async function decorate(block) {
 
   if (!single) {
     block.dataset.mobileStep = 'account';
-    next.textContent = mobileCopy.next;
+    next.textContent = ph.valueCalculatorNext;
     mobileChoices.append(...products.map((product, i) => {
       const fee = product.fees[0];
       const radio = createElement('input', {
@@ -170,7 +167,7 @@ export default async function decorate(block) {
       ]);
       const price = createElement('span', { class: 'value-calculator-mobile-price' }, [
         createElement('strong', {}, fee?.displayValue || ''),
-        createElement('em', {}, mobileCopy.perMonth),
+        createElement('em', {}, ph.valueCalculatorPerMonth),
       ]);
       return createElement('label', { class: 'value-calculator-mobile-choice' }, [
         radio,

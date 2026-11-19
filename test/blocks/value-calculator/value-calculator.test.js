@@ -1,9 +1,15 @@
 import decorate, { numbers } from '../../../blocks/value-calculator/value-calculator.js';
 import applyConfig from '../../../scripts/config.js';
 import { getProduct } from '../../../utils/products.js';
+import fetchLocalPlaceholders from '../../../utils/placeholders.js';
 
 jest.mock('../../../utils/products.js', () => ({
   getProduct: jest.fn(),
+}));
+
+jest.mock('../../../utils/placeholders.js', () => ({
+  __esModule: true,
+  default: jest.fn(),
 }));
 
 jest.mock('../../../scripts/scripts.js', () => ({
@@ -118,6 +124,10 @@ describe('decorate', () => {
     });
 
     getProduct.mockResolvedValue(mockProduct);
+    fetchLocalPlaceholders.mockResolvedValue({
+      valueCalculatorNext: 'Next',
+      valueCalculatorPerMonth: 'Per month',
+    });
   });
 
   afterEach(() => {
@@ -179,6 +189,19 @@ describe('decorate', () => {
     expect(block.querySelector('.value-calculator-mobile-options').textContent)
       .toContain('$11.95');
     expect(block.querySelector('.value-calculator-mobile-next').disabled).toBe(true);
+  });
+
+  test('mobile labels come from localized placeholders', async () => {
+    fetchLocalPlaceholders.mockResolvedValue({
+      valueCalculatorNext: 'Continue',
+      valueCalculatorPerMonth: 'Monthly',
+    });
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+
+    expect(block.querySelector('.value-calculator-mobile-next').textContent).toBe('Continue');
+    expect(block.querySelector('.value-calculator-mobile-choices').textContent).toContain('Monthly');
+    expect(fetchLocalPlaceholders).toHaveBeenCalledWith();
   });
 
   test('account choices use the full product name without the trailing account label', async () => {
@@ -327,6 +350,10 @@ describe('decorate', () => {
   test('mobile step controls use French labels for fr-CA', async () => {
     const { getMetadata } = await import('../../../scripts/aem.js');
     getMetadata.mockImplementation((key) => (key === 'lang' ? 'fr-CA' : null));
+    fetchLocalPlaceholders.mockResolvedValue({
+      valueCalculatorNext: 'Suivant',
+      valueCalculatorPerMonth: 'Par mois',
+    });
 
     const block = makeBlock('/products/dtd', '/products/other');
     await decorate(block);
