@@ -2,6 +2,7 @@ import applyConfig from '../../scripts/config.js';
 import { getMetadata } from '../../scripts/aem.js';
 import { decorateIcons } from '../../scripts/scripts.js';
 import { getProduct } from '../../utils/products.js';
+import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { footnoteSup, expandRefs, resolveRefLinks } from '../../utils/footnotes.js';
 import { createElement, escapeHtml } from '../../utils/dom.js';
 
@@ -12,6 +13,13 @@ const TEMPLATE = `
 <form class="value-calculator-form">
   <div class="value-calculator-account">
     <p class="value-calculator-label" data-key="account-label"></p>
+    <div class="value-calculator-mobile-options">
+      <fieldset>
+        <legend class="value-calculator-sr" data-key="select"></legend>
+        <div class="value-calculator-mobile-choices"></div>
+      </fieldset>
+      <button class="button secondary value-calculator-mobile-next" type="button" disabled></button>
+    </div>
     <label class="value-calculator-select">
       <span class="value-calculator-sr" data-key="select"></span>
       <select name="account"><option value="" data-key="select"></option></select>
@@ -98,6 +106,7 @@ function decoratePointsCopy(block) {
 export default async function decorate(block) {
   const refs = [...block.querySelectorAll('a[href*="/products/"]')].map((a) => a.getAttribute('href'));
   const copy = await loadCopy(block);
+  const ph = await fetchLocalPlaceholders();
   const config = applyConfig(block, TEMPLATE);
   // block rows (already applied by applyConfig) win over the sheet
   const text = (key) => config[key] ?? copy[key];
@@ -130,17 +139,75 @@ export default async function decorate(block) {
   if (single) decoratePointsCopy(block);
   const select = block.querySelector('select');
   select.append(...products.map((p, i) => new Option(p.name, i)));
+  const mobileOptions = block.querySelector('.value-calculator-mobile-options');
+  const mobileChoices = block.querySelector('.value-calculator-mobile-choices');
+  const next = block.querySelector('.value-calculator-mobile-next');
+  const apply = block.querySelector('.value-calculator-account .button.primary');
+  const cta = apply.closest('.button-wrapper');
   if (single) {
     block.querySelector('.value-calculator-select').remove();
+    mobileOptions.remove();
     block.querySelector('.value-calculator-product').append(block.querySelector('.value-calculator-account .button-wrapper'));
   } else block.querySelector('.value-calculator-product').remove();
 
+  if (!single) {
+    const section = block.closest('.section');
+    if (section) {
+      const legalNote = [...section.children]
+        .filter((child) => child.classList.contains('default-content-wrapper'))
+        .at(-1);
+      legalNote?.classList.add('value-calculator-legal-note');
+      const mobileCtaParent = legalNote || section;
+      const viewport = window.matchMedia('(width < 768px)');
+      cta.classList.add('value-calculator-mobile-cta');
+      const placeCta = ({ matches }) => {
+        if (matches) mobileCtaParent.append(cta);
+        else block.querySelector('.value-calculator-account').append(cta);
+      };
+      placeCta(viewport);
+      viewport.addEventListener('change', placeCta);
+    }
+
+    block.dataset.mobileStep = 'account';
+    next.textContent = ph.valueCalculatorNext;
+    next.setAttribute('aria-expanded', 'false');
+    mobileChoices.append(...products.map((product, i) => {
+      const fee = product.fees[0];
+      const radio = createElement('input', {
+        type: 'radio',
+        name: 'mobile-account',
+        value: i,
+      });
+      const details = createElement('span', { class: 'value-calculator-mobile-details' }, [
+        createElement('span', { class: 'value-calculator-mobile-tagline' }, product.tagline || ''),
+        createElement('strong', {}, String(product.name || '').replace(/\s+(account|compte)$/i, '')),
+      ]);
+      const price = createElement('span', { class: 'value-calculator-mobile-price' }, [
+        createElement('strong', {}, fee?.displayValue || ''),
+        createElement('em', {}, ph.valueCalculatorPerMonth),
+      ]);
+      return createElement('label', { class: 'value-calculator-mobile-choice' }, [
+        radio,
+        details,
+        price,
+      ]);
+    }));
+  }
+
   const boxes = [...block.querySelectorAll('.value-calculator-categories input')];
   boxes.forEach((box, i) => { box.name = `category-${i + 1}`; });
-  const apply = block.querySelector('.value-calculator-account .button');
+  const mobileRadios = [...mobileChoices.querySelectorAll('input[type="radio"]')];
 
   const update = () => {
     const product = single ? products[0] : products[select.value];
+    mobileRadios.forEach((radio) => { radio.checked = radio.value === select.value; });
+    if (next) next.disabled = !product;
+    if (product && block.dataset.mobileStep === 'calculator') {
+      next.textContent = String(product.name || '').replace(/\s+(account|compte)$/i, '');
+    }
+    if (next) {
+      next.setAttribute('aria-expanded', block.dataset.mobileChoices === 'open' ? 'true' : 'false');
+    }
     boxes.forEach((box) => { box.disabled = !product; });
     block.classList.toggle('pristine', !product);
     apply.closest('p').hidden = !product?.applyUrl;
@@ -159,8 +226,33 @@ export default async function decorate(block) {
     block.querySelector('.value-calculator-name').textContent = product.name;
     block.querySelector('.value-calculator-price').innerHTML = `${escapeHtml(fee?.displayValue)}${text('per-month') ?? ''}${footnoteSup(fee?.footnotes, product.productPage)}`;
   }
-  block.querySelector('form').addEventListener('change', update);
+  block.querySelector('form').addEventListener('change', (event) => {
+    if (event.target.matches('.value-calculator-mobile-choice input')) {
+      select.value = event.target.value;
+      block.dataset.mobileChoices = 'closed';
+    }
+    update();
+    if (event.target.matches('.value-calculator-mobile-choice input')
+      && block.dataset.mobileStep === 'calculator') next.focus();
+  });
   block.querySelector('form').addEventListener('submit', (e) => e.preventDefault());
+  if (!single) {
+    next.addEventListener('click', () => {
+      if (next.disabled) return;
+      if (block.dataset.mobileStep === 'account') {
+        block.dataset.mobileStep = 'calculator';
+        block.dataset.mobileChoices = 'closed';
+        update();
+        boxes[0]?.focus();
+      } else {
+        block.dataset.mobileChoices = block.dataset.mobileChoices === 'open' ? 'closed' : 'open';
+        update();
+        if (block.dataset.mobileChoices === 'open') {
+          mobileRadios.find((radio) => radio.checked)?.focus();
+        }
+      }
+    });
+  }
   update();
   decorateIcons(block);
   await resolveRefLinks(block);

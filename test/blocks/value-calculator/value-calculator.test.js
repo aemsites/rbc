@@ -1,9 +1,17 @@
 import decorate, { numbers } from '../../../blocks/value-calculator/value-calculator.js';
 import applyConfig from '../../../scripts/config.js';
 import { getProduct } from '../../../utils/products.js';
+import fetchLocalPlaceholders from '../../../utils/placeholders.js';
+
+const originalMatchMedia = window.matchMedia;
 
 jest.mock('../../../utils/products.js', () => ({
   getProduct: jest.fn(),
+}));
+
+jest.mock('../../../utils/placeholders.js', () => ({
+  __esModule: true,
+  default: jest.fn(),
 }));
 
 jest.mock('../../../scripts/scripts.js', () => ({
@@ -22,6 +30,8 @@ jest.mock('../../../utils/footnotes.js', () => ({
 
 const mockProduct = {
   name: 'Day to Day',
+  shortName: 'Day to Day Banking',
+  tagline: 'The Essentials',
   fees: [{
     amount: 11.95, displayValue: '$11.95', footnotes: '', label: 'Monthly fee',
   }],
@@ -116,11 +126,16 @@ describe('decorate', () => {
     });
 
     getProduct.mockResolvedValue(mockProduct);
+    fetchLocalPlaceholders.mockResolvedValue({
+      valueCalculatorNext: 'Next',
+      valueCalculatorPerMonth: 'Per month',
+    });
   });
 
   afterEach(() => {
     jest.clearAllMocks();
     delete global.fetch;
+    window.matchMedia = originalMatchMedia;
   });
 
   // --- single-product mode ---------------------------------------------------
@@ -163,6 +178,110 @@ describe('decorate', () => {
     const options = block.querySelectorAll('select option');
     // 1 default (from TEMPLATE) + 2 product options
     expect(options.length).toBe(3);
+  });
+
+  test('multiple products: account choices show fees and Next starts disabled', async () => {
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+
+    const radios = [...block.querySelectorAll('.value-calculator-mobile-options input[type="radio"]')];
+    expect(radios).toHaveLength(2);
+    expect(radios.every((radio) => !radio.checked)).toBe(true);
+    expect(block.querySelector('.value-calculator-mobile-options').textContent)
+      .toContain('The Essentials');
+    expect(block.querySelector('.value-calculator-mobile-options').textContent)
+      .toContain('$11.95');
+    expect(block.querySelector('.value-calculator-mobile-next').disabled).toBe(true);
+  });
+
+  test('mobile labels come from localized placeholders', async () => {
+    fetchLocalPlaceholders.mockResolvedValue({
+      valueCalculatorNext: 'Continue',
+      valueCalculatorPerMonth: 'Monthly',
+    });
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+
+    expect(block.querySelector('.value-calculator-mobile-next').textContent).toBe('Continue');
+    expect(block.querySelector('.value-calculator-mobile-choices').textContent).toContain('Monthly');
+    expect(fetchLocalPlaceholders).toHaveBeenCalledWith();
+  });
+
+  test('account choices use the full product name without the trailing account label', async () => {
+    getProduct.mockResolvedValue({
+      ...mockProduct,
+      name: 'RBC Day to Day Banking account',
+      shortName: 'Day to Day',
+    });
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+    expect(block.querySelector('.value-calculator-mobile-choices').textContent)
+      .toContain('RBC Day to Day Banking');
+  });
+
+  test('mobile account dropdown reopens the choices from calculator details', async () => {
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+
+    const radio = block.querySelectorAll('.value-calculator-mobile-options input[type="radio"]')[1];
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+
+    expect(block.querySelector('select[name="account"]').value).toBe('1');
+    expect(block.querySelector('.value-calculator-mobile-next').disabled).toBe(false);
+    expect(block.dataset.mobileStep).toBe('account');
+
+    block.querySelector('.value-calculator-mobile-next').click();
+    expect(block.dataset.mobileStep).toBe('calculator');
+    expect(block.querySelector('.value-calculator-mobile-next').textContent).toBe('Day to Day');
+    expect(block.querySelector('.value-calculator-mobile-next').getAttribute('aria-expanded')).toBe('false');
+
+    block.querySelector('.value-calculator-mobile-next').click();
+    expect(block.dataset.mobileChoices).toBe('open');
+    expect(block.querySelector('.value-calculator-mobile-next').getAttribute('aria-expanded')).toBe('true');
+
+    const changedRadio = block.querySelectorAll('.value-calculator-mobile-options input[type="radio"]')[0];
+    changedRadio.checked = true;
+    changedRadio.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(block.querySelector('select[name="account"]').value).toBe('0');
+    expect(block.dataset.mobileChoices).toBe('closed');
+    expect(block.querySelector('.value-calculator-mobile-next').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('places the multi-account CTA after the legal note on mobile and restores it on desktop', async () => {
+    const section = document.createElement('div');
+    section.className = 'section';
+    const blockWrapper = document.createElement('div');
+    blockWrapper.className = 'value-calculator-wrapper';
+    const legalNote = document.createElement('div');
+    legalNote.className = 'default-content-wrapper';
+    legalNote.innerHTML = '<p>Legal note</p>';
+    const block = makeBlock('/products/dtd', '/products/other');
+    blockWrapper.append(block);
+    section.append(blockWrapper, legalNote);
+
+    let updateViewport;
+    const mediaQuery = {
+      matches: true,
+      addEventListener: (_event, callback) => { updateViewport = callback; },
+    };
+    window.matchMedia = jest.fn(() => mediaQuery);
+
+    await decorate(block);
+
+    const cta = legalNote.querySelector('.button-wrapper');
+    expect(cta).not.toBeNull();
+    expect(legalNote.lastElementChild).toBe(cta);
+
+    mediaQuery.matches = false;
+    updateViewport({ matches: false });
+    expect(block.querySelector('.value-calculator-account > .button-wrapper')).not.toBeNull();
+  });
+
+  test('single product: does not render the multi-account choice step', async () => {
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    expect(block.querySelector('.value-calculator-mobile-options')).toBeNull();
   });
 
   // --- categories ------------------------------------------------------------
@@ -266,6 +385,23 @@ describe('decorate', () => {
     await expect(decorate(block)).resolves.toBeUndefined();
 
     // Restore default mock behaviour
+    getMetadata.mockImplementation((key) => (key === 'lang' ? 'en-CA' : null));
+  });
+
+  test('mobile step controls use French labels for fr-CA', async () => {
+    const { getMetadata } = await import('../../../scripts/aem.js');
+    getMetadata.mockImplementation((key) => (key === 'lang' ? 'fr-CA' : null));
+    fetchLocalPlaceholders.mockResolvedValue({
+      valueCalculatorNext: 'Suivant',
+      valueCalculatorPerMonth: 'Par mois',
+    });
+
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+
+    expect(block.querySelector('.value-calculator-mobile-next').textContent).toBe('Suivant');
+    expect(block.querySelector('.value-calculator-mobile-choices').textContent).toContain('Par mois');
+
     getMetadata.mockImplementation((key) => (key === 'lang' ? 'en-CA' : null));
   });
 
