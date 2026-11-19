@@ -23,7 +23,8 @@ export function createBudget(ms, now = Date.now) {
       } catch (err) {
         result = { status: err.name === 'TimeoutError' || err.name === 'AbortError' ? 'timeout' : 'exception' };
       }
-      stages.push({ name, status: result.status, ms: now() - started });
+      const stage = { name, status: result.status, ms: now() - started };
+      stages.push(result.detail ? { ...stage, detail: result.detail } : stage);
       return result;
     },
   };
@@ -31,6 +32,21 @@ export function createBudget(ms, now = Date.now) {
 
 /** Statuses that mean the decision is incomplete and must not be remembered. */
 export const FAILED = (status) => ['budget', 'timeout', 'exception'].includes(status) || /^http_/.test(status);
+
+/**
+ * A refused call, with what refused it: the responding server and, from an Akamai block page,
+ * its reference number (RBC looks it up in Akamai), else the start of the body.
+ */
+async function refused(res) {
+  // Akamai's page writes the reference with entities: Reference&#32;&#35;18&#46;…
+  const text = (await res.text().catch(() => '')).replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
+  const reference = /Reference\s*#?\s*([0-9a-f.]+)/i.exec(text)?.[1];
+  const detail = [
+    res.headers.get('server'),
+    reference ? `ref ${reference}` : text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120),
+  ].filter(Boolean).join(' · ');
+  return { status: `http_${res.status}`, ...(detail && { detail }) };
+}
 
 async function readJson(res) {
   const text = await res.text();
@@ -50,7 +66,7 @@ export function rulesEngine(env, budget, { gaClientId, decisionLogic, userAgent 
       body: JSON.stringify({ gaClientId, decisionLogic }),
       signal,
     });
-    if (!res.ok) return { status: `http_${res.status}` };
+    if (!res.ok) return refused(res);
     const data = await readJson(res);
     return data ? { status: 'ok', data } : { status: 'null' };
   });
@@ -72,7 +88,7 @@ export function prospectEngine(env, budget, { ip, signals }) {
       body: JSON.stringify({ ipAddress: ip, ...signals }),
       signal,
     });
-    if (!res.ok) return { status: `http_${res.status}` };
+    if (!res.ok) return refused(res);
     let data;
     try {
       data = await readJson(res);
@@ -105,7 +121,7 @@ export function conductrics(env, budget, {
       }),
       signal,
     });
-    if (!res.ok) return { status: `http_${res.status}` };
+    if (!res.ok) return refused(res);
     const body = await readJson(res);
     const data = body?.data || body || {};
     const items = {};
