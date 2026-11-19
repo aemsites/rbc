@@ -3,6 +3,8 @@ import applyConfig from '../../../scripts/config.js';
 import { getProduct } from '../../../utils/products.js';
 import fetchLocalPlaceholders from '../../../utils/placeholders.js';
 
+const originalMatchMedia = window.matchMedia;
+
 jest.mock('../../../utils/products.js', () => ({
   getProduct: jest.fn(),
 }));
@@ -133,6 +135,7 @@ describe('decorate', () => {
   afterEach(() => {
     jest.clearAllMocks();
     delete global.fetch;
+    window.matchMedia = originalMatchMedia;
   });
 
   // --- single-product mode ---------------------------------------------------
@@ -216,7 +219,7 @@ describe('decorate', () => {
       .toContain('RBC Day to Day Banking');
   });
 
-  test('selecting an account enables Next and advances to calculator details', async () => {
+  test('mobile account dropdown reopens the choices from calculator details', async () => {
     const block = makeBlock('/products/dtd', '/products/other');
     await decorate(block);
 
@@ -230,11 +233,49 @@ describe('decorate', () => {
 
     block.querySelector('.value-calculator-mobile-next').click();
     expect(block.dataset.mobileStep).toBe('calculator');
-    expect(block.querySelector('.value-calculator-mobile-back').hidden).toBe(false);
+    expect(block.querySelector('.value-calculator-mobile-next').textContent).toBe('Day to Day');
+    expect(block.querySelector('.value-calculator-mobile-next').getAttribute('aria-expanded')).toBe('false');
 
-    block.querySelector('.value-calculator-mobile-back').click();
-    expect(block.dataset.mobileStep).toBe('account');
-    expect(block.querySelector('.value-calculator-mobile-back').hidden).toBe(true);
+    block.querySelector('.value-calculator-mobile-next').click();
+    expect(block.dataset.mobileChoices).toBe('open');
+    expect(block.querySelector('.value-calculator-mobile-next').getAttribute('aria-expanded')).toBe('true');
+
+    const changedRadio = block.querySelectorAll('.value-calculator-mobile-options input[type="radio"]')[0];
+    changedRadio.checked = true;
+    changedRadio.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(block.querySelector('select[name="account"]').value).toBe('0');
+    expect(block.dataset.mobileChoices).toBe('closed');
+    expect(block.querySelector('.value-calculator-mobile-next').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('places the multi-account CTA after the legal note on mobile and restores it on desktop', async () => {
+    const section = document.createElement('div');
+    section.className = 'section';
+    const blockWrapper = document.createElement('div');
+    blockWrapper.className = 'value-calculator-wrapper';
+    const legalNote = document.createElement('div');
+    legalNote.className = 'default-content-wrapper';
+    legalNote.innerHTML = '<p>Legal note</p>';
+    const block = makeBlock('/products/dtd', '/products/other');
+    blockWrapper.append(block);
+    section.append(blockWrapper, legalNote);
+
+    let updateViewport;
+    const mediaQuery = {
+      matches: true,
+      addEventListener: (_event, callback) => { updateViewport = callback; },
+    };
+    window.matchMedia = jest.fn(() => mediaQuery);
+
+    await decorate(block);
+
+    const cta = legalNote.querySelector('.button-wrapper');
+    expect(cta).not.toBeNull();
+    expect(legalNote.lastElementChild).toBe(cta);
+
+    mediaQuery.matches = false;
+    updateViewport({ matches: false });
+    expect(block.querySelector('.value-calculator-account > .button-wrapper')).not.toBeNull();
   });
 
   test('single product: does not render the multi-account choice step', async () => {

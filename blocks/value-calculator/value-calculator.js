@@ -33,7 +33,6 @@ const TEMPLATE = `
   <fieldset>
     <legend class="value-calculator-label" data-key="products-label"></legend>
     <p class="value-calculator-intro" data-key="intro"></p>
-    <button class="button secondary value-calculator-mobile-back" type="button" data-key="select" hidden></button>
     <div class="value-calculator-categories"></div>
   </fieldset>
   <div class="value-calculator-results" aria-live="polite">
@@ -143,17 +142,35 @@ export default async function decorate(block) {
   const mobileOptions = block.querySelector('.value-calculator-mobile-options');
   const mobileChoices = block.querySelector('.value-calculator-mobile-choices');
   const next = block.querySelector('.value-calculator-mobile-next');
-  const back = block.querySelector('.value-calculator-mobile-back');
+  const apply = block.querySelector('.value-calculator-account .button.primary');
+  const cta = apply.closest('.button-wrapper');
   if (single) {
     block.querySelector('.value-calculator-select').remove();
     mobileOptions.remove();
-    back.remove();
     block.querySelector('.value-calculator-product').append(block.querySelector('.value-calculator-account .button-wrapper'));
   } else block.querySelector('.value-calculator-product').remove();
 
   if (!single) {
+    const section = block.closest('.section');
+    if (section) {
+      const legalNote = [...section.children]
+        .filter((child) => child.classList.contains('default-content-wrapper'))
+        .at(-1);
+      legalNote?.classList.add('value-calculator-legal-note');
+      const mobileCtaParent = legalNote || section;
+      const viewport = window.matchMedia('(width < 768px)');
+      cta.classList.add('value-calculator-mobile-cta');
+      const placeCta = ({ matches }) => {
+        if (matches) mobileCtaParent.append(cta);
+        else block.querySelector('.value-calculator-account').append(cta);
+      };
+      placeCta(viewport);
+      viewport.addEventListener('change', placeCta);
+    }
+
     block.dataset.mobileStep = 'account';
     next.textContent = ph.valueCalculatorNext;
+    next.setAttribute('aria-expanded', 'false');
     mobileChoices.append(...products.map((product, i) => {
       const fee = product.fees[0];
       const radio = createElement('input', {
@@ -175,18 +192,22 @@ export default async function decorate(block) {
         price,
       ]);
     }));
-    back.textContent = block.querySelector('[data-key="select"]').textContent;
   }
 
   const boxes = [...block.querySelectorAll('.value-calculator-categories input')];
   boxes.forEach((box, i) => { box.name = `category-${i + 1}`; });
   const mobileRadios = [...mobileChoices.querySelectorAll('input[type="radio"]')];
-  const apply = block.querySelector('.value-calculator-account .button.primary');
 
   const update = () => {
     const product = single ? products[0] : products[select.value];
     mobileRadios.forEach((radio) => { radio.checked = radio.value === select.value; });
     if (next) next.disabled = !product;
+    if (product && block.dataset.mobileStep === 'calculator') {
+      next.textContent = String(product.name || '').replace(/\s+(account|compte)$/i, '');
+    }
+    if (next) {
+      next.setAttribute('aria-expanded', block.dataset.mobileChoices === 'open' ? 'true' : 'false');
+    }
     boxes.forEach((box) => { box.disabled = !product; });
     block.classList.toggle('pristine', !product);
     apply.closest('p').hidden = !product?.applyUrl;
@@ -208,21 +229,28 @@ export default async function decorate(block) {
   block.querySelector('form').addEventListener('change', (event) => {
     if (event.target.matches('.value-calculator-mobile-choice input')) {
       select.value = event.target.value;
+      block.dataset.mobileChoices = 'closed';
     }
     update();
+    if (event.target.matches('.value-calculator-mobile-choice input')
+      && block.dataset.mobileStep === 'calculator') next.focus();
   });
   block.querySelector('form').addEventListener('submit', (e) => e.preventDefault());
   if (!single) {
     next.addEventListener('click', () => {
       if (next.disabled) return;
-      block.dataset.mobileStep = 'calculator';
-      back.hidden = false;
-      boxes[0]?.focus();
-    });
-    back.addEventListener('click', () => {
-      block.dataset.mobileStep = 'account';
-      back.hidden = true;
-      mobileRadios.find((radio) => radio.checked)?.focus();
+      if (block.dataset.mobileStep === 'account') {
+        block.dataset.mobileStep = 'calculator';
+        block.dataset.mobileChoices = 'closed';
+        update();
+        boxes[0]?.focus();
+      } else {
+        block.dataset.mobileChoices = block.dataset.mobileChoices === 'open' ? 'closed' : 'open';
+        update();
+        if (block.dataset.mobileChoices === 'open') {
+          mobileRadios.find((radio) => radio.checked)?.focus();
+        }
+      }
     });
   }
   update();
