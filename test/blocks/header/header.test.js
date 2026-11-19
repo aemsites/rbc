@@ -310,6 +310,31 @@ describe('decorate – full nav', () => {
     const block = document.createElement('div');
     await decorate(block);
     expect(block.querySelector('.nav-lob')).toBeNull();
+    expect(block.querySelector('.nav-mobile-root')).toBeNull();
+  });
+
+  test('renders the authored current business link as a separate mobile root row', async () => {
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    const root = block.querySelector('.nav-lob > .nav-mobile-root');
+    expect(root.textContent).toBe('Personal');
+    expect(root.getAttribute('href')).toBe('/personal');
+    expect(root.hasAttribute('aria-current')).toBe(false);
+    const toggle = block.querySelector('.nav-lob-toggle');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.nextElementSibling.classList.contains('nav-lob-list')).toBe(true);
+    expect(root.previousElementSibling).toBe(toggle.nextElementSibling);
+  });
+
+  test('omits the mobile root row when the current business link is not authored', async () => {
+    const fragment = buildNavFragment();
+    fragment.querySelector('.lob a[href="/personal"]').remove();
+    loadFragment.mockResolvedValue(fragment);
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(block.querySelector('.nav-mobile-root')).toBeNull();
   });
 
   test('builds without mega when mega section missing', async () => {

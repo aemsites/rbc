@@ -699,9 +699,9 @@ export default async function decorate(block) {
   const utilityBand = el('div', { class: 'nav-utility-band' });
   const lob = buildNestedNav(pick('lob'), 'lob', ph.lobLabel);
   if (lob) {
-    [...lob.querySelectorAll('a')]
-      .find((a) => a.textContent.trim() === ph.currentLob)
-      ?.setAttribute('aria-current', 'page');
+    const currentLob = [...lob.querySelectorAll('a')]
+      .find((a) => a.textContent.trim() === ph.currentLob);
+    currentLob?.setAttribute('aria-current', 'page');
     const toggle = el('button', {
       class: 'nav-lob-toggle',
       type: 'button',
@@ -712,6 +712,12 @@ export default async function decorate(block) {
       toggle.setAttribute('aria-expanded', toggle.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
     });
     lob.prepend(toggle);
+    if (currentLob) {
+      lob.append(el('a', {
+        class: 'nav-mobile-root',
+        href: currentLob.getAttribute('href'),
+      }, currentLob.textContent));
+    }
     utilityBand.append(lob);
   }
   const utility = pick('utility');

@@ -906,7 +906,7 @@ header .nav-utility-band .nav-lob-toggle {
     right: 0;
     bottom: 0;
     overflow-y: auto;
-    width: 320px;
+    width: 270px;
     max-width: 85vw;
     background-color: var(--drawer-bg);
     box-shadow: rgb(0 0 0 / 30%) -3px 0 5px;
@@ -1195,6 +1195,22 @@ header .nav-drawer button.nav-action {
 
   header .nav-drawer .nav-lob .nav-lob-toggle[aria-expanded="true"] + .nav-lob-list {
     display: block;
+  }
+
+  header .nav-drawer .nav-lob .nav-mobile-root {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: var(--space-xs);
+    box-sizing: border-box;
+    background-color: var(--drawer-bg);
+    color: var(--rbc-white);
+    text-transform: uppercase;
+  }
+
+  header .nav-drawer .nav-lob .nav-mobile-root:focus-visible {
+    outline: 2px solid var(--rbc-white);
+    outline-offset: -2px;
   }
 
   header .nav-drawer .nav-utility-band {
@@ -1503,7 +1519,8 @@ header .nav-drawer a.nav-action:focus-visible {
   }
 
   header .nav-tabs,
-  header .nav-mobile {
+  header .nav-mobile,
+  header .nav-drawer .nav-lob .nav-mobile-root {
     display: none;
   }
 
