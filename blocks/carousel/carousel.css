@@ -499,6 +499,8 @@
 }
 
 .carousel.dark .carousel-slide .carousel-slide-content {
+  --link-hover-color: var(--rbc-white);
+
   margin: var(--space-2xl) var(--space-4xl) var(--space-3xl);
 }
 
@@ -523,6 +525,10 @@
 .carousel.dark .carousel-slide .carousel-slide-content .icon {
   width: 40px;
   height: 40px;
+}
+
+.carousel.dark .carousel-slide-content p:not(.link-wrapper, .button-wrapper) a:any-link:not(.button, .footnote, :has(> sup:only-child)) {
+  text-decoration: underline;
 }
 
 .carousel.dark nav {
