@@ -10,8 +10,25 @@ export default function decorate(widget) {
     win.document.querySelector('main').setAttribute('aria-label', frame.title);
     // the design library stretches its wrappers to the viewport, so measure the app root
     const app = win.document.getElementById('root');
-    const fit = () => { frame.style.height = `${app.getBoundingClientRect().bottom + win.scrollY}px`; };
+    const fitModalViewport = () => {
+      const { top } = frame.getBoundingClientRect();
+      const inset = Math.max(0, -top);
+      const height = Math.max(0, window.innerHeight - Math.max(0, top));
+      win.document.documentElement.style.setProperty('--calculator-viewport-top', `${inset}px`);
+      win.document.documentElement.style.setProperty('--calculator-viewport-height', `${height}px`);
+    };
+    const fit = () => {
+      frame.style.height = `${app.getBoundingClientRect().bottom + win.scrollY}px`;
+      fitModalViewport();
+    };
     new win.ResizeObserver(fit).observe(app);
+    fitModalViewport();
+    window.addEventListener('scroll', fitModalViewport, { passive: true });
+    window.addEventListener('resize', fitModalViewport);
+    win.addEventListener('pagehide', () => {
+      window.removeEventListener('scroll', fitModalViewport);
+      window.removeEventListener('resize', fitModalViewport);
+    }, { once: true });
     // the app scrolls to its top on each step; bring the frame's top into view instead
     win.scrollTo = () => frame.scrollIntoView({ behavior: 'smooth' });
   });

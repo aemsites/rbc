@@ -10,6 +10,8 @@ describe('budget calculator embedded landmark', () => {
   });
 
   afterEach(() => {
+    const frame = document.querySelector('iframe');
+    frame?.contentWindow.dispatchEvent(new Event('pagehide'));
     document.body.innerHTML = '';
     document.documentElement.lang = 'en';
   });
@@ -47,5 +49,20 @@ describe('budget calculator embedded landmark', () => {
     const frame = loadFrame();
     expect(frame.title).toBe('Calculatrice de budget étudiant');
     expect(frame.contentDocument.querySelector('main').getAttribute('aria-label')).toBe(frame.title);
+  });
+
+  test('positions the modal within the visible iframe on parent scroll', () => {
+    decorate(document.getElementById('widget'));
+    const frame = loadFrame();
+    const rect = jest.spyOn(frame, 'getBoundingClientRect').mockReturnValue({ top: -240 });
+    const { style } = frame.contentDocument.documentElement;
+    window.dispatchEvent(new Event('scroll'));
+    expect(style.getPropertyValue('--calculator-viewport-top')).toBe('240px');
+    expect(style.getPropertyValue('--calculator-viewport-height')).toBe(`${window.innerHeight}px`);
+    rect.mockReturnValue({ top: 100 });
+    window.dispatchEvent(new Event('resize'));
+    expect(style.getPropertyValue('--calculator-viewport-top')).toBe('0px');
+    expect(style.getPropertyValue('--calculator-viewport-height')).toBe(`${window.innerHeight - 100}px`);
+    frame.contentWindow.dispatchEvent(new Event('pagehide'));
   });
 });
