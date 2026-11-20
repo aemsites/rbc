@@ -8,7 +8,28 @@
   <base target="_top">
   <link rel="stylesheet" href="https://www.rbcroyalbank.com/dvl/v1.0/assets/css/dvl.min.css">
   <link rel="stylesheet" href="main-CIrPW-U6.css">
-  <style>body { background: transparent; } #dvl-wpr > main { padding: 0; }</style>
+  <style>
+    body { background: transparent; }
+    #dvl-wpr > main { padding: 0; }
+    /* Override React Modal's inline inset to align to the parent viewport. */
+    .ReactModal__Overlay {
+      top: var(--calculator-viewport-top, 0px) !important;
+      bottom: auto !important;
+      height: var(--calculator-viewport-height, 100vh);
+      box-sizing: border-box;
+    }
+    .ReactModal__Overlay .modal-wrapper { max-height: 100%; }
+    .ReactModal__Overlay .edit-answers-modal {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 0;
+      max-height: 100%;
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: clamp(16px, 4vw, 48px);
+    }
+    .ReactModal__Overlay .modal-inner-content { min-height: 0; overflow: visible; }
+  </style>
   <script>
     var PAGE_LANG = new URLSearchParams(window.location.search).get('lang') === 'fr' ? 'fr' : 'en';
     document.documentElement.lang = PAGE_LANG === 'fr' ? 'fr-CA' : 'en';
