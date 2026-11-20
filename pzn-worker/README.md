@@ -11,8 +11,9 @@ it to the HTML before the page streams, so nothing swaps after first paint.
    Cloudflare region does (Quebec opts out). An unknown region or country means no consent.
 3. Profile, cheapest source first:
    - the signed `pzn` session cookie from an earlier page (no calls at all);
-   - RBC's `c-traits-list` cookie (`student-c` is a client, `student` a confirmed prospect,
-     `student-p` a potential one from the Prospect Engine);
+   - RBC's `c-traits-list` cookie, its EDS `ct-` traits only (`ct-visitorsegment:student-c` is a
+     client, `student` a confirmed prospect, `student-p` a potential one from the Prospect Engine;
+     `ct-cltseg:1` marks a past client, whatever their segment is now);
    - the Rules Engine, by GA client id;
    - otherwise RBC's prospect chain, on pages with `prospect-test` / `prospect-engine` rows.
 4. One Conductrics call for every agent on the page's slots, with everything known about the
@@ -53,11 +54,12 @@ One row per test. If a visitor qualifies for more than one agent on a slot, the 
 | `agent` | The Conductrics agent code |
 
 The worker asks every agent registered for the page's slots in one call and sends everything it
-knows about the visitor as traits: the segment (`visitorsegment:student-c` client,
+knows about the visitor as traits: the segment (`ct-visitorsegment:student-c` client,
 `student-p` from the Prospect Engine, `student` from RBC's cookie), every field of the Rules
 Engine and Prospect Engine answers by its lowercased name (`hqhfuellcdxm:nba_cards`,
 `xieyqfbtfmaz:mass`), so a new field needs no worker change, and the cookie traits
-(`cust/visitorsegment:student-c`). Each agent's targeting in Conductrics decides who it answers
+(`cust/ct-visitorsegment:student-c`). RBC's own traits all carry the `ct-` prefix
+(`ct-cltseg:1` for current and past clients, `ct-segmentsource`, `ct-pixokgssecqf`). Each agent's targeting in Conductrics decides who it answers
 for. An arm named after a fragment (`hisa`) shows that fragment; `default` or `control` shows the
 authored default.
 

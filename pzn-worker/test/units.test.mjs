@@ -45,19 +45,31 @@ describe('parseTraits', () => {
   const jar = (value) => ({ 'c-traits-list': encodeURIComponent(value) });
 
   test('a -c segment is a client', () => {
-    like(parseTraits(jar('visitorsegment:student-c,pixokgssecqf:pba')), { segment: 'student', type: 'client', pixo: 'pba' });
+    like(parseTraits(jar('ct-visitorsegment:student-c,ct-pixokgssecqf:pba')), { segment: 'student', type: 'client', pixo: 'pba' });
   });
 
   test('a -p segment is a prospect the engine found', () => {
-    like(parseTraits(jar('visitorsegment:newcomer-p,xvdyzsdaiclq:feature')), {
+    like(parseTraits(jar('ct-visitorsegment:newcomer-p,ct-xvdyzsdaiclq:feature')), {
       segment: 'newcomer', type: 'prospect', origin: 'pe', att1: 'feature',
     });
   });
 
   test('any segment RBC sends is read; a cleared one and help-me-choose are not segments', () => {
-    assert.equal(parseTraits(jar('visitorsegment:youth')).segment, 'youth');
-    assert.equal(parseTraits(jar('visitorsegment:null')).segment, undefined);
-    assert.equal(parseTraits(jar('visitorsegment:help-me-choose')).helpMeChoose, true);
+    assert.equal(parseTraits(jar('ct-visitorsegment:youth')).segment, 'youth');
+    assert.equal(parseTraits(jar('ct-visitorsegment:null')).segment, undefined);
+    assert.equal(parseTraits(jar('ct-visitorsegment:help-me-choose')).helpMeChoose, true);
+  });
+
+  test('ct-cltseg marks a past client whatever the segment is now', () => {
+    like(parseTraits(jar('ct-visitorsegment:student,ct-cltseg:1')), { segment: 'student', type: 'prospect', cltSeg: true });
+    assert.equal(parseTraits(jar('ct-visitorsegment:student')).cltSeg, false);
+  });
+
+  test('legacy pages\' traits are ignored', () => {
+    like(parseTraits(jar('visitorsegment:student-c,pixokgssecqf:pba,segment-source:direct')), {
+      segment: undefined, pixo: undefined, source: undefined,
+    });
+    assert.equal(parseTraits(jar('visitorsegment:mass-c,ct-visitorsegment:student-c')).segment, 'student');
   });
 });
 
@@ -76,10 +88,10 @@ describe('mappers', () => {
     ['pba', 'homepage'].forEach((name) => {
       const { fromTraits } = MAPPERS[name];
       const cookie = (value) => parseTraits({ 'c-traits-list': value });
-      like(fromTraits(cookie('visitorsegment:student')), { audience: 'prospect_student', source: 'traits' });
-      like(fromTraits(cookie('visitorsegment:student-p')), { audience: 'potential_student', source: 'pe' });
+      like(fromTraits(cookie('ct-visitorsegment:student')), { audience: 'prospect_student', source: 'traits' });
+      like(fromTraits(cookie('ct-visitorsegment:student-p')), { audience: 'potential_student', source: 'pe' });
       // a segment the worker has never seen needs only sheet rows, no code
-      like(fromTraits(cookie('visitorsegment:indigenous-p')), { audience: 'potential_indigenous' });
+      like(fromTraits(cookie('ct-visitorsegment:indigenous-p')), { audience: 'potential_indigenous' });
     });
   });
 
@@ -93,10 +105,12 @@ describe('mappers', () => {
   });
 
   test('traits sent to Conductrics carry the -c / -p suffix', () => {
-    assert.deepEqual(conductricsTraits({ kind: 'client', segment: 'student', pixo: 'pba' }), ['visitorsegment:student-c', 'pixokgssecqf:pba']);
+    assert.deepEqual(conductricsTraits({ kind: 'client', segment: 'student', pixo: 'pba' }), [
+      'ct-visitorsegment:student-c', 'ct-cltseg:1', 'ct-pixokgssecqf:pba',
+    ]);
     assert.deepEqual(conductricsTraits({
       kind: 'prospect', segment: 'senior', source: 'pe', att1: 'fee',
-    }), ['visitorsegment:senior-p', 'segment-source:prospect', 'xvdyzsdaiclq:fee']);
+    }), ['ct-visitorsegment:senior-p', 'ct-segmentsource:prospect', 'ct-xvdyzsdaiclq:fee']);
   });
 });
 

@@ -216,7 +216,8 @@ export default async function decide({
         out.profileSource = 'strategy';
       }
     }
-    out.profile = profile;
+    // a past client stays marked as one after browsing moves them into a prospect experiment
+    out.profile = traits.cltSeg ? { ...profile, cltSeg: true } : profile;
   }
 
   const { profile } = out;

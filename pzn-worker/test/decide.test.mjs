@@ -41,11 +41,12 @@ const names = (calls) => calls.map((c) => c.name);
 
 test('a client known from c-traits-list costs one Conductrics call and no Rules call', async () => {
   const { decision, calls } = await run('/bank-accounts/chequing-accounts', {
-    jar: traits('visitorsegment:student-c,pixokgssecqf:pba'),
+    jar: traits('ct-visitorsegment:student-c,ct-pixokgssecqf:pba'),
     handlers: { conductrics: conductricsAnswer({ 'a-student': 'B' }) },
   });
   assert.deepEqual(names(calls), ['conductrics']);
-  assert.ok(calls[0].body.traits.includes('visitorsegment:student-c'));
+  assert.ok(calls[0].body.traits.includes('ct-visitorsegment:student-c'));
+  assert.ok(calls[0].body.traits.includes('ct-cltseg:1'));
   assert.deepEqual(decision.slots, { hero: 'student' });
   like(decision.experiments[0], { agent: 'a-student', arm: 'B', item: ['r', 'a-student name', 'B name'] });
   assert.deepEqual(decision.profile.model, { AGrQuIjdEunH: 'student', pIXOKGSsEcqf: 'pba' });
@@ -83,8 +84,8 @@ test('rules null runs the prospect chain: pure-prospect A, gate B, engine, then 
   });
   // every engine field goes out by its lowercased name, including ones the worker never heard of
   assert.deepEqual(calls[4].body.traits, [
-    'visitorsegment:newcomer-p', 'segment-source:prospect', 'xvdyzsdaiclq:feature', 'wgnedcqtaozb:fee',
-    'xieyqfbtfmaz:newcomer', 'newfield:later',
+    'ct-visitorsegment:newcomer-p', 'ct-segmentsource:prospect', 'ct-xvdyzsdaiclq:feature', 'ct-wgnedcqtaozb:fee',
+    'xieyqfbtfmaz:newcomer', 'xvdyzsdaiclq:feature', 'wgnedcqtaozb:fee', 'newfield:later',
   ]);
   // remembered with the profile, so the next page still sends them
   assert.equal(decision.profiles.pba.pe.nEwFieLd, 'Later');
@@ -123,7 +124,7 @@ test('no consent still runs the non-personalized pure-prospect test, nothing els
 
 test('a potential prospect gets the tiles agent, a confirmed one the tab agent', async () => {
   const potential = await run('/bank-accounts', {
-    jar: traits('visitorsegment:student-p'),
+    jar: traits('ct-visitorsegment:student-p'),
     handlers: { conductrics: conductricsAnswer({ 'a-tiles-student': 'C' }) },
   });
   assert.deepEqual(potential.calls[0].body.commands, [{ a: 'a-tiles-student' }]);
@@ -131,16 +132,26 @@ test('a potential prospect gets the tiles agent, a confirmed one the tab agent',
   assert.deepEqual(potential.decision.slots, { tiles: 'student-offer-driven' });
 
   const confirmed = await run('/bank-accounts', {
-    jar: traits('visitorsegment:student'),
+    jar: traits('ct-visitorsegment:student'),
     handlers: { conductrics: conductricsAnswer({ 'a-p-student': 'B' }) },
   });
   assert.deepEqual(confirmed.calls[0].body.commands, [{ a: 'a-p-student' }]);
   like(confirmed.decision.profile, { audience: 'prospect_student' });
 });
 
+test('a past client browsing as a prospect gets the prospect agent and keeps cltSeg', async () => {
+  const { decision, calls } = await run('/bank-accounts', {
+    jar: traits('ct-visitorsegment:student,ct-cltseg:1'),
+    handlers: { conductrics: conductricsAnswer({ 'a-p-student': 'B' }) },
+  });
+  assert.deepEqual(names(calls), ['conductrics']);
+  assert.ok(calls[0].body.traits.includes('cust/ct-cltseg:1'));
+  like(decision.profile, { audience: 'prospect_student', cltSeg: true });
+});
+
 test('agents for slots the page lacks are never asked', async () => {
   const { calls } = await run('/bank-accounts', {
-    jar: traits('visitorsegment:student'),
+    jar: traits('ct-visitorsegment:student'),
     slots: ['tab'],
     handlers: { conductrics: conductricsAnswer({ 'a-p-student': 'B' }) },
   });
@@ -221,7 +232,7 @@ test('homepage nba_cards picks the card variant from the model output', async ()
 });
 
 test('help-me-choose selects its tab without asking anyone', async () => {
-  const { decision, calls } = await run('/bank-accounts', { jar: traits('visitorsegment:help-me-choose') });
+  const { decision, calls } = await run('/bank-accounts', { jar: traits('ct-visitorsegment:help-me-choose') });
   assert.deepEqual(calls, []);
   assert.deepEqual(decision.slots, { tab: 'help-me-choose' });
 });
@@ -229,7 +240,7 @@ test('help-me-choose selects its tab without asking anyone', async () => {
 test('Conductrics preview params force arms and keep the session untouched', async () => {
   const preview = (agent) => `c-conductrics-preview=${btoa(agent)}`;
   const { decision, calls } = await run('/bank-accounts/chequing-accounts', {
-    jar: traits('visitorsegment:student-c,pixokgssecqf:pba'),
+    jar: traits('ct-visitorsegment:student-c,ct-pixokgssecqf:pba'),
     query: `?${preview('a-student:B')}&${preview('a-pure:A')}`,
   });
   assert.deepEqual(calls, []);
@@ -281,14 +292,14 @@ test('rows without an audience are asked for everyone, with every trait the visi
   const { decision, calls } = await run('/bank-accounts/savings-accounts', {
     jar: {
       ...CONSENTED,
-      'c-traits-list': encodeURIComponent('visitorsegment:student-c,pixokgssecqf:pba'),
+      'c-traits-list': encodeURIComponent('ct-visitorsegment:student-c,ct-pixokgssecqf:pba'),
     },
     handlers: { conductrics: conductricsAnswer({ 'a-savings': 'B' }) },
   });
   assert.deepEqual(calls[0].body.commands, [{ a: 'a-savings' }, { a: 'a-named' }]);
   assert.deepEqual(calls[0].body.traits, [
-    'visitorsegment:student-c', 'pixokgssecqf:pba', 'agrquijdeunh:student',
-    'cust/visitorsegment:student-c', 'cust/pixokgssecqf:pba',
+    'ct-visitorsegment:student-c', 'ct-cltseg:1', 'ct-pixokgssecqf:pba', 'agrquijdeunh:student', 'pixokgssecqf:pba',
+    'cust/ct-visitorsegment:student-c', 'cust/ct-pixokgssecqf:pba',
   ]);
   assert.deepEqual(decision.slots, { hero: 'hisa' });
 });
