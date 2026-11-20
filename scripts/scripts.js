@@ -4,6 +4,7 @@ import linkFootnotes, { revealLegalHash } from '../utils/footnotes.js';
 import decorateTooltips from '../utils/tooltips.js';
 import decorateDisclosures from '../utils/disclosures.js';
 import fetchLocalPlaceholders, { SHEETS } from '../utils/placeholders.js';
+import decorateTelephoneLinks from '../utils/telephone-links.js';
 // eslint-disable-next-line import/no-cycle
 import decorateAlertBanner from '../utils/alert-banner.js';
 import {
@@ -469,6 +470,7 @@ async function loadEager(doc) {
       await (await import('../utils/pzn-preview.js')).default(main);
     }
     decorateMain(main);
+    decorateTelephoneLinks(main);
     // slots wait behind a spinner for their Conductrics decision, so the default never flashes
     if (PZN_HOLD) {
       // the edge worker marks the slots it already settled; only the rest wait for Conductrics
@@ -530,12 +532,16 @@ function adoptBreadcrumb(doc) {
 
 async function loadLazy(doc) {
   autolinkModals(doc);
-  loadHeader(doc.querySelector('body > header')).then(() => adoptBreadcrumb(doc));
+  loadHeader(doc.querySelector('body > header')).then(() => {
+    adoptBreadcrumb(doc);
+    decorateTelephoneLinks(doc.querySelector('body > header'));
+  });
 
   const main = doc.querySelector('main');
   import('../utils/pzn.js');
   if (PZN_PREVIEW_HOST) import('../utils/pzn-preview.js').then(({ initPanel }) => initPanel());
   await loadSections(main);
+  decorateTelephoneLinks(main);
   decorateExternalLinks(main);
   decorateRates(main);
 
