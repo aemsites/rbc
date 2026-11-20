@@ -50,29 +50,52 @@ function animateItem(details) {
   });
 }
 
+function hideNonLinkContent(node) {
+  [...node.childNodes].forEach((child) => {
+    if (child.nodeType === Node.TEXT_NODE) {
+      const span = createElement('span', { 'aria-hidden': 'true' });
+      child.replaceWith(span);
+      span.append(child);
+    } else if (child.nodeType === Node.ELEMENT_NODE && !child.matches('a[href]')) {
+      if (child.querySelector('a[href]')) hideNonLinkContent(child);
+      else child.setAttribute('aria-hidden', 'true');
+    }
+  });
+}
+
 function buildItem(row) {
   const summary = createElement('summary', { class: 'accordion-item-label' });
   summary.append(...row.children[0].childNodes);
+  const titleRefs = [...summary.querySelectorAll('sup a[href]')];
 
   const body = row.children[1] || createElement('div');
   body.className = 'accordion-item-body';
 
-  // A summary is already a control; keep its reference markers unlinked.
-  summary.querySelectorAll('sup:has(a[href])').forEach((sup) => {
-    const marker = sup.cloneNode(true);
-    marker.querySelectorAll('a').forEach((a) => a.replaceWith(...a.childNodes));
-    sup.replaceWith(marker);
-    const answerLinks = [...body.querySelectorAll('a[href]')];
-    if ([...sup.querySelectorAll('a[href]')].some((a) => !answerLinks.some((b) => b.href === a.href))) {
-      body.prepend(createElement('p', {}, sup));
-    }
-  });
+  let title;
+  if (titleRefs.length) {
+    // The visible title overlays a layout-identical summary, keeping links outside the disclosure.
+    title = createElement('div', { class: 'accordion-item-title accordion-item-label' }, [...summary.childNodes]);
+    const copy = title.cloneNode(true);
+    copy.querySelectorAll('a[href]').forEach((link) => link.replaceWith(...link.childNodes));
+    summary.setAttribute('aria-label', title.textContent.trim());
+    summary.append(...copy.childNodes);
+    const legalLabel = document.documentElement.lang.toLowerCase().startsWith('fr')
+      ? 'Avertissement légal' : 'Legal disclaimer';
+    titleRefs.forEach((link) => {
+      if (!link.hasAttribute('aria-label')) {
+        link.setAttribute('aria-label', `${legalLabel} ${link.textContent.trim() || link.dataset.label || ''}`.trim());
+      }
+    });
+    hideNonLinkContent(title);
+  }
 
   const details = document.createElement('details');
   details.className = 'accordion-item';
   details.append(summary, body);
   animateItem(details);
-  return details;
+
+  if (!title) return details;
+  return createElement('div', { class: 'accordion-item-row has-legal-refs' }, [title, details]);
 }
 
 export default async function decorate(block) {
@@ -94,7 +117,9 @@ export default async function decorate(block) {
   if (block.classList.contains('split')) {
     [block, more].filter(Boolean).forEach((parent) => {
       const cols = [0, 1].map(() => Object.assign(document.createElement('div'), { className: 'accordion-col' }));
-      [...parent.querySelectorAll(':scope > .accordion-item')].forEach((item, i) => cols[i % 2].append(item));
+      [...parent.children]
+        .filter((item) => item.matches('.accordion-item, .accordion-item-row'))
+        .forEach((item, i) => cols[i % 2].append(item));
       parent.prepend(...cols);
     });
   }

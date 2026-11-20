@@ -1,4 +1,5 @@
 import decorate from '../../../blocks/accordion/accordion.js';
+import linkFootnotes from '../../../utils/footnotes.js';
 
 /** Build a detached block div from row/cell HTML strings. */
 function makeBlock(...rows) {
@@ -16,6 +17,17 @@ function makeBlock(...rows) {
 }
 
 describe('accordion decorate — basic item structure', () => {
+  let originalScrollIntoView;
+
+  beforeEach(() => {
+    originalScrollIntoView = Element.prototype.scrollIntoView;
+  });
+
+  afterEach(() => {
+    if (originalScrollIntoView) Element.prototype.scrollIntoView = originalScrollIntoView;
+    else delete Element.prototype.scrollIntoView;
+  });
+
   test('converts 2-cell rows into details/summary/body elements', async () => {
     const block = makeBlock(['Question 1', 'Answer 1'], ['Question 2', 'Answer 2']);
     await decorate(block);
@@ -38,7 +50,7 @@ describe('accordion decorate — basic item structure', () => {
     expect(body.querySelector('p').textContent).toBe('Body text');
   });
 
-  test('keeps summary footnote markers unlinked and retains existing answer links', async () => {
+  test('keeps the legal link in the visible title and outside the summary', async () => {
     const block = makeBlock([
       '<p>Monthly fee<sup><a class="footnote" href="#legal-1">1</a></sup> rebates?</p>',
       '<p>One fee<sup><a class="footnote" href="#legal-1">1</a></sup> rebate per account.</p>',
@@ -49,11 +61,14 @@ describe('accordion decorate — basic item structure', () => {
     expect(summary.textContent).toBe('Monthly fee1 rebates?');
     expect(summary.querySelector('sup').textContent).toBe('1');
     expect(summary.querySelector('a')).toBeNull();
+    expect(summary.getAttribute('aria-label')).toBe('Monthly fee1 rebates?');
+    expect(block.querySelectorAll('.accordion-item-title p sup a[href="#legal-1"]')).toHaveLength(1);
+    expect(block.querySelector('.accordion-item-title').textContent).toBe('Monthly fee1 rebates?');
     expect(block.querySelectorAll('.accordion-item-body a[href="#legal-1"]')).toHaveLength(1);
     expect(block.querySelector('.accordion-item-body > p').textContent).toBe('One fee1 rebate per account.');
   });
 
-  test('moves a unique summary footnote link into the answer without losing its attributes', async () => {
+  test('keeps inline title legal links separate from the disclosure and preserves their attributes', async () => {
     const block = makeBlock([
       'Fee<sup><a class="footnote" href="/other#legal-1" target="_blank" rel="noopener" data-label="1">1</a></sup>?',
       '<p>Answer</p>',
@@ -62,12 +77,13 @@ describe('accordion decorate — basic item structure', () => {
 
     expect(block.querySelector('summary sup').textContent).toBe('1');
     expect(block.querySelector('summary a')).toBeNull();
-    const link = block.querySelector('.accordion-item-body a');
+    const link = block.querySelector('.accordion-item-title sup a');
     expect(link.getAttribute('href')).toBe('/other#legal-1');
     expect(link.target).toBe('_blank');
     expect(link.rel).toBe('noopener');
     expect(link.dataset.label).toBe('1');
-    expect(block.querySelector('.accordion-item-body > p:last-child').textContent).toBe('Answer');
+    expect(link.getAttribute('aria-label')).toBe('Legal disclaimer 1');
+    expect(block.querySelector('.accordion-item-body').textContent).toBe('Answer');
   });
 
   test('preserves all references when only some are repeated in the answer', async () => {
@@ -79,8 +95,55 @@ describe('accordion decorate — basic item structure', () => {
 
     expect(block.querySelector('summary sup').textContent).toBe('1,2');
     expect(block.querySelector('summary a')).toBeNull();
-    expect(block.querySelector('.accordion-item-body a[href="#legal-2"]')).not.toBeNull();
+    expect(block.querySelector('.accordion-item-title a[href="#legal-1"]')).not.toBeNull();
+    expect(block.querySelector('.accordion-item-title a[href="#legal-2"]')).not.toBeNull();
     expect(block.querySelector('.accordion-item-body a[href="#legal-1"]')).not.toBeNull();
+  });
+
+  test('activating a title legal link reveals the disclaimer without opening the accordion', async () => {
+    Element.prototype.scrollIntoView = jest.fn();
+    document.body.innerHTML = `
+      <div class="disclaimers"><details><summary>Legal Disclaimers</summary><ul>
+        <li id="legal-ddagger" data-label="‡" tabindex="-1">Trademark terms</li>
+      </ul></details></div>
+    `;
+    const block = makeBlock(['Question<sup>‡</sup>', '<p>Answer</p>']);
+    document.body.append(block);
+    linkFootnotes(block);
+    await decorate(block);
+
+    const itemRow = block.querySelector('.accordion-item-row');
+    const item = itemRow.querySelector('.accordion-item');
+    const link = itemRow.querySelector('.accordion-item-title a');
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(item.contains(link)).toBe(false);
+    expect(item.open).toBe(false);
+    expect(document.querySelector('.disclaimers details').open).toBe(true);
+    expect(document.activeElement.id).toBe('legal-ddagger');
+  });
+
+  test('preserves repeated inline markers and does not toggle an open answer', async () => {
+    Element.prototype.scrollIntoView = jest.fn();
+    document.body.innerHTML = `
+      <div class="disclaimers"><details><summary>Legal Disclaimers</summary><ul>
+        <li id="legal-1" data-label="1" tabindex="-1">Terms</li>
+      </ul></details></div>
+    `;
+    const block = makeBlock(['A<sup>1</sup> and B<sup>1</sup>?', '<p>Answer</p>']);
+    document.body.append(block);
+    linkFootnotes(block);
+    await decorate(block);
+
+    const links = block.querySelectorAll('.accordion-item-title a[href="#legal-1"]');
+    const item = block.querySelector('.accordion-item');
+    item.open = true;
+    expect(links).toHaveLength(2);
+    links[1].click();
+    expect(item.open).toBe(true);
+    expect(document.activeElement.id).toBe('legal-1');
   });
 
   test('leaves plain superscripts and answer links intact', async () => {
@@ -106,13 +169,19 @@ describe('accordion decorate — single-cell toggle row', () => {
   });
 
   test('rows after the toggle row go into an accordion-more div that is hidden', async () => {
-    const block = makeBlock(['Q1', 'A1'], ['Show more'], ['Q2', 'A2'], ['Q3', 'A3']);
+    const block = makeBlock(
+      ['Q1', 'A1'],
+      ['Show more'],
+      ['Q2<sup><a href="#legal-2">2</a></sup>', 'A2'],
+      ['Q3', 'A3'],
+    );
     await decorate(block);
 
     const more = block.querySelector('.accordion-more');
     expect(more).not.toBeNull();
     expect(more.hidden).toBe(true);
     expect(more.querySelectorAll('.accordion-item')).toHaveLength(2);
+    expect(more.querySelector('.accordion-item-title a[href="#legal-2"]')).not.toBeNull();
   });
 
   test('rows before the toggle row remain directly in the block', async () => {
@@ -144,7 +213,12 @@ describe('accordion decorate — single-cell toggle row', () => {
 
 describe('accordion decorate — split class layout', () => {
   test('distributes items into two .accordion-col divs', async () => {
-    const block = makeBlock(['Q1', 'A1'], ['Q2', 'A2'], ['Q3', 'A3'], ['Q4', 'A4']);
+    const block = makeBlock(
+      ['Q1<sup><a href="#legal-1">1</a></sup>', 'A1'],
+      ['Q2', 'A2'],
+      ['Q3', 'A3'],
+      ['Q4', 'A4'],
+    );
     block.classList.add('split');
     await decorate(block);
 
@@ -153,6 +227,7 @@ describe('accordion decorate — split class layout', () => {
     // items alternate: even indices → col 0, odd indices → col 1
     expect(cols[0].querySelectorAll('.accordion-item')).toHaveLength(2);
     expect(cols[1].querySelectorAll('.accordion-item')).toHaveLength(2);
+    expect(cols[0].querySelector('.accordion-item-row > .accordion-item-title a[href="#legal-1"]')).not.toBeNull();
   });
 
   test('split with odd number of items puts the extra in col 0', async () => {
