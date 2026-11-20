@@ -26,7 +26,7 @@ describe('telephone links', () => {
     mediaListeners = [];
   });
 
-  test('shows phone labels as plain text on desktop and restores authored mobile dial targets', () => {
+  test('removes only the desktop href and restores each authored target on mobile', () => {
     const main = document.querySelector('main');
     main.innerHTML = [
       '<p>Call 1-800-769-2512<a href="tel:18007692511">1-800-769-2512</a>.</p>',
@@ -35,11 +35,10 @@ describe('telephone links', () => {
 
     decorateTelephoneLinks(document);
 
-    const [pairedLink, standaloneLink] = main.querySelectorAll('a, .telephone-link-desktop');
-    expect(main.querySelector('.telephone-link-display').textContent).toBe('1-800-769-2512');
-    expect(pairedLink.classList.contains('telephone-link-paired')).toBe(true);
+    const [pairedLink, standaloneLink] = main.querySelectorAll('a');
     expect(pairedLink.hasAttribute('href')).toBe(false);
     expect(pairedLink.textContent).toBe('1-800-769-2512');
+    expect(pairedLink.previousSibling.textContent).toBe('Call 1-800-769-2512');
     expect(standaloneLink.hasAttribute('href')).toBe(false);
     expect(standaloneLink.textContent).toBe('1-800-769-2511');
 
@@ -48,6 +47,7 @@ describe('telephone links', () => {
     expect(pairedLink.getAttribute('href')).toBe('tel:18007692511');
     expect(standaloneLink.getAttribute('href')).toBe('tel:18007692511');
     expect(pairedLink.classList.contains('telephone-link-desktop')).toBe(false);
+    expect(pairedLink.previousSibling.textContent).toBe('Call 1-800-769-2512');
 
     media.matches = false;
     mediaListeners.forEach((listener) => listener());
