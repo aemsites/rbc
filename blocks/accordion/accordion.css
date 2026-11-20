@@ -3,7 +3,18 @@
 }
 
 .accordion > .accordion-item:first-child,
-.accordion .accordion-col > .accordion-item:first-child {
+.accordion .accordion-col > .accordion-item:first-child,
+.accordion .accordion-more > .accordion-item:first-child {
+  border-top: 1px solid var(--rbc-grey-200);
+}
+
+.accordion .accordion-item-row.has-legal-refs {
+  position: relative;
+}
+
+.accordion > .accordion-item-row:first-child > .accordion-item,
+.accordion .accordion-col > .accordion-item-row:first-child > .accordion-item,
+.accordion .accordion-more > .accordion-item-row:first-child > .accordion-item {
   border-top: 1px solid var(--rbc-grey-200);
 }
 
@@ -37,16 +48,64 @@
   transition: transform 0.2s;
 }
 
-.accordion .accordion-item[open]:not(.closing) .accordion-item-label::after {
-  transform: rotate(180deg);
-}
-
 .accordion .accordion-item-label:hover {
   color: var(--link-hover-color);
 }
 
 .accordion .accordion-item-body {
   padding-bottom: var(--space-m);
+}
+
+.accordion .accordion-item-row.has-legal-refs .accordion-item-label {
+  position: relative;
+}
+
+.accordion .accordion-item-row.has-legal-refs summary {
+  color: transparent;
+}
+
+.accordion .accordion-item-row.has-legal-refs summary::after {
+  color: var(--link-color);
+}
+
+.accordion .accordion-item-row.has-legal-refs > .accordion-item-title {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+
+.accordion .accordion-item-title::after {
+  visibility: hidden;
+}
+
+.accordion .accordion-item-title a {
+  position: relative;
+  pointer-events: auto;
+}
+
+.accordion .accordion-item-title a::after {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.accordion .accordion-item-title a:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}
+
+.accordion .accordion-item[open]:not(.closing) .accordion-item-label::after {
+  transform: rotate(180deg);
+}
+
+.accordion .accordion-item-title a:hover {
+  color: var(--link-hover-color);
 }
 
 .accordion .accordion-item-body.accordion-item-sliding {
@@ -62,12 +121,12 @@
   margin-bottom: 0;
 }
 
-.accordion .accordion-more {
-  padding-top: var(--space-l);
+.accordion .accordion-item-row.has-legal-refs summary > * {
+  visibility: hidden;
 }
 
-.accordion .accordion-more > .accordion-item:first-child {
-  border-top: 1px solid var(--rbc-grey-200);
+.accordion .accordion-more {
+  padding-top: var(--space-l);
 }
 
 .accordion .accordion-toggle {
