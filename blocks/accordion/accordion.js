@@ -63,7 +63,7 @@ function hideNonLinkContent(node) {
   });
 }
 
-function buildItem(row) {
+function buildItem(row, legalLabel) {
   const summary = createElement('summary', { class: 'accordion-item-label' });
   summary.append(...row.children[0].childNodes);
   const titleRefs = [...summary.querySelectorAll('sup a[href]')];
@@ -79,10 +79,8 @@ function buildItem(row) {
     copy.querySelectorAll('a[href]').forEach((link) => link.replaceWith(...link.childNodes));
     summary.setAttribute('aria-label', title.textContent.trim());
     summary.append(...copy.childNodes);
-    const legalLabel = document.documentElement.lang.toLowerCase().startsWith('fr')
-      ? 'Avertissement légal' : 'Legal disclaimer';
     titleRefs.forEach((link) => {
-      if (!link.hasAttribute('aria-label')) {
+      if (legalLabel && !link.hasAttribute('aria-label')) {
         link.setAttribute('aria-label', `${legalLabel} ${link.textContent.trim() || link.dataset.label || ''}`.trim());
       }
     });
@@ -102,10 +100,17 @@ export default async function decorate(block) {
   const rows = [...block.children];
   const toggleAt = rows.findIndex((row) => row.children.length === 1);
   const more = toggleAt < 0 ? null : document.createElement('div');
+  const needsLegalLabel = rows.some((row, i) => i !== toggleAt
+    && row.children[0]?.querySelector('sup a[href]:not([aria-label])'));
+  const hasTables = !!block.querySelector('table');
+  const ph = needsLegalLabel || hasTables ? await fetchLocalPlaceholders() : {};
+  if (needsLegalLabel && !ph.legalDisclaimers) {
+    console.warn('Missing placeholder: legal-disclaimers');
+  }
 
   rows.forEach((row, i) => {
     if (i === toggleAt) return;
-    const item = buildItem(row);
+    const item = buildItem(row, ph.legalDisclaimers);
     if (more && i > toggleAt) {
       more.append(item);
       row.remove();
@@ -128,7 +133,6 @@ export default async function decorate(block) {
   const tables = [...block.querySelectorAll('.accordion-item-body table')];
   tables.forEach(promoteHeader);
   if (tables.length) {
-    const ph = await fetchLocalPlaceholders();
     const labels = { previous: ph.previousColumn, next: ph.nextColumn };
     tables.forEach((table) => swipeTable(table, labels));
   }

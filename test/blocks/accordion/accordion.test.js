@@ -1,5 +1,12 @@
 import decorate from '../../../blocks/accordion/accordion.js';
 import linkFootnotes from '../../../utils/footnotes.js';
+import fetchLocalPlaceholders from '../../../utils/placeholders.js';
+
+jest.mock('../../../utils/placeholders.js');
+
+beforeEach(() => {
+  fetchLocalPlaceholders.mockResolvedValue({ legalDisclaimers: 'View Legal Disclaimers' });
+});
 
 /** Build a detached block div from row/cell HTML strings. */
 function makeBlock(...rows) {
@@ -82,8 +89,35 @@ describe('accordion decorate — basic item structure', () => {
     expect(link.target).toBe('_blank');
     expect(link.rel).toBe('noopener');
     expect(link.dataset.label).toBe('1');
-    expect(link.getAttribute('aria-label')).toBe('Legal disclaimer 1');
+    expect(link.getAttribute('aria-label')).toBe('View Legal Disclaimers 1');
     expect(block.querySelector('.accordion-item-body').textContent).toBe('Answer');
+  });
+
+  test('uses localized placeholder text and preserves authored accessible labels', async () => {
+    fetchLocalPlaceholders.mockResolvedValue({ legalDisclaimers: 'Afficher le déni de responsabilité' });
+    const block = makeBlock([
+      'Frais<sup><a href="#legal-1">1</a>, <a href="#legal-2" aria-label="Custom label">2</a></sup>?',
+      'Réponse',
+    ]);
+    await decorate(block);
+    const links = block.querySelectorAll('.accordion-item-title a');
+    expect(links[0].getAttribute('aria-label')).toBe('Afficher le déni de responsabilité 1');
+    expect(links[1].getAttribute('aria-label')).toBe('Custom label');
+  });
+
+  test('warns when the legal placeholder is unavailable and retains the marker label', async () => {
+    fetchLocalPlaceholders.mockResolvedValue({});
+    const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const block = makeBlock(['Fee<sup><a href="#legal-1">1</a></sup>?', 'Answer']);
+      await decorate(block);
+      const link = block.querySelector('.accordion-item-title a');
+      expect(link.hasAttribute('aria-label')).toBe(false);
+      expect(link.textContent).toBe('1');
+      expect(warning).toHaveBeenCalledWith('Missing placeholder: legal-disclaimers');
+    } finally {
+      warning.mockRestore();
+    }
   });
 
   test('preserves all references when only some are repeated in the answer', async () => {
