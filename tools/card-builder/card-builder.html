@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RBC Product Cards</title>
+  <link rel="icon" href="data:,">
+  <script type="importmap">
+    { "imports": { "da-lit": "https://da.live/nx2/deps/lit/dist/index.js" } }
+  </script>
+  <link rel="stylesheet" href="https://da.live/nx2/styles/styles.css">
+  <link rel="stylesheet" href="https://da.live/nx2/styles/buttons.css">
+  <link rel="stylesheet" href="https://da.live/nx2/styles/form.css">
+  <link rel="stylesheet" href="./card-builder.css">
+  <script type="module" src="./card-builder.js"></script>
+</head>
+<body class="cb">
+  <header class="cb-bar">
+    <h1>Product cards</h1>
+    <p class="cb-status" role="status" aria-live="polite">Connecting to the editor...</p>
+    <div class="cb-inline-field">
+      <span id="cb-language-label">Language</span>
+      <nx-picker class="cb-language" variant="field" aria-labelledby="cb-language-label"></nx-picker>
+    </div>
+    <button class="cb-insert nx-btn-accent" type="button" disabled>Insert block</button>
+  </header>
+  <div class="cb-error" role="alert" hidden></div>
+  <main class="cb-layout">
+    <section class="cb-settings" aria-label="Block settings">
+      <section class="cb-group" aria-labelledby="cb-block-title">
+        <h2 id="cb-block-title">Block</h2>
+        <div class="nx-form-field">
+          <span id="cb-variant-label">Style</span>
+          <nx-picker class="cb-variant" variant="field" aria-labelledby="cb-variant-label"></nx-picker>
+        </div>
+        <fieldset class="cb-modifiers">
+          <legend>Options</legend>
+          <label class="nx-checkbox"><input type="checkbox" value="no-label"> Hide category label</label>
+          <label class="nx-checkbox"><input type="checkbox" value="no-offer"> Hide offers</label>
+          <label class="nx-checkbox"><input type="checkbox" value="yellow-eyebrow"> Category label as a yellow band</label>
+        </fieldset>
+        <p class="cb-style-hint" hidden></p>
+        <label class="nx-form-field">Button label
+          <input class="cb-cta nx-input" type="text" placeholder="Open Account">
+        </label>
+        <div class="cb-tab-field nx-form-field" hidden>
+          <span id="cb-tab-label">Legal list to check against</span>
+          <nx-picker class="cb-tab" variant="field" aria-labelledby="cb-tab-label"></nx-picker>
+        </div>
+      </section>
+      <section class="cb-group" aria-labelledby="cb-cards-title">
+        <h2 id="cb-cards-title">Cards</h2>
+        <fieldset class="cb-source" aria-label="Card source">
+          <label><input type="radio" name="source" value="category" checked><span>Whole category</span></label>
+          <label><input type="radio" name="source" value="products"><span>Pick products</span></label>
+        </fieldset>
+        <div class="cb-category-field nx-form-field">
+          <span id="cb-category-label">Category</span>
+          <nx-picker class="cb-category" variant="field" aria-labelledby="cb-category-label"></nx-picker>
+        </div>
+        <div class="cb-products" hidden>
+          <div class="nx-form-field">
+            <span id="cb-add-label">Add a product</span>
+            <nx-picker class="cb-add" variant="field" check-position="start" placeholder="Loading products..." aria-labelledby="cb-add-label"></nx-picker>
+          </div>
+          <ol class="cb-cards"></ol>
+          <p class="cb-empty">No cards yet. Add a product to start.</p>
+        </div>
+      </section>
+    </section>
+    <section class="cb-output" aria-label="Preview">
+      <iframe class="cb-preview" title="Card preview"></iframe>
+      <section class="cb-drawer" aria-labelledby="cb-legal-title">
+        <div class="cb-drawer-head">
+          <h2 id="cb-legal-title">Legal check</h2>
+          <button class="cb-recheck nx-action-btn nx-btn-sm" type="button">Recheck legal</button>
+        </div>
+        <ul class="cb-legal-list"></ul>
+        <details class="cb-markup">
+          <summary>Block to insert</summary>
+          <div class="cb-table"></div>
+        </details>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

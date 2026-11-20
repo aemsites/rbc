@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RBC Offer Tracking</title>
+  <link rel="icon" href="data:,">
+  <script type="importmap">
+    { "imports": { "da-lit": "https://da.live/nx2/deps/lit/dist/index.js" } }
+  </script>
+  <link rel="stylesheet" href="https://da.live/nx2/styles/styles.css">
+  <link rel="stylesheet" href="https://da.live/nx2/styles/buttons.css">
+  <link rel="stylesheet" href="https://da.live/nx2/styles/form.css">
+  <link rel="stylesheet" href="./offer-tracking.css">
+  <script type="module" src="./offer-tracking.js"></script>
+</head>
+<body class="rbc-picker">
+  <div class="picker-toolbar">
+    <h1>Offer tracking</h1>
+    <details class="picker-help">
+      <summary>Usage instructions: where to insert</summary>
+      <p class="picker-instructions">Choose either a product offer or manual entry. Place the cursor in the value cell of an offer Section Metadata row in the hero section, then click Insert Offer ID. Only Name:ID is inserted for analytics tracking; no row, visible offer content, CTA, or product association is created. Existing values do not update automatically.</p>
+    </details>
+    <div class="picker-offer-settings">
+      <p>Insert an offer name and ID for analytics tracking only. The output is Name:ID, not visible offer content, a CTA, or a product association.</p>
+      <fieldset class="picker-offer-sources">
+        <legend>Offer ID source</legend>
+        <label><input type="radio" name="offer-source" value="catalog" checked><span>Select a product offer</span></label>
+        <label><input type="radio" name="offer-source" value="manual"><span>Enter manually</span></label>
+      </fieldset>
+    </div>
+    <label class="picker-search-label nx-form-field">Search
+      <input class="picker-search nx-input" type="search" placeholder="Name, path, product code, or offer ID">
+    </label>
+    <div class="picker-filters">
+      <div class="nx-form-field">
+        <span id="picker-language-label">Language</span>
+        <nx-picker class="picker-language" variant="field" aria-labelledby="picker-language-label"></nx-picker>
+      </div>
+      <div class="nx-form-field">
+        <span id="picker-category-label">Category</span>
+        <nx-picker class="picker-category" variant="field" aria-labelledby="picker-category-label"></nx-picker>
+      </div>
+      <div class="nx-form-field">
+        <span id="picker-persona-label">Persona</span>
+        <nx-picker class="picker-persona" variant="field" aria-labelledby="picker-persona-label"></nx-picker>
+      </div>
+      <button class="picker-clear nx-action-btn" type="button" disabled>Clear filters</button>
+    </div>
+    <p class="picker-status" role="status" aria-live="polite">Connecting to DA...</p>
+    <div class="picker-error" role="alert" hidden></div>
+    <button class="picker-retry nx-action-btn" type="button" hidden>Retry loading</button>
+    <details class="picker-warnings" hidden><summary>Skipped index records</summary><ul></ul></details>
+  </div>
+  <main class="picker-panels">
+    <section class="picker-manual" aria-labelledby="picker-manual-title" hidden>
+      <h2 id="picker-manual-title">Enter offer details</h2>
+      <p>Use the offer name and ID confirmed by the analytics team. No product record is required.</p>
+      <div class="picker-offer-fields">
+        <label class="nx-form-field">Offer Name
+          <input class="picker-offer-name nx-input" type="text" autocomplete="off" disabled>
+        </label>
+        <label class="nx-form-field">Offer ID
+          <input class="picker-offer-id nx-input" type="text" autocomplete="off" disabled>
+        </label>
+      </div>
+    </section>
+    <section class="picker-results" aria-label="Search results" aria-busy="true">
+      <ul class="picker-list" aria-label="Products and offers"></ul>
+    </section>
+    <section class="picker-details" aria-label="Selected item">
+      <h2>Selection details</h2>
+      <div class="picker-detail-content"><p>Select an offer to review its details.</p></div>
+    </section>
+  </main>
+  <footer class="picker-actionbar" aria-label="Insert selection">
+    <p class="picker-selection" id="picker-selection" role="status" aria-live="polite">Select an offer to enable Insert.</p>
+    <button class="picker-insert nx-btn-accent" type="button" aria-describedby="picker-selection" disabled>Insert Offer ID</button>
+  </footer>
+</body>
+</html>
