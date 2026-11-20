@@ -10,7 +10,7 @@ import {
 } from '../../utils/footnotes.js';
 import {
   getProduct, getProducts, monthlyFees, pickHighlights, keyList, offerLegalPage, isPrice, zeroPrice,
-  calculatorLink, cardFootnotes, rebateFootnotes as rebateNote,
+  calculatorLink, cardFootnotes, priceFootnotes, rebateFootnotes as rebateNote,
 } from '../../utils/products.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
@@ -37,9 +37,7 @@ function offerLink(product, text) {
 
 // unit 'label' spells out the fee under the amount ("monthly fee") instead of "/mo" beside it
 function priceLine(product, ph, unit) {
-  const {
-    regular, rebate, regularFootnotes, rebateFootnotes,
-  } = monthlyFees(product);
+  const { regular, rebate, rebateFootnotes } = monthlyFees(product);
   if (!regular) return '';
   const per = (value) => (isPrice(value) ? escapeHtml(ph.perMonth || '/mo') : '');
   const sup = (value) => footnoteSup(value, product.productPage);
@@ -47,7 +45,7 @@ function priceLine(product, ph, unit) {
   const amount = (value, footnotes) => (unit === 'label'
     ? `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong><span class="cards-product-unit">${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${sup(footnotes)}</span></span>`
     : `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong>${per(value)}${sup(footnotes)}</span>`);
-  const regularAmount = amount(price, regularFootnotes);
+  const regularAmount = amount(price, priceFootnotes(product.fees[0], product));
   if (!rebate || rebate === regular) return `<p class="cards-product-price">${regularAmount}</p>`;
   return `<p class="cards-product-price cards-product-price-split">${regularAmount}
     <em class="cards-product-or">${escapeHtml(ph.or || 'or')}</em>
