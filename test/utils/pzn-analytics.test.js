@@ -32,12 +32,14 @@ test('a Rules Engine client reports the client events, each model value and its 
   expect(details()).toEqual([
     'track - server-side - personalization granted',
     'track - server-side - retrieved ga client id',
-    'cltSeg', 'segmentSource', 'visitorSegment',
+    'conductrics_traits',
     'model_result - client - ucp - AGrQuIjdEunH',
     'model_result - client - ucp - pIXOKGSsEcqf',
     'experience_impression',
   ]);
-  expect(events().find((e) => e.event === 'visitorSegment').visitorSegment).toBe('student-c');
+  expect(events().find((e) => e.event === 'conductrics_traits').conductrics_traits).toEqual({
+    visitorSegment: 'student-c', cltSeg: 1, segmentSource: 'direct', pIXOKGSsEcqf: 'pba',
+  });
   expect(modelResults()[0]).toEqual(['model_result - client - ucp - AGrQuIjdEunH', 'student', 'treatment']);
   expect(events().at(-1)).toMatchObject({
     exp_variant_string: 'conductrics-a-student-B',
@@ -94,8 +96,9 @@ test('an engine prospect reports -p, the engine values, the strategy steps and t
       slot: 'tiles', agent: 'a-tiles', arm: 'C', status: 'ok',
     }],
   });
-  expect(events().find((e) => e.event === 'visitorSegment').visitorSegment).toBe('student-p');
-  expect(events().find((e) => e.event === 'segmentSource').segmentSource).toBe('prospect');
+  expect(events().find((e) => e.event === 'conductrics_traits').conductrics_traits).toEqual({
+    visitorSegment: 'student-p', segmentSource: 'prospect', xVDyzSDAiclQ: 'feature', WgneDCQtAOzb: 'fee',
+  });
   expect(details()).toContain('track - server-side - rules engine returned null');
   expect(modelResults()).toEqual([
     ['model_result - prospect - pe - xieyqfbtfmAZ', 'student', 'treatment'],
@@ -104,6 +107,18 @@ test('an engine prospect reports -p, the engine values, the strategy steps and t
   ]);
   expect(events().filter((e) => e.event === 'experience_impression').map((e) => e.conductrics_agent_code))
     .toEqual(['a-pure', 'a-gate', 'a-tiles']);
+});
+
+test('a past client browsing as a prospect keeps cltSeg', () => {
+  reportDecision({
+    consent: { has: true, code: '0' },
+    profile: {
+      kind: 'prospect', segment: 'student', source: 'traits', cookieSource: 'browsing', cltSeg: true,
+    },
+  });
+  expect(events().find((e) => e.event === 'conductrics_traits').conductrics_traits).toEqual({
+    visitorSegment: 'student', cltSeg: 1, segmentSource: 'browsing',
+  });
 });
 
 test('a generic or invalid profile reports why it got no test', () => {

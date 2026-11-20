@@ -92,6 +92,7 @@ function payloadOf(decision, page) {
       pixo: profile.pixo,
       att1: profile.att1,
       att2: profile.att2,
+      cltSeg: profile.cltSeg,
       model: profile.model,
       invalid: profile.invalid || undefined,
     },

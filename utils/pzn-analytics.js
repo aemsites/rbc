@@ -80,12 +80,19 @@ function profileEvents(profile, status) {
   if (!['client', 'prospect'].includes(profile.kind) || profile.invalid) return;
   const client = profile.kind === 'client';
   const fromEngine = profile.source === 'pe';
-  if (client) push({ event: 'cltSeg', cltSeg: 1 });
-  push({ event: 'segmentSource', segmentSource: (client && 'direct') || (!fromEngine && profile.cookieSource) || 'prospect' });
-  if (profile.segment) {
-    const suffix = (client && '-c') || (fromEngine && '-p') || '';
-    push({ event: 'visitorSegment', visitorSegment: `${profile.segment}${suffix}` });
-  }
+  const suffix = (client && '-c') || (fromEngine && '-p') || '';
+  const traits = {
+    visitorSegment: profile.segment && `${profile.segment}${suffix}`,
+    cltSeg: (client || profile.cltSeg) && 1,
+    segmentSource: (client && 'direct') || (!fromEngine && profile.cookieSource) || 'prospect',
+    xVDyzSDAiclQ: profile.att1,
+    WgneDCQtAOzb: profile.att2,
+    pIXOKGSsEcqf: profile.pixo,
+  };
+  push({
+    event: 'conductrics_traits',
+    conductrics_traits: Object.fromEntries(Object.entries(traits).filter(([, value]) => value)),
+  });
   modelValues(profile).forEach(([source, key, value]) => push({
     event: 'model_result',
     details: `model_result - ${profile.kind} - ${source} - ${key}`,

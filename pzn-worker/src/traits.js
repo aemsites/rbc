@@ -5,7 +5,8 @@ const match = (text, name, chars = 'a-z0-9\\-') => (
 )[1];
 
 /**
- * Reads RBC's `c-traits-list` cookie, which its own scripts write from earlier decisions.
+ * Reads RBC's `c-traits-list` cookie, which Conductrics Express writes from the
+ * `conductrics_traits` dataLayer event. Only its EDS `ct-` traits count, not legacy pages' ones.
  * `<segment>-c` is a client; `<segment>` or `<segment>-p` a prospect (`-p`: from the engine).
  */
 export function parseTraits(jar) {
@@ -13,12 +14,13 @@ export function parseTraits(jar) {
   if (!raw) return {};
   const text = `${raw} ${decode(raw)}`.toLowerCase();
   const traits = {
-    pixo: match(text, 'pixokgssecqf'),
-    source: match(text, 'segment-source'),
-    att1: match(text, 'xvdyzsdaiclq', 'a-z0-9_\\-'),
-    att2: match(text, 'wgnedcqtaozb', 'a-z0-9_\\-'),
+    pixo: match(text, 'ct-pixokgssecqf'),
+    source: match(text, 'ct-segmentsource'),
+    att1: match(text, 'ct-xvdyzsdaiclq', 'a-z0-9_\\-'),
+    att2: match(text, 'ct-wgnedcqtaozb', 'a-z0-9_\\-'),
+    cltSeg: match(text, 'ct-cltseg') === '1',
   };
-  const value = match(text, 'visitorsegment');
+  const value = match(text, 'ct-visitorsegment');
   if (value === 'help-me-choose') return { ...traits, helpMeChoose: true };
   // RBC writes `:null` when it clears a trait
   if (!value || value === 'null') return traits;

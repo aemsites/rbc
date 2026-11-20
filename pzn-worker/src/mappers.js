@@ -112,12 +112,13 @@ export function conductricsTraits(profile) {
   const suffix = profile.kind === 'client' ? '-c' : (profile.source === 'pe' && '-p') || '';
   const source = profile.source === 'pe' ? 'prospect' : profile.cookieSource;
   return [
-    `visitorsegment:${profile.segment}${suffix}`,
-    source && `segment-source:${source}`,
-    profile.pixo && `pixokgssecqf:${profile.pixo}`,
+    `ct-visitorsegment:${profile.segment}${suffix}`,
+    (profile.kind === 'client' || profile.cltSeg) && 'ct-cltseg:1',
+    source && `ct-segmentsource:${source}`,
+    profile.pixo && `ct-pixokgssecqf:${profile.pixo}`,
     // the engine's attributes as RBC's cookie keeps them; a fresh answer goes out in modelTraits
-    profile.att1 && `xvdyzsdaiclq:${profile.att1}`,
-    profile.att2 && `wgnedcqtaozb:${profile.att2}`,
+    profile.att1 && `ct-xvdyzsdaiclq:${profile.att1}`,
+    profile.att2 && `ct-wgnedcqtaozb:${profile.att2}`,
   ].filter(Boolean);
 }
 
