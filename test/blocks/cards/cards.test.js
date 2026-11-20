@@ -22,6 +22,7 @@ jest.mock('../../../utils/products.js', () => ({
   zeroPrice: jest.fn(() => '$0.00'),
   calculatorLink: jest.fn(() => null),
   cardFootnotes: jest.fn((fee) => fee?.footnotes || ''),
+  priceFootnotes: jest.fn((fee) => fee?.footnotes || ''),
   rebateFootnotes: jest.fn((product, own) => own),
 }));
 

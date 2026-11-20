@@ -1,7 +1,22 @@
 import {
   isPrice, keyList, pickHighlights, monthlyFees, isCreditCard, offerLegalPage,
-  fetchProducts, getProduct, getProducts, zeroPrice, offerCells, cardStats,
+  fetchProducts, getProduct, getProducts, zeroPrice, offerCells, cardStats, priceFootnotes,
 } from '../../utils/products.js';
+
+describe('priceFootnotes', () => {
+  const fee = { footnotes: 'monthly-fee-charged, low-cost-commitment' };
+  const product = { productPage: '/bank-accounts/chequing-accounts/day-to-day-banking' };
+  afterEach(() => window.history.pushState({}, '', '/'));
+
+  test('cites the fee notes on the product\'s own page', () => {
+    window.history.pushState({}, '', '/bank-accounts/chequing-accounts/day-to-day-banking');
+    expect(priceFootnotes(fee, product)).toBe('monthly-fee-charged, low-cost-commitment');
+  });
+  test('cites nothing on another product\'s page, as live\'s cross-sell cards do', () => {
+    window.history.pushState({}, '', '/bank-accounts/chequing-accounts/vip-banking');
+    expect(priceFootnotes(fee, product)).toBe('');
+  });
+});
 
 describe('isPrice', () => {
   test('matches prefix dollar-amount format', () => expect(isPrice('$4.99')).toBe(true));

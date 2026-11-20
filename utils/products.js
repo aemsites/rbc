@@ -153,6 +153,9 @@ const onOwnPage = (product) => {
 export const cardFootnotes = (fee, product) => (fee?.cardFootnotes && !onOwnPage(product)
   && pageLists(fee.cardFootnotes) ? fee.cardFootnotes : fee?.footnotes || '');
 
+// a full card's price cites the fee's notes only on its own page; live's cross-sell cards cite none
+export const priceFootnotes = (fee, product) => (onOwnPage(product) ? fee?.footnotes || '' : '');
+
 // on another product's page a full card's Value Program price cites that product's standard-fee
 // note (as live's listings do), or nothing when the page doesn't list it; the rebate's own notes
 // apply only on the product's page or for products without a standard-fee note
