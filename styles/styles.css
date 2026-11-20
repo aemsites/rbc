@@ -194,6 +194,13 @@ body.appear > main {
   flex-grow: 1;
 }
 
+a.telephone-link-desktop {
+  color: inherit;
+  cursor: text;
+  pointer-events: none;
+  text-decoration: none;
+}
+
 /* held here, not in alert-banner.css, so the page never shows before the space is reserved;
    only while loading, then the banner sizes to its text. Tuned for a one-or-two-sentence notice, one line on desktop. */
 .alert-banner.alert-banner-loading {

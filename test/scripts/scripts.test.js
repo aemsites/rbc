@@ -1,11 +1,13 @@
 import loadGtm from '../../scripts/gtm.js';
-import { getMetadata, loadSection, loadSections } from '../../scripts/aem.js';
+import {
+  getMetadata, loadFooter, loadHeader, loadSection, loadSections,
+} from '../../scripts/aem.js';
 
 jest.mock('../../scripts/aem.js', () => ({
   getMetadata: jest.fn(() => ''),
   loadCSS: jest.fn().mockResolvedValue(),
   loadHeader: jest.fn().mockResolvedValue(),
-  loadFooter: jest.fn(),
+  loadFooter: jest.fn().mockResolvedValue(),
   loadSection: jest.fn().mockResolvedValue(),
   loadSections: jest.fn().mockResolvedValue(),
   decorateTemplateAndTheme: jest.fn(),
@@ -159,5 +161,37 @@ describe('page analytics startup order', () => {
 
     expect(window.dataLayer).toBeUndefined();
     expect(loadGtm).not.toHaveBeenCalled();
+  });
+
+  test('applies responsive telephone links to page and loaded header, not footer', async () => {
+    document.querySelector('main').innerHTML = '<p>Call <a href="tel:18007692511">1-800-769-2511</a></p>';
+    document.querySelector('footer').innerHTML = '<a href="tel:18007692513">1-800-769-2513</a>';
+    loadHeader.mockImplementation(() => {
+      document.querySelector('header').innerHTML = '<a href="tel:18007692512">1-800-769-2512</a>';
+      return Promise.resolve();
+    });
+    loadFooter.mockImplementation(() => {
+      document.querySelector('footer').innerHTML = '<a href="tel:18007692513">1-800-769-2513</a>';
+      return Promise.resolve();
+    });
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = jest.fn(() => ({
+      matches: false,
+      addEventListener: jest.fn(),
+    }));
+
+    try {
+      await jest.isolateModulesAsync(async () => {
+        await import('../../scripts/scripts.js');
+        await flush();
+      });
+
+      expect(document.querySelector('main a').hasAttribute('href')).toBe(false);
+      expect(document.querySelector('header a').hasAttribute('href')).toBe(false);
+      expect(document.querySelector('footer a').getAttribute('href')).toBe('tel:18007692513');
+    } finally {
+      if (originalMatchMedia) window.matchMedia = originalMatchMedia;
+      else delete window.matchMedia;
+    }
   });
 });
