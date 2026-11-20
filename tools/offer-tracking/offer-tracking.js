@@ -1,7 +1,8 @@
 /* eslint-disable no-console -- Author-visible errors also need developer diagnostics. */
+import '../nx/nx.js';
 import { createElement } from '../../utils/dom.js';
 import {
-  catalogOrigin, languageForPath, loadProducts, matchingItems, offerValue, productURL, siteOrigin,
+  catalogOrigin, languageForPath, loadProducts, matchingItems, offerValue,
 } from './products.js';
 
 const root = document.querySelector('.rbc-picker');
@@ -11,7 +12,6 @@ const state = {
   products: [],
   selected: null,
   actions: null,
-  origin: null,
   catalogOrigin: null,
   loading: false,
   loaded: false,
@@ -25,14 +25,10 @@ function showError(message = '', retry = false) {
   find('retry').hidden = !retry;
 }
 
-function mode() {
-  return root.querySelector('[name="mode"]:checked').value;
-}
-
 function options() {
   return {
     language: find('language').value,
-    mode: mode(),
+    mode: 'offers',
     query: find('search').value,
     category: find('category').value,
     persona: find('persona').value,
@@ -45,7 +41,7 @@ function addDetail(list, label, value) {
 }
 
 function isManualOffer() {
-  return mode() === 'offers' && root.querySelector('[name="offer-source"]:checked').value === 'manual';
+  return root.querySelector('[name="offer-source"]:checked').value === 'manual';
 }
 
 function currentSelection() {
@@ -58,10 +54,8 @@ function renderDetails() {
   const content = find('detail-content');
   const button = find('insert');
   const selection = find('selection');
-  const isOffer = mode() === 'offers';
   const manual = isManualOffer();
   const selected = currentSelection();
-  find('offer-settings').hidden = !isOffer;
   find('manual').hidden = !manual;
   ['results', 'search-label', 'filters'].forEach((name) => { find(name).hidden = manual; });
   ['offer-name', 'offer-id'].forEach((name) => {
@@ -70,8 +64,6 @@ function renderDetails() {
   root.querySelectorAll('[name="offer-source"]').forEach((input) => {
     input.disabled = state.inserting;
   });
-  find('actionbar').hidden = !isOffer && !selected;
-  button.textContent = isOffer ? 'Insert Offer ID' : 'Insert Product';
   button.disabled = !selected || !state.actions || (!manual && state.loading) || state.inserting;
   selection.classList.remove('picker-invalid');
   if (state.inserting) {
@@ -81,15 +73,10 @@ function renderDetails() {
   } else if (!manual && state.loading) {
     selection.textContent = 'Connecting or loading records...';
   } else if (!manual && !state.loaded) {
-    selection.textContent = isOffer
-      ? 'Catalog unavailable. Enter an offer manually or retry loading.'
-      : 'Catalog unavailable. Use Retry loading before inserting.';
+    selection.textContent = 'Catalog unavailable. Enter an offer manually or retry loading.';
   } else if (!selected) {
-    selection.textContent = `Select ${isOffer ? 'an offer' : 'a product'} to enable Insert.`;
+    selection.textContent = 'Select an offer to enable Insert.';
   }
-  find('instructions').textContent = isOffer
-    ? 'Choose either a product offer or manual entry. Place the cursor in the value cell of an offer Section Metadata row in the hero section, then click Insert Offer ID. Only Name:ID is inserted for analytics tracking; no row, visible offer content, CTA, or product association is created. Existing values do not update automatically.'
-    : 'Use product references in product-summary, cards (product), product-rail, product-picker, account-selector, and account-comparison. Place the cursor in the intended product-reference cell before inserting. For cards (product) and product-picker, use one product per row. In product-rail, add an optional two-cell row with “cta” in the first cell and the CTA label in the second to override the default. This inserts a structured product link, not a product page link.';
   if (manual && !selected.offer.offerName && !selected.offer.offerId) {
     button.disabled = true;
     if (state.actions) selection.textContent = 'Enter Offer Name and Offer ID to enable Insert.';
@@ -97,7 +84,7 @@ function renderDetails() {
     return;
   }
   if (!selected) {
-    content.replaceChildren(createElement('p', {}, `Select ${isOffer ? 'an offer' : 'a product'} to review its details.`));
+    content.replaceChildren(createElement('p', {}, 'Select an offer to review its details.'));
     return;
   }
   const { product, offer } = selected;
@@ -112,8 +99,7 @@ function renderDetails() {
     addDetail(details, 'Variant of', product.variantOf);
     addDetail(details, 'Tagline', product.tagline);
   }
-  const selectedOffers = offer ? [offer] : product.offers;
-  selectedOffers.forEach((entry) => {
+  [offer].forEach((entry) => {
     addDetail(details, 'Offer Name', entry.offerName);
     addDetail(details, 'Offer ID', entry.offerId);
     addDetail(details, 'Offer headline', entry.offerHeadline);
@@ -126,15 +112,14 @@ function renderDetails() {
   content.replaceChildren(details);
   try {
     if (offer?.error) throw new Error(offer.error);
-    const output = offer ? offerValue(offer) : product.path;
-    if (!offer) addDetail(details, 'Link destination', productURL(product.path, state.origin));
+    const output = offerValue(offer);
     content.append(
-      createElement('h3', {}, isOffer ? 'Exact analytics value (Name:ID)' : 'Exact insertion output'),
+      createElement('h3', {}, 'Exact analytics value (Name:ID)'),
       createElement('pre', {}, output),
     );
     if (state.actions && (manual || !state.loading) && !state.inserting) {
       selection.replaceChildren(
-        `Ready to insert ${isOffer ? 'offer ID' : 'product'}: `,
+        'Ready to insert offer ID: ',
         createElement('code', {}, output),
       );
     }
@@ -198,9 +183,11 @@ function renderResults() {
     return createElement('li', {}, button);
   }));
   if (!items.length) list.append(createElement('li', { class: 'picker-empty' }, 'No matching records. Try another search, filter, or language.'));
-  find('status').textContent = `${items.length} ${mode() === 'offers' ? 'offer associations' : 'products'} shown in ${find('language').value === 'fr' ? 'French' : 'English'}.`;
+  find('status').textContent = `${items.length} offer associations shown in ${find('language').value === 'fr' ? 'French' : 'English'}.`;
   renderDetails();
 }
+
+const allOption = (field) => ({ label: `All ${field === 'category' ? 'categories' : 'personas'}`, value: '' });
 
 function updateFilters() {
   const products = state.products.filter((product) => product.language === find('language').value);
@@ -208,10 +195,10 @@ function updateFilters() {
     const control = find(field);
     const selected = control.value;
     const values = [...new Set(products.map((product) => product[field]).filter(Boolean))].sort();
-    control.replaceChildren(
-      createElement('option', { value: '' }, `All ${field === 'category' ? 'categories' : 'personas'}`),
-      ...values.map((value) => createElement('option', { value }, value)),
-    );
+    control.items = [
+      allOption(field),
+      ...values.map((value) => ({ label: value, value })),
+    ];
     control.value = values.includes(selected) ? selected : '';
   });
 }
@@ -220,9 +207,6 @@ function setLoading(loading) {
   state.loading = loading;
   find('results').setAttribute('aria-busy', loading);
   controls.forEach((name) => { find(name).disabled = loading || !state.loaded; });
-  root.querySelectorAll('[name="mode"]').forEach((input) => {
-    input.disabled = input.value === 'offers' ? !state.actions : loading || !state.loaded;
-  });
   find('clear').disabled = loading || !state.loaded;
   find('retry').disabled = loading || !state.actions;
   renderDetails();
@@ -268,15 +252,11 @@ async function insert() {
   state.inserting = true;
   renderDetails();
   try {
-    const { product, offer } = selected;
-    if (offer) {
-      await state.actions.sendText(offerValue(offer));
-    } else {
-      const url = productURL(product.path, state.origin);
-      await state.actions.sendHTML(createElement('a', { href: url }, product.path).outerHTML);
-    }
+    await state.actions.sendText(offerValue(selected.offer));
     // The SDK sends a message without an editor acknowledgement.
     find('status').textContent = 'Insertion sent to the editor.';
+    // the editor gives no other sign that the insert happened
+    state.actions.closeLibrary?.();
   } catch (error) {
     console.error('RBC picker: insertion failed', error);
     showError(`Could not insert the selection: ${error.message}`);
@@ -295,10 +275,9 @@ async function init() {
     const { context, actions } = await Promise.race([
       sdk,
       new Promise((resolve, reject) => {
-        timeout = setTimeout(() => reject(new Error('Open this picker from your DA library to connect to the editor.')), 10000);
+        timeout = setTimeout(() => reject(new Error('Open this tool from your DA library to connect to the editor.')), 10000);
       }),
     ]);
-    state.origin = siteOrigin(context);
     state.catalogOrigin = catalogOrigin(context);
     if (['sendHTML', 'sendText'].some((name) => typeof actions?.[name] !== 'function')) {
       throw new Error('The editor does not provide the required insertion actions.');
@@ -321,16 +300,22 @@ function resetFilters() {
   renderResults();
 }
 
+find('language').items = [
+  { label: 'English', value: 'en' },
+  { label: 'French', value: 'fr' },
+  { label: 'Simplified Chinese', value: 'sc' },
+  { label: 'Traditional Chinese', value: 'tc' },
+];
+['category', 'persona'].forEach((field) => {
+  find(field).items = [allOption(field)];
+  find(field).value = '';
+});
 controls.forEach((name) => find(name).addEventListener(name === 'search' ? 'input' : 'change', () => {
   if (name === 'language') {
     state.selected = null;
     updateFilters();
   }
   renderResults();
-}));
-root.querySelectorAll('[name="mode"]').forEach((input) => input.addEventListener('change', () => {
-  state.selected = null;
-  resetFilters();
 }));
 find('clear').addEventListener('click', () => {
   resetFilters();

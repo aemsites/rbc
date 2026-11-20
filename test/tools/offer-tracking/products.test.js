@@ -1,7 +1,7 @@
 import {
   catalogOrigin, languageForPath, loadProducts, matchingItems, normalizeProduct, offerValue,
   productURL, siteOrigin,
-} from '../../../tools/product-picker/products.js';
+} from '../../../tools/offer-tracking/products.js';
 
 describe('DA site context', () => {
   test.each([

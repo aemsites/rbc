@@ -24,9 +24,8 @@ Edge Delivery Services. Read a block first. Omissions are in the repo or known.
 - All committed files are served. Use `.hlxignore`.
 - Skills: `/plugin marketplace add adobe/skills`, then `aem-edge-delivery-services` (24 skills, incl. `docs-search`).
 - When adding a block that accepts structured product references, or changing its
-  reference placement, update the product picker's usage instructions in
-  `tools/product-picker/product-picker.html` and `tools/product-picker/product-picker.js`,
-  plus the supported-block placement guide in `tools/product-picker/README.md`.
+  reference placement, update the supported-block placement guide in
+  `tools/card-builder/README.md`.
 - Add/update unit tests where applicable for any work done in this repo.
 
 ## PR issue references

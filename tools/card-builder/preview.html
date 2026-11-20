@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="lang" content="en-CA">
+  <title>Card preview</title>
+  <link rel="icon" href="data:,">
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('lang') === 'fr') document.querySelector('meta[name="lang"]').content = 'fr-CA';
+      // product rules compare record pages with this page's path, so the preview takes the destination's
+      const path = params.get('path');
+      if (path?.startsWith('/')) window.history.replaceState(null, '', `${path}?martech=off`);
+    })();
+  </script>
+  <script src="/scripts/aem.js" type="module"></script>
+  <script src="/scripts/scripts.js" type="module"></script>
+  <script src="/tools/card-builder/preview.js" type="module"></script>
+  <link rel="stylesheet" href="/styles/styles.css">
+  <style>
+    body > header, body > footer { display: none; }
+  </style>
+</head>
+<body>
+  <header></header>
+  <main><div></div></main>
+  <footer></footer>
+</body>
+</html>
