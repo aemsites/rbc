@@ -236,12 +236,49 @@ describe('selector analytics', () => {
           target_step_name: steps[index + 1],
           navigation_name: form.querySelector('[type=submit]').textContent,
         }));
+        if (index === 4) {
+          expected.push(toolEvent('recommendation_request', steps[5], {
+            fee_savings_eligibility: 'none',
+          }));
+        }
         submit(form);
       }
     });
     await flush();
     expect(ready ? window.dataLayer : window.rbcDataLayerQueue).toEqual(expected);
     expect(ready ? window.rbcDataLayerQueue : window.dataLayer).toEqual([]);
+  });
+
+  test.each([
+    ['student', 'student_or_under_25'],
+    ['senior', 'senior_65_plus'],
+    ['indigenous', 'indigenous'],
+    ['newcomer', 'newcomer_to_canada'],
+    ['rdsp', 'rdsp_beneficiary'],
+    ['none', 'none'],
+  ])('tracks the submitted fee-savings choice %s', async (choice, value) => {
+    const block = sourceBlock();
+    await decorate(block);
+    const form = block.querySelector('form');
+    Array.from({ length: 4 }).forEach(() => submit(form));
+    choose(form, choice);
+    submit(form);
+    await flush();
+    expect(window.rbcDataLayerQueue.filter((event) => event.event === 'recommendation_request')).toEqual([
+      toolEvent('recommendation_request', steps[5], { fee_savings_eligibility: value }),
+    ]);
+  });
+
+  test('does not track a recommendation request when the eligibility choice is invalid', async () => {
+    const block = sourceBlock();
+    await decorate(block);
+    const form = block.querySelector('form');
+    Array.from({ length: 4 }).forEach(() => submit(form));
+    const selected = form.querySelector('[name="status"][value="student"]');
+    selected.click();
+    selected.setCustomValidity('Invalid selection');
+    submit(form);
+    expect(window.rbcDataLayerQueue.some((event) => event.event === 'recommendation_request')).toBe(false);
   });
 
   test('tracks back navigation to step one as progress rather than a new start', async () => {
@@ -561,6 +598,7 @@ describe('full selector', () => {
     expect(block.querySelector('.account-selector-cards > li').dataset.slug).toBe('advantage-banking');
     expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_complete')).toHaveLength(1);
     expect(window.rbcDataLayerQueue.filter((e) => e.event === 'tool_start')).toHaveLength(1);
+    expect(window.rbcDataLayerQueue.filter((e) => e.event === 'recommendation_request')).toHaveLength(1);
     expect(window.rbcDataLayerQueue.filter((e) => e.event === 'page_view')).toHaveLength(6);
   });
 
