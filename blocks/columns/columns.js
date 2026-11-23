@@ -122,6 +122,18 @@ export default function decorate(block) {
     });
   }
 
+  if (block.classList.contains('checklist')) {
+    block.querySelectorAll('li > :is(h1, h2, h3, h4, h5, h6)').forEach((heading) => {
+      const owner = heading.closest('.block');
+      if (owner && owner !== block) return;
+      const title = createElement('span', {
+        class: ['columns-checklist-title', heading.tagName.toLowerCase()],
+        id: heading.getAttribute('id'),
+      }, [...heading.childNodes]);
+      heading.replaceWith(title);
+    });
+  }
+
   // slide-in: the first column enters from the left, the rest from the right, once in view
   if (block.classList.contains('slide-in')) {
     block.classList.add('slide-in-ready');

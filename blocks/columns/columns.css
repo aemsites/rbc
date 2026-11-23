@@ -355,8 +355,8 @@
   margin-top: var(--space-2xl);
 }
 
-.columns.checklist li > :is(h2, h3, h4, h5, h6) {
-  font-size: var(--heading-font-size-s);
+.columns.checklist li > .columns-checklist-title {
+  display: block;
 }
 
 .columns.checklist > div + div {
