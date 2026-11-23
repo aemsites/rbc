@@ -399,7 +399,7 @@ async function loadTemplate(main) {
 }
 
 // Manually maintained DataLayer change date (YYYYMMDD); see AGENTS.md.
-const LAST_UPDATED = '20261119';
+const LAST_UPDATED = '20261124';
 let dataLayerInitialized = false;
 
 export function initDataLayer() {
