@@ -179,6 +179,14 @@ const FIELDS = {
   newcomer: 'isNewcomer',
   rdsp: 'isRDSP',
 };
+const FEE_SAVINGS_VALUES = {
+  student: 'student_or_under_25',
+  senior: 'senior_65_plus',
+  indigenous: 'indigenous',
+  newcomer: 'newcomer_to_canada',
+  rdsp: 'rdsp_beneficiary',
+  none: 'none',
+};
 
 function answers(form) {
   const data = Object.fromEntries(Object.values(FIELDS).map((f) => [f, 'No']));
@@ -1131,6 +1139,9 @@ export default async function decorate(block) {
     }
     if (next.disabled) return;
     trackNavigation('continue', currentVirtualStep, 'recommended_product', next);
+    trackToolEvent('recommendation_request', 'recommended_product', {
+      fee_savings_eligibility: FEE_SAVINGS_VALUES[form.querySelector('[name="status"]:checked')?.value],
+    });
     await refresh(true);
   });
   edit.addEventListener('click', () => {
