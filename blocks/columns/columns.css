@@ -355,11 +355,16 @@
   margin-top: var(--space-2xl);
 }
 
+.columns.checklist li > :is(h2, h3, h4, h5, h6) {
+  font-size: var(--heading-font-size-s);
+}
+
 .columns.checklist > div + div {
   margin-top: var(--space-s);
 }
 
-.columns.checklist li a:any-link:not(.button, .footnote, .link) {
+.columns.checklist li a:any-link:not(.button, .footnote, .link),
+.columns p:not(.button-wrapper) a:any-link:not(.button, .footnote, .link) {
   text-decoration: underline;
 }
 

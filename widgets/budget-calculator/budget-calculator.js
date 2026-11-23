@@ -1,9 +1,13 @@
+import fetchLocalPlaceholders from '../../utils/placeholders.js';
+
 // the vendored React app needs RBC's design library CSS, so it runs in a same-origin iframe
-export default function decorate(widget) {
+export default async function decorate(widget) {
   const frame = widget.querySelector('iframe');
   const lang = document.documentElement.lang.startsWith('fr') ? 'fr' : 'en';
-  frame.title = document.querySelector('h1')?.textContent.trim()
-    || (lang === 'fr' ? 'Calculatrice de budget étudiant' : 'Student Budget Calculator');
+  const title = document.querySelector('h1')?.textContent.trim()
+    || (await fetchLocalPlaceholders()).budgetCalculatorTitle?.trim();
+  if (!title) throw new Error('Missing budget-calculator-title placeholder');
+  frame.title = title;
   frame.src = `${window.hlx.codeBasePath}/widgets/budget-calculator/app/index.html?lang=${lang}`;
   frame.addEventListener('load', () => {
     const win = frame.contentWindow;

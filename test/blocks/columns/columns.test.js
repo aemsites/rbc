@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import decorate from '../../../blocks/columns/columns.js';
 
-describe('checklist inline-link styles', () => {
+describe('columns inline-link styles', () => {
   const css = readFileSync(resolve(__dirname, '../../../blocks/columns/columns.css'), 'utf8');
 
   test.each([
@@ -24,6 +24,60 @@ describe('checklist inline-link styles', () => {
     expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
     block.className = 'cards checklist';
     expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
+  });
+
+  test.each([
+    ['<p>Questions? See our <a href="#multiproduct-rebate">FAQs</a>.</p>', true],
+    ['<p>Consultez notre <a href="#multiproduct-rebate" title="FAQ">FAQ</a>.</p>', true],
+    ['<p><strong>See our <a href="/details">details</a>.</strong></p>', true],
+    ['<p><a href="/apply" class="button">Apply</a></p>', false],
+    ['<p class="button-wrapper"><a href="/apply">Apply</a></p>', false],
+    ['<p>Terms<sup><a href="#legal-1" class="footnote">1</a></sup></p>', false],
+    ['<p><a href="/more" class="link">Learn more</a></p>', false],
+    ['<h2>Read <a href="/more">more</a></h2>', false],
+    ['<p>Not a link</p>', false],
+  ])('underlines paragraph copy without changing controls: %s', (html, underlined) => {
+    const rule = css.match(/([^{}]+)\{\s*text-decoration:\s*underline;\s*\}/);
+    expect(rule).not.toBeNull();
+    const block = document.createElement('div');
+    block.className = 'columns shadow';
+    block.innerHTML = html;
+    expect(block.querySelectorAll(rule[1].trim()).length > 0).toBe(underlined);
+    block.className = 'cards shadow';
+    expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
+  });
+});
+
+describe('checklist item heading styles', () => {
+  const css = readFileSync(resolve(__dirname, '../../../blocks/columns/columns.css'), 'utf8');
+
+  test.each(['h2', 'h3', 'h4', 'h5', 'h6'])('keeps %s feature titles compact without styling column headings', (tag) => {
+    const rule = css.match(/(\.columns\.checklist[^{}]+)\{\s*font-size:\s*var\(--heading-font-size-s\);\s*\}/);
+    expect(rule).not.toBeNull();
+    const block = document.createElement('div');
+    block.className = 'columns checklist';
+    block.innerHTML = `
+      <div><div>
+        <${tag}>Column heading</${tag}>
+        <ul>
+          <li><${tag}>Feature title<sup><a href="#legal-8">8</a></sup></${tag}><p>Description</p></li>
+          <li>Plain checklist item</li>
+        </ul>
+      </div></div>`;
+    const selector = rule[1].trim();
+    const feature = block.querySelector(`li > ${tag}`);
+    expect([...block.querySelectorAll(selector)]).toEqual([feature]);
+    expect(feature.querySelector('sup a').getAttribute('href')).toBe('#legal-8');
+
+    feature.firstChild.textContent = 'Renamed feature';
+    feature.id = 'different-generated-heading-id';
+    block.classList.add('shadow', '70-30');
+    expect([...block.querySelectorAll(selector)]).toEqual([feature]);
+
+    block.classList.remove('checklist');
+    expect(block.querySelectorAll(selector)).toHaveLength(0);
+    block.className = 'cards checklist';
+    expect(block.querySelectorAll(selector)).toHaveLength(0);
   });
 });
 
