@@ -52,7 +52,7 @@ async function plain(path) {
 }
 
 /** A version that `extends` a base creative, built as the worker builds it. */
-function extend(base, version) {
+export function extendVersion(base, version) {
   const heading = base.querySelector('h1, h2, h3, h4, h5, h6');
   const label = heading?.previousElementSibling;
   if (version.dataset.eyebrow && label?.matches('p')) label.textContent = version.dataset.eyebrow;
@@ -73,7 +73,7 @@ async function inline(section, path) {
     section.dataset.pznMissing = basePath && wrapper ? basePath : path;
     return;
   }
-  if (base) wrapper = extend(base, wrapper);
+  if (base) wrapper = extendVersion(base, wrapper);
   section.replaceChildren(...wrapper.childNodes);
   section.dataset.pznApplied = path;
   CARRIED.forEach((name) => {

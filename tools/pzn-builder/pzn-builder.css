@@ -1,0 +1,130 @@
+.pb {
+  height: 100vh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--s2-gray-25);
+  color: var(--s2-gray-800);
+  font-family: var(--s2-font-family);
+  font-size: var(--s2-body-size-s);
+  line-height: var(--s2-body-line-height);
+}
+
+.pb * {
+  box-sizing: border-box;
+}
+
+.pb [hidden] {
+  display: none !important;
+}
+
+.pb h1,
+.pb h2 {
+  margin: 0;
+  color: var(--s2-gray-900);
+  font-weight: var(--s2-heading-font-weight);
+}
+
+.pb h1 {
+  font-size: var(--s2-heading-size-s);
+}
+
+.pb h2 {
+  font-size: var(--s2-heading-size-xs);
+}
+
+.pb .nx-input {
+  width: 100%;
+  font-family: inherit;
+}
+
+.pb textarea.nx-input {
+  height: auto;
+  min-height: 64px;
+  padding: 5px var(--s2-spacing-200);
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.pb nx-picker {
+  --nx-picker-height: 32px;
+  --nx-picker-padding: 0 var(--s2-spacing-200);
+  --nx-picker-border: 2px solid var(--s2-gray-300);
+  --nx-picker-radius: var(--s2-corner-radius-500);
+  --nx-picker-background: var(--s2-gray-25);
+  --nx-picker-max-width: 100%;
+  --nx-picker-check-color: var(--s2-blue-900);
+  --s2-focus-ring-color: var(--s2-blue-800);
+}
+
+.pb .nx-form-field {
+  gap: var(--s2-spacing-75);
+  font-size: var(--s2-component-s-medium-font-size);
+}
+
+.pb .nx-checkbox {
+  color: var(--s2-gray-800);
+  font-size: var(--s2-component-m-regular-font-size);
+}
+
+.pb-bar {
+  display: flex;
+  gap: var(--s2-spacing-300);
+  align-items: center;
+  padding: var(--s2-spacing-200) var(--s2-spacing-400);
+  border-bottom: 1px solid var(--s2-gray-200);
+}
+
+.pb-status {
+  flex: 1;
+  margin: 0;
+  color: var(--s2-gray-700);
+}
+
+.pb-error {
+  margin: var(--s2-spacing-200) var(--s2-spacing-400) 0;
+  padding: var(--s2-spacing-100) var(--s2-spacing-200);
+  border-radius: var(--s2-corner-radius-500);
+  background: var(--s2-red-100);
+  color: var(--s2-red-1000);
+}
+
+.pb-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.pb-settings {
+  display: grid;
+  align-content: start;
+  gap: var(--s2-spacing-400);
+  padding: var(--s2-spacing-300);
+  overflow-y: auto;
+  border-right: 1px solid var(--s2-gray-200);
+  background: var(--s2-gray-50);
+}
+
+.pb-group {
+  display: grid;
+  gap: var(--s2-spacing-200);
+}
+
+.pb-hint {
+  margin: 0;
+  color: var(--s2-gray-700);
+  font-size: var(--s2-component-xs-regular-font-size);
+}
+
+.pb-output {
+  min-width: 0;
+  background: #fff;
+}
+
+.pb-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
