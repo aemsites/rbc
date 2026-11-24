@@ -290,6 +290,11 @@ describe('render helpers', () => {
     assert.equal(html, '<p>Limited-Time Offer</p><h2>Get up to $600</h2><p>Clients 65+ receive a rebate</p>');
   });
 
+  test('a creative\'s offer countdown rows travel with it into the slot', () => {
+    const { meta } = unwrapFragment('<div data-offer-ends="2027-03-01" data-countdown="Only {days} left."><p>x</p></div>');
+    assert.deepEqual(meta, { 'offer-ends': '2027-03-01', countdown: 'Only {days} left.' });
+  });
+
   test('a slot tries its own variant, then the page-wide banner', () => {
     const slot = slotsIn(html).get('hero');
     assert.deepEqual(fragmentPaths(slot, 'hero', { '*': 'prospect-pba', hero: 'prospect-pba-mass-offer-driven' }), [

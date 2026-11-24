@@ -433,6 +433,26 @@ describe('hero decorate', () => {
     expect(block.querySelector('.hero-eyebrow')).toBeNull();
   });
 
+  test('in the offer\'s last week the countdown copy replaces the date line, keeping its clock', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2027-02-27T12:00:00-05:00'));
+    const section = document.createElement('div');
+    section.className = 'section';
+    Object.assign(section.dataset, { offerEnds: '2027-03-01', countdown: 'Only {days} left before offer ends {date}.' });
+    const block = makeBlock(['<h2>Get up to $600</h2><p><em><span class="icon icon-timer"></span>March 1, 2027. Conditions apply.</em></p>']);
+    section.append(block);
+    decorate(block);
+    const note = block.querySelector('.hero-note');
+    expect(note.textContent.trim()).toBe('Only 3 days left before offer ends March 1, 2027.');
+    expect(note.querySelector('.icon-timer')).not.toBeNull();
+
+    jest.setSystemTime(new Date('2027-02-20T12:00:00-05:00'));
+    const early = makeBlock(['<h2>Get up to $600</h2><p><em>March 1, 2027. Conditions apply.</em></p>']);
+    section.replaceChildren(early);
+    decorate(early);
+    expect(early.querySelector('.hero-note').textContent).toBe('March 1, 2027. Conditions apply.');
+    jest.useRealTimers();
+  });
+
   test('no heading → no eyebrow processing (no throw)', () => {
     const block = makeBlock(['<p>Just a paragraph</p>']);
     expect(() => decorate(block)).not.toThrow();

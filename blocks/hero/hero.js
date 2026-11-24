@@ -2,6 +2,7 @@ import { createOptimizedPicture } from '../../scripts/aem.js';
 import { createElement } from '../../utils/dom.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackHeroPromotion } from '../../scripts/ecommerce-analytics.js';
+import { countdownMessage, countdownNow } from '../../utils/offers.js';
 
 const contentImages = (block, sel) => [...block.querySelectorAll(sel)]
   .filter((el) => !el.closest('span.icon'));
@@ -144,6 +145,26 @@ function arrange(block) {
   block.classList.add('hero-backdrop');
 }
 
+/**
+ * In an offer's last week, the section's `countdown` copy takes the place of the date line
+ * (keeping its clock), using its `offer-ends` date. Outside that week the hero is as authored.
+ */
+function countdown(block) {
+  const { countdown: template, offerEnds } = block.closest('.section')?.dataset || {};
+  const message = countdownMessage(template, offerEnds, countdownNow());
+  if (!message) return;
+  const note = block.querySelector('.hero-note');
+  if (!note) {
+    const cta = [...block.querySelectorAll('.hero-copy > .button-wrapper')].pop();
+    (cta || block.querySelector('.hero-copy > :is(h1, h2, h3, h4, h5, h6)'))
+      ?.after(createElement('p', { class: 'hero-note' }, createElement('em', {}, message)));
+    return;
+  }
+  const holder = note.querySelector(':scope > em') || note;
+  const icon = holder.querySelector(':scope > .icon:first-child');
+  holder.replaceChildren(...(icon ? [icon, ' '] : []), message);
+}
+
 export default async function decorate(block) {
   normalizeImage(block);
   arrange(block);
@@ -178,6 +199,7 @@ export default async function decorate(block) {
   block.querySelectorAll('p:has(> em):not(.hero-note, .hero-eyebrow, .button-wrapper)').forEach((p) => {
     if (!p.querySelector('a')) p.classList.add('hero-tagline');
   });
+  countdown(block);
   trackHeroPromotion(block);
   // the first section reveals only once its slides are a carousel, so nothing stacks then collapses
   if (block.classList.contains('carousel')) await (await import('./carousel.js')).default(block);

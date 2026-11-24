@@ -2,7 +2,7 @@ import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
 import {
   expandRefs, footnoteSup, pageLists, refIds, stripRefs,
 } from './footnotes.js';
-import offerExpired, { offerPending } from './offers.js';
+import offerExpired, { offerPending, longDate } from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
@@ -98,11 +98,6 @@ export function calculatorLink(product, text) {
 // offer footnotes a page lacks link to the offer's page, or the product page if it's off-site
 export const offerLegalPage = (product) => (product.offerDetailsUrl?.startsWith('/')
   ? product.offerDetailsUrl : product.productPage);
-
-function longDate(iso) {
-  return new Intl.DateTimeFormat(document.documentElement.lang || 'en-CA', { dateStyle: 'long' })
-    .format(new Date(`${iso}T12:00:00`));
-}
 
 // label and body cells of a product's current offer, as the rail and featured cards show it
 export function offerCells(product, ph, { disclose = false, inlineLearnMore = false } = {}) {

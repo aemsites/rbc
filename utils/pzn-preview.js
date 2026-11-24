@@ -1,5 +1,5 @@
 // section metadata a variant fragment brings along, as pzn-worker/src/render.js carries it
-const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background'];
+const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background', 'offer-ends', 'countdown'];
 const PANEL_OPEN = 'pzn-preview-open';
 
 /** `?pzn-variant=hero:student,tab:student` → Map; `*` fills every slot (the prospect banner). */

@@ -40,8 +40,8 @@ fragment per variant name.
 | pzn-student | /fragments/pzn/pba-hero/student |
 | pzn-fragments | /fragments/pzn/homepage-hero |
 
-A variant fragment's section metadata (`promo`, `slide-id`, `preview-*`, `background`) replaces
-the slot's. Tab pages need no slot: the variant names a tab key.
+A variant fragment's section metadata (`promo`, `slide-id`, `preview-*`, `background`,
+`offer-ends`, `countdown`) replaces the slot's. Tab pages need no slot: the variant names a tab key.
 
 A variant can build on another creative instead of copying it: `extends` names the base fragment,
 `eyebrow` replaces its eyebrow, and the variant's own content goes in under the base's headline.
