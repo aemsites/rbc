@@ -39,6 +39,20 @@ describe('pzn preview', () => {
     expect(document.body.dataset.preselect).toBe('student');
   });
 
+  test('a version that extends a base is built on it: its eyebrow, then its content under the headline', async () => {
+    const files = {
+      '/fragments/student.plain.html': '<div data-extends="/fragments/base" data-eyebrow="Flexibility" class="checklist"><ul><li>No minimum balance</li></ul></div>',
+      '/fragments/base.plain.html': '<div data-promo="offer:promo_1"><p>Limited-Time Offer</p><h2>Get up to $600</h2><p>View Offer Details</p></div>',
+    };
+    global.fetch = jest.fn(async (url) => ({ ok: !!files[url], text: async () => files[url] }));
+    const main = page();
+    await applyPreview(main, new URLSearchParams('pzn-variant=banner:student'));
+    const banner = main.querySelectorAll('[data-pzn-slot]')[1];
+    expect(banner.innerHTML).toBe('<p>Flexibility</p><h2>Get up to $600</h2><ul><li>No minimum balance</li></ul><p>View Offer Details</p>');
+    expect(banner.className).toBe('checklist');
+    expect(banner.dataset.promo).toBe('offer:promo_1');
+  });
+
   test('an empty preview keeps every default and still stops Conductrics swapping', async () => {
     global.fetch = jest.fn();
     const main = page();

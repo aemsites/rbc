@@ -1,5 +1,5 @@
 import {
-  loadConfig, canonicalPath, parseArms, SETTINGS,
+  loadConfig, canonicalPath, parseArms, SETTINGS, budgetMs,
 } from './config.js';
 import {
   cookies, visitorId, visitorCookie, identityKey, readSession, sessionCookie,
@@ -10,7 +10,7 @@ import {
   edgeRule, originPath, originHeaders, finish,
 } from './origin.js';
 import {
-  pageHints, fragmentPath, unwrapFragment, resolveTab, compose,
+  pageHints, fragmentPaths, unwrapFragment, extendFragment, resolveTab, compose,
 } from './render.js';
 
 const SHARED_TTL = 300;
@@ -151,7 +151,7 @@ export default {
     const session = scripted ? null : await readSession(jar, env.PZN_SECRET, key);
     const userAgent = request.headers.get('user-agent') || 'Mozilla/5.0';
     const cf = request.cf || {};
-    const budget = createBudget(SETTINGS.budgetMs);
+    const budget = createBudget(budgetMs(env));
 
     let decision;
     try {
@@ -201,16 +201,23 @@ export default {
     const inlined = new Map();
     const tags = [];
     await Promise.all([...pageInfo.slots].map(async ([name, slot]) => {
-      const variant = decision.slots[name] || decision.slots['*'];
-      const fragment = fragmentPath(slot, variant);
-      if (!fragment) return;
-      const res = await fetchPlain(origin, fragment, url, env).catch(() => null);
-      if (!res) {
-        trace.missing = [...(trace.missing || []), fragment];
-        return;
-      }
-      inlined.set(name, { path: fragment, ...unwrapFragment(res.html) });
-      tags.push(res.tag);
+      const paths = fragmentPaths(slot, name, decision.slots);
+      const hit = await paths.reduce(async (found, fragment) => {
+        if (await found) return found;
+        const res = await fetchPlain(origin, fragment, url, env).catch(() => null);
+        const part = res && unwrapFragment(res.html);
+        const basePath = part?.meta.extends;
+        const base = basePath?.startsWith('/') ? await fetchPlain(origin, basePath, url, env).catch(() => null) : null;
+        if (!res || (basePath && !base)) {
+          trace.missing = [...(trace.missing || []), res ? basePath : fragment];
+          return null;
+        }
+        const built = base ? extendFragment(unwrapFragment(base.html), part) : part;
+        return { fragment, ...built, tags: [res.tag, base?.tag] };
+      }, null);
+      if (!hit) return;
+      inlined.set(name, { path: hit.fragment, html: hit.html, meta: hit.meta });
+      tags.push(...hit.tags.filter(Boolean));
     }));
     const tab = resolveTab(pageInfo.rows, decision.slots.tab);
     if (tab) trace.tab = tab;

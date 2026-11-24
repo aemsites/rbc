@@ -8,10 +8,11 @@ const row = (page, slot, agent, extra = {}) => ({
 
 // the pzn-config sheet: one row per test, in priority order
 export const WORKBOOK = sheet([
-  row('/bank-accounts', 'prospect-test', 'a-pure', { variants: 'B: prospect, C: prospect' }),
+  row('/bank-accounts', 'prospect-test', 'a-pure', { variants: 'B: prospect, C: prospect-pba' }),
   row('/bank-accounts', 'prospect-engine', 'a-gate', { variants: 'B: engine' }),
   row('/bank-accounts', 'tab', 'a-p-student', { audience: 'prospect_student', variants: 'B: student' }),
   row('/bank-accounts', 'tiles', 'a-tiles-student', { audience: 'potential_student', variants: 'B: {segment}, C: {segment}-offer-driven' }),
+  row('/bank-accounts', 'hero', 'a-banner-student', { audience: 'potential_student', variants: 'B: prospect-pba-{segment}, D: prospect-pba-{segment}-feature-driven' }),
   row('/bank-accounts/chequing-accounts', 'prospect-test', 'a-pure', { variants: 'B: prospect, C: prospect' }),
   row('/bank-accounts/chequing-accounts', 'prospect-engine', 'a-gate', { variants: 'B: engine' }),
   row('/bank-accounts/chequing-accounts', 'hero', 'a-student', { audience: 'student', variants: 'B: student' }),

@@ -9,7 +9,7 @@ import {
 
 const INDEX = '/products/query-index.json';
 // one index holds every language; records live under the language root, e.g. /fr/products/
-const ROOTS = { 'fr-CA': '/fr/', 'zh-Hans': '/sc/', 'zh-Hant': '/tc/' };
+export const ROOTS = { 'fr-CA': '/fr/', 'zh-Hans': '/sc/', 'zh-Hant': '/tc/' };
 let cache;
 
 export const keyList = (cell) => (cell?.textContent || '').split(',').map((k) => k.trim()).filter(Boolean);

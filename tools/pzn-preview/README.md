@@ -76,6 +76,8 @@ sites with no stage worker. Audience and consent don't apply.
 - **Show here** reloads this URL with them, e.g.
   `?pzn-variant=tiles:senior-feature-driven,tab:student`; **Clear** removes them. The parameter
   works by hand too; production hosts ignore it.
+- A version that `extends` a base creative is built on it, as the worker builds it: the base with
+  the version's `eyebrow` and its content under the headline.
 
 Express swaps its fragment in after the page loads and doesn't carry the fragment's section
 metadata (promo, background), so for an Express slot, Static shows the creative and the Express
@@ -83,13 +85,34 @@ tab checks the arm fires it.
 
 ## Express
 
-For experiences Conductrics' browser script decides, such as the savings-accounts hero. Only on
+For experiences Conductrics' browser script decides, such as the savings-accounts hero. For
+returning visitors (a `_ga` or `design_test_vid` cookie), such a slot waits behind a spinner until
+Conductrics decides: 300 ms after its script loads without a decision, or about 2 s at most, timed
+from when `utils/pzn.js` loads. A decision that arrives later is dropped, so the content never swaps
+in front of the visitor; on slow connections the script often arrives after the cap. First visits
+never wait and see the default. Slots the worker decided never wait. Only on
 pages outside `/pzn-config`: the worker marks every slot of a page it personalizes as decided, and
 Express can't fill a decided slot. Express also can't use a folder slot, only `pzn-<variant>` rows. It forces
 an agent's arm through Conductrics' own preview (`?c-conductrics-preview`), to check the arm fires
 the right fragment. Conductrics keeps a forced arm for the rest of the tab's session; **Clear**
 drops it. RBC's agents only run on `main--rbc--aemsites.aem.page` and RBC's hosts, not localhost
 or branches.
+
+### Exit slider
+
+An Express variation opens it with the variant's name; Conductrics keeps the targeting, the
+exit-intent trigger and the frequency capping:
+
+```js
+window.dispatchEvent(new CustomEvent('pzn:exit-slider', { detail: { variant: 'student' } }));
+```
+
+`utils/exit-slider.js` loads `/fragments/pzn/exit-slider/<variant>` (`/fr/…` on French pages) and
+shows it as a tray along the bottom of the page: one per page, nothing if the fragment is missing.
+The fragment's section metadata reports it: `promo` (`name:id`) as a promotion, or `product`
+(`/products/…`) as that product's list view and selects. Closing it pushes
+`{ event: 'exit_slider_dismiss', exit_slider: '<variant>' }`. To try one, fire the event from the
+console.
 
 ## Slots on this page
 

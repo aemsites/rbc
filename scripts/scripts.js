@@ -7,6 +7,7 @@ import fetchLocalPlaceholders, { SHEETS } from '../utils/placeholders.js';
 import decorateTelephoneLinks from '../utils/telephone-links.js';
 // eslint-disable-next-line import/no-cycle
 import decorateAlertBanner from '../utils/alert-banner.js';
+import decorateDismissible from '../utils/dismissible.js';
 import {
   getMetadata,
   loadHeader,
@@ -363,6 +364,7 @@ export function decorateMain(main) {
   decorateSections(main);
   decorateStickyTitle(main);
   decorateSectionBackgrounds(main);
+  decorateDismissible(main);
   decorateFocalPoints(main);
   decorateBlocks(main);
   decorateLabels(main);
@@ -399,7 +401,7 @@ async function loadTemplate(main) {
 }
 
 // Manually maintained DataLayer change date (YYYYMMDD); see AGENTS.md.
-const LAST_UPDATED = '20261119';
+const LAST_UPDATED = '20261124';
 let dataLayerInitialized = false;
 
 export function initDataLayer() {
