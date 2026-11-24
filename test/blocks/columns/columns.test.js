@@ -218,7 +218,8 @@ describe('mobile-app', () => {
     `], ['mobile-app']);
     const marker = block.querySelector('sup');
     decorate(block);
-    expect(block.querySelector('.columns-app-rating > strong > sup')).toBe(marker);
+    expect(block.querySelector('.columns-app-rating-score > sup')).toBe(marker);
+    expect(block.querySelector('strong sup')).toBeNull();
     expect(block.querySelector('.columns-app-rating-detail sup')).toBeNull();
     expect(block.querySelector('.columns-app-rating-detail').textContent).toContain('207.6K Ratings');
     block.remove();
