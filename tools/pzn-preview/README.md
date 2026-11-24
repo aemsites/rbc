@@ -13,6 +13,11 @@ the panel remembers the last one picked for the session.
 The panel opens on Server side where it's available, else Static. **Slots on this page** sits
 below the tabs for all three.
 
+**Preview date** shows offer countdowns (`countdown` on a hero) as on that day: Static and
+Server side add it as `?countdown-date=`, which only preview hosts and the stage worker read.
+Empty is today. It starts from the page's own `countdown-date`, and the panel remembers it for
+the session.
+
 ## Server side
 
 **Preview on stage** opens the page on the stage worker, the real delivery path, as that visitor,
