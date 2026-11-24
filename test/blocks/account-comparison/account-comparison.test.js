@@ -1,24 +1,48 @@
 import decorate from '../../../blocks/account-comparison/account-comparison.js';
-import { getProduct } from '../../../utils/products.js';
+import { getProduct, pickHighlights } from '../../../utils/products.js';
 import { trackProduct } from '../../../scripts/ecommerce-analytics.js';
+import { resolveRefLinks } from '../../../utils/footnotes.js';
 
 jest.mock('../../../utils/products.js', () => ({
   getProduct: jest.fn().mockResolvedValue(null),
   offerLegalPage: jest.fn(() => ''),
+  pickHighlights: jest.fn((product) => product.highlights || []),
 }));
 
 jest.mock('../../../utils/dom.js', () => ({
   createElement: jest.fn((tag, attrs, children) => {
     const el = document.createElement(tag);
-    if (attrs) Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
-    if (children != null) el.append(typeof children === 'string' ? children : String(children));
+    if (attrs) {
+      Object.entries(attrs).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) {
+          el.setAttribute(k, v);
+        }
+      });
+    }
+    const append = (child) => {
+      if (child == null) return;
+      if (Array.isArray(child)) child.forEach(append);
+      else if (child instanceof Node) el.append(child);
+      else el.append(String(child));
+    };
+    append(children);
     return el;
+  }),
+  fragment: jest.fn((html) => {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    return template.content;
   }),
   escapeHtml: jest.fn((s) => String(s)),
   safeUrl: jest.fn((s) => String(s)),
 }));
 
 jest.mock('../../../utils/footnotes.js', () => ({
+  expandRefs: jest.fn((s, page) => String(s).replace(/\[\[([^\]]+)\]\]/g, (_, refs) => (
+    `<sup>${refs.split(',').map((ref) => (
+      `<a data-ref="${ref}"${page ? ` data-page="${page}"` : ''}></a>`
+    )).join(',')}</sup>`
+  ))),
   footnoteSup: jest.fn(() => ''),
   stripRefs: jest.fn((s) => s),
   refIds: jest.fn(() => []),
@@ -40,18 +64,30 @@ function makeBlock(...rows) {
   return block;
 }
 
+function selectCheckbox(input) {
+  input.checked = true;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function useChequingComparisonPath() {
+  window.history.replaceState({}, '', '/bank-accounts/chequing-accounts/compare-chequing-accounts');
+}
+
 describe('account-comparison decorate — smoke test', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     getProduct.mockResolvedValue(null);
+    window.placeholders = {};
+    window.history.replaceState({}, '', '/');
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve({ data: [] }),
+      json: () => Promise.resolve({ data: [{ Key: 'Choose an account', Text: 'Choose an account' }] }),
     });
   });
 
   afterEach(() => {
     delete global.fetch;
+    window.history.replaceState({}, '', '/');
     jest.restoreAllMocks();
   });
 
@@ -63,6 +99,16 @@ describe('account-comparison decorate — smoke test', () => {
   test('replaces block content with a table', async () => {
     const block = makeBlock(['Feature', 'Account A'], ['Row 1', 'Yes']);
     await decorate(block);
+    expect(block.querySelector('table')).not.toBeNull();
+  });
+
+  test('does not add the mobile picker to a two-account comparison', async () => {
+    const block = makeBlock(
+      ['Feature', 'Account A', 'Account B'],
+      ['Monthly fee', '$4', '$12'],
+    );
+    await decorate(block);
+    expect(block.querySelector('.account-comparison-picker')).toBeNull();
     expect(block.querySelector('table')).not.toBeNull();
   });
 
@@ -151,7 +197,7 @@ describe('account-comparison decorate — smoke test', () => {
     expect(rows[6].hidden).toBe(true);
     expect(rows.at(-1).hidden).toBe(false);
 
-    const [select] = block.querySelectorAll('select');
+    const [select] = block.querySelectorAll('.account-comparison-picker select');
     select.value = '3';
     select.dispatchEvent(new Event('change'));
     expect(rows[2].hidden).toBe(true);
@@ -204,47 +250,163 @@ describe('account-comparison decorate — smoke test', () => {
     expect(block.querySelector('tbody').lastElementChild.hidden).toBe(true);
   });
 
-  test('keeps mobile column selection and swapping working with empty corner cells', async () => {
+  test.each([2, 3, 4])('compares exactly %i selected accounts and allows changing the selection', async (count) => {
+    const block = makeBlock(
+      ['', 'Account A', 'Account B', 'Account C', 'Account D'],
+      ['Monthly fee', '$4', '$12', '$17', '$30'],
+    );
+    useChequingComparisonPath();
+    const section = document.createElement('div');
+    const headingWrapper = document.createElement('div');
+    headingWrapper.className = 'default-content-wrapper';
+    const heading = document.createElement('h2');
+    heading.textContent = 'Compare All Features';
+    headingWrapper.append(heading);
+    const blockWrapper = document.createElement('div');
+    blockWrapper.className = 'account-comparison-wrapper';
+    blockWrapper.append(block);
+    section.append(headingWrapper, blockWrapper);
+    await decorate(block);
+
+    const inputs = [...block.querySelectorAll('.account-comparison-picker input')];
+    const compareButton = block.querySelector('.account-comparison-submit');
+    const changeButton = block.querySelector('.account-comparison-change');
+    const scroll = block.querySelector('.account-comparison-scroll');
+    expect(inputs).toHaveLength(4);
+    expect(compareButton.disabled).toBe(true);
+    inputs.slice(0, count).forEach(selectCheckbox);
+
+    expect(compareButton.disabled).toBe(false);
+    expect(compareButton.textContent).toBe('Compare All Features');
+    expect(block.querySelector('[data-col="1"]').dataset.pos).toBe('0');
+    expect(block.querySelector(`[data-col="${count}"]`).dataset.pos).toBe(String(count - 1));
+    if (count < 4) {
+      expect(block.querySelector(`[data-col="${count + 1}"]`)
+        .classList.contains('account-comparison-hidden')).toBe(true);
+    }
+
+    compareButton.click();
+    expect(block.querySelector('.account-comparison-picker').hidden).toBe(true);
+    expect(scroll.classList.contains('account-comparison-pending')).toBe(false);
+    expect(changeButton.hidden).toBe(false);
+    changeButton.click();
+    expect(block.querySelector('.account-comparison-picker').hidden).toBe(false);
+    expect(scroll.classList.contains('account-comparison-pending')).toBe(true);
+  });
+
+  test('selects an account when its tagline is clicked', async () => {
+    getProduct.mockResolvedValue({
+      name: 'RBC Day to Day Banking',
+      tagline: 'The Essentials',
+      productPage: '/products/day-to-day',
+      fees: [{ displayValue: '$4', footnotes: [] }],
+    });
+    const block = makeBlock(
+      ['', ...['Day to Day', 'Advantage', 'Signature', 'VIP'].map((name) => (
+        `<a href="/products/${name.toLowerCase()}">${name} account</a>`
+      ))],
+      ['Monthly fee', '$4', '$12', '$17', '$30'],
+    );
+    useChequingComparisonPath();
+    await decorate(block);
+
+    const option = block.querySelector('.account-comparison-option');
+    const input = option.querySelector('input');
+    option.querySelector('.account-comparison-option-tagline').click();
+
+    expect(input.checked).toBe(true);
+    expect(block.querySelector('.account-comparison-submit').disabled).toBe(true);
+  });
+
+  test('caps mobile selection at four accounts', async () => {
+    const block = makeBlock(
+      ['', 'Account A', 'Account B', 'Account C', 'Account D', 'Account E'],
+      ['Monthly fee', '$4', '$12', '$17', '$30', '$40'],
+    );
+    useChequingComparisonPath();
+    await decorate(block);
+
+    const inputs = [...block.querySelectorAll('.account-comparison-picker input')];
+    inputs.slice(0, 4).forEach(selectCheckbox);
+    expect(inputs.slice(0, 4).every((input) => input.checked)).toBe(true);
+    expect(inputs[4].disabled).toBe(true);
+    expect(block.querySelector('.account-comparison-submit').disabled).toBe(false);
+  });
+
+  test('keeps selected columns in product order regardless of selection order', async () => {
+    const block = makeBlock(
+      ['', 'Account A', 'Account B', 'Account C', 'Account D'],
+      ['Monthly fee', '$4', '$12', '$17', '$30'],
+    );
+    useChequingComparisonPath();
+    await decorate(block);
+    const inputs = [...block.querySelectorAll('.account-comparison-picker input')];
+    selectCheckbox(inputs[2]);
+    selectCheckbox(inputs[0]);
+    expect(block.querySelector('thead [data-col="1"]').dataset.pos).toBe('0');
+    expect(block.querySelector('thead [data-col="3"]').dataset.pos).toBe('1');
+  });
+
+  test('retains the two-account dropdown picker on other comparison pages', async () => {
+    window.history.replaceState({}, '', '/bank-accounts/savings-accounts/compare-savings-accounts');
     const block = makeBlock(
       ['', 'Account A', 'Account B', 'Account C', 'Account D'],
       ['Monthly fee', '$4', '$12', '$17', '$30'],
     );
     await decorate(block);
+    expect(block.querySelectorAll('.account-comparison-picker select')).toHaveLength(2);
+    expect(block.querySelector('.account-comparison-checkbox-picker')).toBeNull();
+    expect(block.classList.contains('account-comparison-compare-chequing')).toBe(false);
+  });
 
-    const [first, second] = block.querySelectorAll('select');
-    expect([...first.options].map((option) => option.textContent))
-      .toEqual(['Account A', 'Account B', 'Account C', 'Account D']);
-    first.value = '4';
-    first.dispatchEvent(new Event('change'));
-    expect(block.querySelector('thead [data-col="4"]').dataset.pos).toBe('0');
-    expect(block.querySelector('thead [data-col="1"]').classList.contains('account-comparison-hidden')).toBe(true);
+  test('shows the sticky comparison header on desktop without mobile submission', async () => {
+    const block = makeBlock(
+      ['', 'Account A', 'Account B', 'Account C', 'Account D'],
+      ['', ...['A', 'B', 'C', 'D'].map((name) => `<a class="button" href="/open/${name}">Open</a>`)],
+      ['Monthly fee', '$4', '$12', '$17', '$30'],
+    );
+    useChequingComparisonPath();
+    await decorate(block);
 
-    second.value = '4';
-    second.dispatchEvent(new Event('change'));
-    expect(first.value).toBe('2');
-    expect(second.value).toBe('4');
-    expect(block.querySelector('thead [data-col="2"]').dataset.pos).toBe('0');
-    expect(block.querySelector('thead [data-col="4"]').dataset.pos).toBe('1');
+    const productRow = block.querySelector('.account-comparison-products');
+    const table = block.querySelector('table');
+    const scroll = block.querySelector('.account-comparison-scroll');
+    jest.spyOn(productRow, 'getBoundingClientRect').mockReturnValue({ top: -10, height: 100 });
+    jest.spyOn(table, 'getBoundingClientRect').mockReturnValue({ bottom: 500, width: 800 });
+    jest.spyOn(scroll, 'getBoundingClientRect').mockReturnValue({ left: 20, width: 350 });
+    window.dispatchEvent(new Event('scroll'));
+
+    expect(window.innerWidth).toBeGreaterThanOrEqual(768);
+    expect(scroll.classList.contains('account-comparison-pending')).toBe(true);
+    expect(block.querySelector('.account-comparison-sticky').hidden).toBe(false);
   });
 
   test('tracks each structured product against its data cell, not the empty row-label cell', async () => {
-    const products = ['A', 'B'].map((name) => ({
-      name: `Account ${name}`,
-      tagline: `Tagline ${name}`,
+    const products = ['A', 'B', 'C', 'D'].map((name) => ({
+      name: name === 'A' ? 'RBC Day to Day Banking account' : `Account ${name}`,
+      tagline: name === 'A' ? 'The Essentials' : `Tagline ${name}`,
       productPage: `/accounts/${name.toLowerCase()}`,
       applyUrl: `/apply/${name.toLowerCase()}`,
       fees: [{ displayValue: '$4' }],
+      offerBadge: 'Special Offer',
+      offerDetailsUrl: `/offers/${name.toLowerCase()}`,
+      offerCaption: name === 'A' ? 'Online Only Offer' : '',
+      note: name === 'A' ? 'No Monthly Fee for a Year' : '',
+      highlights: name === 'A' ? [{ text: '12 debits per month' }] : [],
     }));
-    getProduct.mockResolvedValueOnce(products[0]).mockResolvedValueOnce(products[1]);
+    products.forEach((product) => getProduct.mockResolvedValueOnce(product));
+    useChequingComparisonPath();
     const block = makeBlock(
-      ['', '<a href="/products/a">/products/a</a>', '<a href="/products/b">/products/b</a>'],
-      ['Monthly fee', '$4', '$4'],
+      ['', ...products.map((product) => `<a href="/products/${product.name.toLowerCase()}">/products/${product.name.toLowerCase()}</a>`)],
+      ['Monthly fee', ...products.map(() => '$4')],
     );
+    const wrapper = document.createElement('div');
+    wrapper.append(block);
     await decorate(block);
 
     const row = block.querySelector('.account-comparison-products');
     expect(row.firstElementChild.matches('td[data-empty]')).toBe(true);
-    expect(trackProduct).toHaveBeenCalledTimes(2);
+    expect(trackProduct).toHaveBeenCalledTimes(products.length);
     products.forEach((product, index) => {
       expect(trackProduct).toHaveBeenNthCalledWith(
         index + 1,
@@ -253,5 +415,109 @@ describe('account-comparison decorate — smoke test', () => {
         { list: block, listTarget: row, index },
       );
     });
+
+    const inputs = [...block.querySelectorAll('.account-comparison-picker input')];
+    expect(inputs[0].getAttribute('aria-describedby')).toBe(`${inputs[0].id}-fee`);
+    expect(wrapper.classList.contains('account-comparison-chequing-wrapper')).toBe(true);
+    expect(block.querySelector(`#${inputs[0].getAttribute('aria-labelledby')}`).textContent)
+      .toBe('RBC Day to Day Banking');
+    expect(pickHighlights).toHaveBeenCalledWith(products[0]);
+    expect(block.querySelector('.account-comparison-option').textContent)
+      .toContain('The Essentials');
+    expect(block.querySelector('.account-comparison-option-description').textContent)
+      .toBe('12 debits per month');
+    const offerLinks = [...block.querySelectorAll('.account-comparison-option-offer a')];
+    expect(offerLinks.slice(0, 2).map((link) => link.textContent)).toEqual([
+      'Online Only Offer: No Monthly Fee for a Year +',
+      'Special Offer',
+    ]);
+    expect(offerLinks.slice(0, 2).every((link) => link.getAttribute('href') === '/offers/a')).toBe(true);
+    expect(offerLinks.every((link) => link.querySelector('em'))).toBe(true);
+    inputs.forEach(selectCheckbox);
+    block.querySelector('.account-comparison-submit').click();
+
+    const sticky = block.querySelector('.account-comparison-sticky');
+    const stickyTable = sticky.querySelector('table');
+    const scroll = block.querySelector('.account-comparison-scroll');
+    const summaryRow = block.querySelector('.account-comparison-products');
+    jest.spyOn(summaryRow, 'getBoundingClientRect').mockReturnValue({ top: -10, height: 100 });
+    jest.spyOn(block.querySelector('table'), 'getBoundingClientRect')
+      .mockReturnValue({ bottom: 500, width: 760 });
+    jest.spyOn(scroll, 'getBoundingClientRect').mockReturnValue({ left: 20, width: 350 });
+    scroll.scrollLeft = 25;
+    window.dispatchEvent(new Event('scroll'));
+    expect(sticky.hidden).toBe(false);
+    expect(sticky.style.left).toBe('20px');
+    expect(sticky.style.width).toBe('350px');
+    expect(stickyTable.style.transform).toBe('translateX(-25px)');
+    expect(sticky.querySelector('.account-comparison-products')).not.toBeNull();
+
+    block.querySelector('table').getBoundingClientRect.mockReturnValue({ bottom: 50, width: 760 });
+    window.dispatchEvent(new Event('scroll'));
+    expect(sticky.hidden).toBe(true);
+  });
+
+  test('uses authored chooser descriptions, preserves superscripts, and hides the authoring row', async () => {
+    const products = ['A', 'B', 'C', 'D'].map((name) => ({
+      name: `Account ${name}`,
+      tagline: `Tagline ${name}`,
+      productPage: `/accounts/${name.toLowerCase()}`,
+      fees: [{ displayValue: '$4' }],
+      highlights: [{ text: `Generic highlight ${name}` }],
+    }));
+    products.forEach((product) => getProduct.mockResolvedValueOnce(product));
+    useChequingComparisonPath();
+    const block = makeBlock(
+      ['', ...products.map((product) => `<a href="/products/${product.name}">${product.name}</a>`)],
+      [
+        'Chooser description',
+        '<p>Unlimited banking transactions and premium banking benefits<sup>40</sup></p>',
+        '',
+        '',
+        '',
+      ],
+      ['Monthly fee', ...products.map(() => '$4')],
+    );
+
+    await decorate(block);
+
+    const options = [...block.querySelectorAll('.account-comparison-option')];
+    expect(options[0].querySelector('.account-comparison-option-description').textContent)
+      .toBe('Unlimited banking transactions and premium banking benefits40');
+    expect(options[0].querySelector('.account-comparison-option-description sup').textContent)
+      .toBe('40');
+    expect(options.slice(1).map((option) => (
+      option.querySelector('.account-comparison-option-description')
+    ))).toEqual([null, null, null]);
+    expect(block.querySelector('table').textContent).not.toContain('Chooser description');
+  });
+
+  test('expands legal reference markers in authored chooser descriptions', async () => {
+    const products = ['A', 'B', 'C', 'D'].map((name) => ({
+      name: `Account ${name}`,
+      productPage: `/accounts/${name.toLowerCase()}`,
+      fees: [{ displayValue: '$4' }],
+    }));
+    products.forEach((product) => getProduct.mockResolvedValueOnce(product));
+    useChequingComparisonPath();
+    const block = makeBlock(
+      ['', ...products.map((product) => `<a href="/products/${product.name}">${product.name}</a>`)],
+      [
+        'Chooser description',
+        '<p>Virements Interac[[unlimited-etransfer]] et débit[[debit-count]]</p>',
+        '',
+        '',
+        '',
+      ],
+      ['Monthly fee', ...products.map(() => '$4')],
+    );
+
+    await decorate(block);
+
+    const description = block.querySelector('.account-comparison-option-description');
+    expect(description.textContent).toBe('Virements Interac et débit');
+    expect([...description.querySelectorAll('sup a[data-ref]')].map((link) => link.dataset.ref))
+      .toEqual(['unlimited-etransfer', 'debit-count']);
+    expect(resolveRefLinks).toHaveBeenLastCalledWith(block);
   });
 });
