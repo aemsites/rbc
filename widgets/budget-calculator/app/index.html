@@ -29,6 +29,11 @@
       padding: clamp(16px, 4vw, 48px);
     }
     .ReactModal__Overlay .modal-inner-content { min-height: 0; overflow: visible; }
+    .whats-next-row .tel-number a:not([href]) {
+      color: inherit;
+      cursor: text;
+      text-decoration: none;
+    }
   </style>
   <script>
     var PAGE_LANG = new URLSearchParams(window.location.search).get('lang') === 'fr' ? 'fr' : 'en';
@@ -38,5 +43,10 @@
 </head>
 <body>
   <div id="dvl-wpr"><main class="section-grey-light"><div id="root"></div></main></div>
+  <script type="module">
+    import observeTelephoneLinks from './telephone-links.js';
+
+    observeTelephoneLinks(document.getElementById('root'));
+  </script>
 </body>
 </html>
