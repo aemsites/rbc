@@ -38,6 +38,16 @@ describe('pzn slots', () => {
     loadFragment.mockReset();
   });
 
+  test('an exit-slider event shows that variant\'s tray', async () => {
+    const show = jest.fn();
+    jest.doMock('../../utils/exit-slider.js', () => ({ __esModule: true, default: show }));
+    fire('pzn:exit-slider', { variant: 'student' });
+    fire('pzn:exit-slider', {});
+    await flush();
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(show).toHaveBeenCalledWith('student');
+  });
+
   test('a decision while held swaps in the variant and reveals it', async () => {
     loadFragment.mockResolvedValue(variantFragment('hisa'));
     fire('pzn:fragment', { slot: 'hero', variant: 'hisa' });

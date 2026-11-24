@@ -749,6 +749,31 @@ main > .section[data-pzn-slot]:empty {
   display: none;
 }
 
+main > .section.dismissible {
+  position: relative;
+  padding-inline: var(--space-xl);
+}
+
+main > .section.dismissible > .section-dismiss {
+  position: absolute;
+  top: 50%;
+  right: var(--space-s);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: var(--rbc-grey-600);
+  mask: url('../icons/close.svg') center / contain no-repeat;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+main > .section.dismissible > .section-dismiss:focus-visible {
+  outline: 2px solid var(--rbc-blue);
+  outline-offset: 2px;
+}
+
 main > .section.pzn-loading {
   position: relative;
 }
@@ -1050,6 +1075,10 @@ main > .section.overlap {
   @media (width >= 768px) {
     margin-top: calc(var(--space-3xl) * -1);
   }
+}
+
+main > .section.dismissible + .section.overlap {
+  margin-top: 0;
 }
 
 main > .section.spacer-top-s { margin-top: var(--space-l); }

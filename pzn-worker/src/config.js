@@ -11,6 +11,15 @@ export const SETTINGS = {
   pureProspectWithoutConsent: true,
 };
 
+/**
+ * The decision's time budget: the worker's `PZN_BUDGET_MS` when set, else the default. It's how
+ * long a first visit can be held, so anything past 5 s is taken as a typo.
+ */
+export function budgetMs(env) {
+  const ms = Number(env.PZN_BUDGET_MS);
+  return ms > 0 && ms <= 5000 ? ms : SETTINGS.budgetMs;
+}
+
 // first match wins: Quebec opts out, everyone else opts in (RBC's Consent.pm)
 export const CONSENT = [
   { country: '*', region: 'QC', allow: false },
@@ -26,6 +35,8 @@ const familyOf = (path) => (/^(\/fr)?\/personal$/.test(path) ? FAMILIES.homepage
 
 // rows on these slots run RBC's prospect chain instead of filling a section
 export const PROSPECT_TEST = 'prospect-test';
+// the visitor's prospect-test arm as a trait, which RBC's per-segment banner agents target
+export const PROSPECT_TEST_TRAIT = 'ct-pba-prospect-test';
 export const PROSPECT_ENGINE = 'prospect-engine';
 
 export const canonicalPath = (pathname) => pathname.replace(/(.)\/$/, '$1');

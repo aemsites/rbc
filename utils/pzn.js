@@ -42,6 +42,12 @@ window.addEventListener('pzn:fragment', (e) => {
   });
 });
 
+// Express's exit-intent variations name a variant; targeting, trigger and capping stay in Express
+window.addEventListener('pzn:exit-slider', (e) => {
+  const { variant } = e.detail || {};
+  if (variant) import('./exit-slider.js').then(({ default: showExitSlider }) => showExitSlider(variant));
+});
+
 window.addEventListener('pzn:agents-loaded', () => setTimeout(() => {
   document.querySelectorAll('main .section.pzn-loading').forEach((s) => {
     if (!filling.has(s)) reveal(s);
