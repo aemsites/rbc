@@ -122,8 +122,12 @@
   font-size: var(--body-font-size-s);
 }
 
-.value-calculator.pristine .value-calculator-results {
+.value-calculator.pristine .value-calculator-results .icon {
   opacity: 0.5;
+}
+
+.value-calculator.pristine :is(.value-calculator-fee, .value-calculator-points) {
+  box-shadow: none;
 }
 
 .value-calculator:not(.single) .value-calculator-points {

@@ -355,11 +355,16 @@
   margin-top: var(--space-2xl);
 }
 
+.columns.checklist li > .columns-checklist-title {
+  display: block;
+}
+
 .columns.checklist > div + div {
   margin-top: var(--space-s);
 }
 
-.columns.checklist li a:any-link:not(.button, .footnote, .link) {
+.columns.checklist li a:any-link:not(.button, .footnote, .link),
+.columns p:not(.button-wrapper) a:any-link:not(.button, .footnote, .link) {
   text-decoration: underline;
 }
 

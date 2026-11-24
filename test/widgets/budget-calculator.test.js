@@ -1,4 +1,7 @@
 import decorate from '../../widgets/budget-calculator/budget-calculator.js';
+import fetchLocalPlaceholders from '../../utils/placeholders.js';
+
+jest.mock('../../utils/placeholders.js');
 
 describe('budget calculator embedded landmark', () => {
   let observe;
@@ -7,6 +10,7 @@ describe('budget calculator embedded landmark', () => {
     document.body.innerHTML = '<main><h1>Student Budget Calculator</h1><div id="widget"><iframe></iframe></div></main>';
     document.documentElement.lang = 'en-CA';
     observe = jest.fn();
+    fetchLocalPlaceholders.mockReset();
   });
 
   afterEach(() => {
@@ -30,29 +34,46 @@ describe('budget calculator embedded landmark', () => {
   test.each([
     ['en-CA', 'Student Budget Calculator', 'en'],
     ['fr-CA', 'Calculatrice de budget étudiant', 'fr'],
-  ])('preserves and names the iframe main for %s', (lang, title, queryLang) => {
+  ])('preserves and names the iframe main for %s', async (lang, title, queryLang) => {
     document.documentElement.lang = lang;
     document.querySelector('h1').textContent = title;
-    decorate(document.getElementById('widget'));
+    await decorate(document.getElementById('widget'));
     const frame = loadFrame();
     expect(frame.title).toBe(title);
     expect(frame.src).toContain(`?lang=${queryLang}`);
     expect(frame.contentDocument.querySelector('main').getAttribute('aria-label')).toBe(title);
     expect(document.querySelector('main').hasAttribute('aria-label')).toBe(false);
     expect(observe).toHaveBeenCalledWith(frame.contentDocument.getElementById('root'));
+    expect(fetchLocalPlaceholders).not.toHaveBeenCalled();
   });
 
-  test('uses a localized fallback when the outer page heading is absent', () => {
-    document.documentElement.lang = 'fr';
-    document.querySelector('h1').remove();
-    decorate(document.getElementById('widget'));
+  test.each([
+    ['en', 'Student Budget Calculator', false],
+    ['fr', 'Calculatrice de budget étudiant', false],
+    ['en', 'Student Budget Calculator', true],
+    ['fr', 'Calculatrice de budget étudiant', true],
+  ])('uses placeholders for %s with a missing or blank heading (%s, %s)', async (lang, title, blank) => {
+    document.documentElement.lang = lang;
+    if (blank) document.querySelector('h1').textContent = '   ';
+    else document.querySelector('h1').remove();
+    fetchLocalPlaceholders.mockResolvedValue({ budgetCalculatorTitle: title });
+    await decorate(document.getElementById('widget'));
     const frame = loadFrame();
-    expect(frame.title).toBe('Calculatrice de budget étudiant');
+    expect(frame.title).toBe(title);
     expect(frame.contentDocument.querySelector('main').getAttribute('aria-label')).toBe(frame.title);
+    expect(fetchLocalPlaceholders).toHaveBeenCalledTimes(1);
   });
 
-  test('positions the modal within the visible iframe on parent scroll', () => {
-    decorate(document.getElementById('widget'));
+  test.each([undefined, '', '   '])('rejects a missing or empty placeholder (%s)', async (title) => {
+    document.querySelector('h1').remove();
+    fetchLocalPlaceholders.mockResolvedValue({ budgetCalculatorTitle: title });
+    await expect(decorate(document.getElementById('widget')))
+      .rejects.toThrow('Missing budget-calculator-title placeholder');
+    expect(document.querySelector('iframe').hasAttribute('src')).toBe(false);
+  });
+
+  test('positions the modal within the visible iframe on parent scroll', async () => {
+    await decorate(document.getElementById('widget'));
     const frame = loadFrame();
     const rect = jest.spyOn(frame, 'getBoundingClientRect').mockReturnValue({ top: -240 });
     const { style } = frame.contentDocument.documentElement;
