@@ -174,15 +174,16 @@ function applyCountdown(block, template, ends) {
 }
 
 /**
- * The section's `offer-ends` is a date (`2027-03-01`) or a product (`/products/signature-no-limit`)
- * whose record has the offer's end date. A product means loading the product index, so only the
- * date line waits for it, invisible but holding its space, and the rest of the hero shows at once.
+ * The offer's end date comes from the section's `product` (`/products/signature-no-limit`), whose
+ * record holds it, or a plain `offer-ends` date (`2027-03-01`), which wins when both are set.
+ * A product means loading the product index, so only the date line waits for it, invisible but
+ * holding its space, and the rest of the hero shows at once.
  */
 function countdown(block) {
-  const { countdown: template, offerEnds = '' } = block.closest('.section')?.dataset || {};
-  const ref = offerEnds.trim();
-  if (!ref.startsWith('/')) {
-    applyCountdown(block, template, ref);
+  const { countdown: template, offerEnds = '', product = '' } = block.closest('.section')?.dataset || {};
+  const ref = product.trim();
+  if (offerEnds.trim() || !ref.startsWith('/')) {
+    applyCountdown(block, template, offerEnds.trim());
     return;
   }
   const note = block.querySelector('.hero-note');
@@ -190,7 +191,7 @@ function countdown(block) {
   import('../../utils/products.js')
     .then(({ getProduct }) => getProduct(ref))
     .catch(() => null)
-    .then((product) => applyCountdown(block, template, product?.offerEndDate))
+    .then((record) => applyCountdown(block, template, record?.offerEndDate))
     .finally(() => note?.classList.remove('hero-note-pending'));
 }
 

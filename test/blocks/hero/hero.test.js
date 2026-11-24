@@ -456,13 +456,13 @@ describe('hero decorate', () => {
     jest.useRealTimers();
   });
 
-  test('offer-ends can name a product: the date line waits for its record, then counts down', async () => {
+  test('a product gives the end date: the date line waits for its record, then counts down', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2027-02-27T12:00:00-05:00'));
     let found;
     getProduct.mockReturnValue(new Promise((r) => { found = r; }));
     const section = document.createElement('div');
     section.className = 'section';
-    Object.assign(section.dataset, { offerEnds: '/products/signature-no-limit', countdown: 'Only {days} left before {date}.' });
+    Object.assign(section.dataset, { product: '/products/signature-no-limit', countdown: 'Only {days} left before {date}.' });
     const block = makeBlock(['<h2>Get up to $600</h2><p><em>{date}. Conditions apply.</em></p>']);
     section.append(block);
     decorate(block);

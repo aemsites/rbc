@@ -2,7 +2,7 @@ import { list } from './config.js';
 import { decode } from './session.js';
 
 // section metadata a variant fragment brings along, replacing what the default slot had
-const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background', 'offer-ends', 'countdown'];
+const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background', 'offer-ends', 'countdown', 'product'];
 // a version's own metadata for building on a base creative, never carried to the slot
 const BUILDS_ON = ['extends', 'eyebrow'];
 

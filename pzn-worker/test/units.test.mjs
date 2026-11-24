@@ -291,8 +291,8 @@ describe('render helpers', () => {
   });
 
   test('a creative\'s offer countdown rows travel with it into the slot', () => {
-    const { meta } = unwrapFragment('<div data-offer-ends="2027-03-01" data-countdown="Only {days} left."><p>x</p></div>');
-    assert.deepEqual(meta, { 'offer-ends': '2027-03-01', countdown: 'Only {days} left.' });
+    const { meta } = unwrapFragment('<div data-product="/products/snl" data-countdown="Only {days} left."><p>x</p></div>');
+    assert.deepEqual(meta, { countdown: 'Only {days} left.', product: '/products/snl' });
   });
 
   test('a slot tries its own variant, then the page-wide banner', () => {
