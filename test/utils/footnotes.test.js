@@ -146,6 +146,22 @@ describe('resolveRefLinks', () => {
     expect(a.getAttribute('href')).toBe('#legal-asterisk');
   });
 
+  test('resolves a local ref in a detached fragment main', async () => {
+    const main = document.createElement('main');
+    main.innerHTML = `
+      <div id="root">${footnoteSup('monthly-fee-charged', '/products/dtd')}</div>
+      <div class="disclaimers">
+        <div><div><p>2</p></div><div><p>Monthly fee timing</p></div><div><p>monthly-fee-charged</p></div></div>
+      </div>
+    `;
+    global.fetch = jest.fn();
+    await resolveRefLinks(main.querySelector('#root'));
+    const a = main.querySelector('#root a');
+    expect(a.textContent).toBe('2');
+    expect(a.getAttribute('href')).toBe('#legal-2');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   test('removes the sup when all refs cannot be resolved', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
