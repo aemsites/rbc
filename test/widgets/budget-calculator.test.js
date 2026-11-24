@@ -65,4 +65,23 @@ describe('budget calculator embedded landmark', () => {
     expect(style.getPropertyValue('--calculator-viewport-height')).toBe(`${window.innerHeight - 100}px`);
     frame.contentWindow.dispatchEvent(new Event('pagehide'));
   });
+
+  test('maps iframe scroll targets to the parent page', () => {
+    decorate(document.getElementById('widget'));
+    const frame = loadFrame();
+    jest.spyOn(frame, 'getBoundingClientRect').mockReturnValue({ top: 120 });
+    const scroll = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    frame.contentWindow.scrollTo(0, 0);
+    expect(scroll).toHaveBeenLastCalledWith({
+      top: 120,
+      behavior: 'smooth',
+    });
+
+    frame.contentWindow.scrollTo({ top: 480, behavior: 'auto' });
+    expect(scroll).toHaveBeenLastCalledWith({
+      top: 600,
+      behavior: 'auto',
+    });
+  });
 });

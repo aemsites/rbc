@@ -29,7 +29,13 @@ export default function decorate(widget) {
       window.removeEventListener('scroll', fitModalViewport);
       window.removeEventListener('resize', fitModalViewport);
     }, { once: true });
-    // the app scrolls to its top on each step; bring the frame's top into view instead
-    win.scrollTo = () => frame.scrollIntoView({ behavior: 'smooth' });
+    win.scrollTo = (options, y) => {
+      const top = typeof options === 'object' ? options.top : y;
+      const frameTop = frame.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: frameTop + (typeof top === 'number' ? top : 0),
+        behavior: typeof options === 'object' ? options.behavior : 'smooth',
+      });
+    };
   });
 }
