@@ -2,6 +2,7 @@ import decorate, { numbers } from '../../../blocks/value-calculator/value-calcul
 import applyConfig from '../../../scripts/config.js';
 import { getProduct } from '../../../utils/products.js';
 import fetchLocalPlaceholders from '../../../utils/placeholders.js';
+import { footnoteSup } from '../../../utils/footnotes.js';
 
 const originalMatchMedia = window.matchMedia;
 
@@ -156,6 +157,22 @@ describe('decorate', () => {
     const block = makeBlock('/products/dtd');
     await decorate(block);
     expect(block.querySelector('.value-calculator-name').textContent).toBe('Day to Day');
+  });
+
+  test('single product fee keeps its authored refs for local resolution', async () => {
+    getProduct.mockResolvedValue({
+      ...mockProduct,
+      fees: [{
+        ...mockProduct.fees[0],
+        footnotes: 'monthly-fee-charged, low-cost-commitment',
+      }],
+    });
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    expect(footnoteSup).toHaveBeenCalledWith(
+      'monthly-fee-charged, low-cost-commitment',
+      '/products/dtd',
+    );
   });
 
   test('single product: fee value is displayed after update()', async () => {
