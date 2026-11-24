@@ -2,7 +2,7 @@ import { createOptimizedPicture } from '../../scripts/aem.js';
 import { createElement } from '../../utils/dom.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackHeroPromotion } from '../../scripts/ecommerce-analytics.js';
-import { countdownMessage, countdownNow } from '../../utils/offers.js';
+import { countdownMessage, countdownNow, longDate } from '../../utils/offers.js';
 
 const contentImages = (block, sel) => [...block.querySelectorAll(sel)]
   .filter((el) => !el.closest('span.icon'));
@@ -145,15 +145,23 @@ function arrange(block) {
   block.classList.add('hero-backdrop');
 }
 
-/**
- * In an offer's last week, the section's `countdown` copy takes the place of the date line
- * (keeping its clock), using its `offer-ends` date. Outside that week the hero is as authored.
- */
-function countdown(block) {
-  const { countdown: template, offerEnds } = block.closest('.section')?.dataset || {};
-  const message = countdownMessage(template, offerEnds, countdownNow());
-  if (!message) return;
+// the date line's `{date}` becomes the offer's end date, written out; without a date it's dropped
+function fillDate(note, ends) {
+  const walker = document.createTreeWalker(note, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const text = node.textContent;
+    const date = ends ? longDate(ends) : '';
+    if (text.includes('{date}')) node.textContent = text.replaceAll('{date}', date);
+  }
+}
+
+/** In an offer's last week, the `countdown` copy replaces the date line, keeping its clock. */
+function applyCountdown(block, template, ends) {
   const note = block.querySelector('.hero-note');
+  if (note) fillDate(note, ends);
+  const message = countdownMessage(template, ends, countdownNow());
+  if (!message) return;
   if (!note) {
     const cta = [...block.querySelectorAll('.hero-copy > .button-wrapper')].pop();
     (cta || block.querySelector('.hero-copy > :is(h1, h2, h3, h4, h5, h6)'))
@@ -163,6 +171,27 @@ function countdown(block) {
   const holder = note.querySelector(':scope > em') || note;
   const icon = holder.querySelector(':scope > .icon:first-child');
   holder.replaceChildren(...(icon ? [icon, ' '] : []), message);
+}
+
+/**
+ * The section's `offer-ends` is a date (`2027-03-01`) or a product (`/products/signature-no-limit`)
+ * whose record has the offer's end date. A product means loading the product index, so only the
+ * date line waits for it, invisible but holding its space, and the rest of the hero shows at once.
+ */
+function countdown(block) {
+  const { countdown: template, offerEnds = '' } = block.closest('.section')?.dataset || {};
+  const ref = offerEnds.trim();
+  if (!ref.startsWith('/')) {
+    applyCountdown(block, template, ref);
+    return;
+  }
+  const note = block.querySelector('.hero-note');
+  note?.classList.add('hero-note-pending');
+  import('../../utils/products.js')
+    .then(({ getProduct }) => getProduct(ref))
+    .catch(() => null)
+    .then((product) => applyCountdown(block, template, product?.offerEndDate))
+    .finally(() => note?.classList.remove('hero-note-pending'));
 }
 
 export default async function decorate(block) {

@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import decorate from '../../../blocks/hero/hero.js';
+import { getProduct } from '../../../utils/products.js';
 import { createOptimizedPicture } from '../../../scripts/aem.js';
+
+jest.mock('../../../utils/products.js', () => ({ getProduct: jest.fn() }));
 
 describe('hero inline-link styles', () => {
   const css = readFileSync(resolve(__dirname, '../../../blocks/hero/hero.css'), 'utf8');
@@ -450,6 +453,38 @@ describe('hero decorate', () => {
     section.replaceChildren(early);
     decorate(early);
     expect(early.querySelector('.hero-note').textContent).toBe('March 1, 2027. Conditions apply.');
+    jest.useRealTimers();
+  });
+
+  test('offer-ends can name a product: the date line waits for its record, then counts down', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2027-02-27T12:00:00-05:00'));
+    let found;
+    getProduct.mockReturnValue(new Promise((r) => { found = r; }));
+    const section = document.createElement('div');
+    section.className = 'section';
+    Object.assign(section.dataset, { offerEnds: '/products/signature-no-limit', countdown: 'Only {days} left before {date}.' });
+    const block = makeBlock(['<h2>Get up to $600</h2><p><em>{date}. Conditions apply.</em></p>']);
+    section.append(block);
+    decorate(block);
+    const note = block.querySelector('.hero-note');
+    expect(note.classList.contains('hero-note-pending')).toBe(true);
+    found({ offerEndDate: '2027-03-01' });
+    await jest.runAllTimersAsync();
+    expect(getProduct).toHaveBeenCalledWith('/products/signature-no-limit');
+    expect(note.textContent).toBe('Only 3 days left before March 1, 2027.');
+    expect(note.classList.contains('hero-note-pending')).toBe(false);
+    jest.useRealTimers();
+  });
+
+  test('{date} in the date line is the end date written out, outside the countdown too', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2027-02-01T12:00:00-05:00'));
+    const section = document.createElement('div');
+    section.className = 'section';
+    section.dataset.offerEnds = '2027-03-01';
+    const block = makeBlock(['<h2>Get up to $600</h2><p><em>Offer ends {date}. Conditions apply.</em></p>']);
+    section.append(block);
+    decorate(block);
+    expect(block.querySelector('.hero-note').textContent).toBe('Offer ends March 1, 2027. Conditions apply.');
     jest.useRealTimers();
   });
 
