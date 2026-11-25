@@ -35,6 +35,14 @@
   margin: 0;
 }
 
+.account-comparison .account-comparison-sticky .account-comparison-products :is(th, td) {
+  padding-block: var(--space-xs);
+}
+
+.account-comparison .account-comparison-sticky .account-comparison-products strong {
+  font-size: var(--body-font-size-m);
+}
+
 .account-comparison th,
 .account-comparison td {
   padding: var(--space-s);
@@ -144,12 +152,44 @@
   display: none;
 }
 
+.account-comparison-product-tagline {
+  display: none;
+}
+
 @media (width < 768px) {
-  main:has(.account-comparison-compare-chequing) > .section.sticky-title {
-    position: static;
+  main:has(.account-comparison-compare-chequing) > .section.sticky-title.is-stuck {
+    padding-block: var(--space-xs);
+  }
+
+  main:has(.account-comparison-compare-chequing) > .section.sticky-title.is-stuck h1 {
+    color: var(--rbc-blue);
+    font-size: var(--body-font-size-xs);
+    font-weight: 400;
+    text-align: left;
+  }
+
+  main > .section.account-comparison-container:has(.account-comparison-compare-chequing) {
+    padding-block: var(--space-m);
+  }
+
+  main > .section.account-comparison-container:has(.account-comparison-pending) {
+    padding-bottom: 0;
+  }
+
+  .account-comparison-wrapper.account-comparison-chequing-wrapper:has(.account-comparison-pending) {
+    margin-bottom: 0;
+  }
+
+  main > .section.account-comparison-container:has(.account-comparison-compare-chequing) > .default-content-wrapper:has(h2) {
+    margin-block: var(--space-s);
+  }
+
+  main > .section.account-comparison-container:has(.account-comparison-compare-chequing) h2 {
+    font-size: var(--heading-font-size-m);
   }
 
   .account-comparison-wrapper.account-comparison-chequing-wrapper {
+    margin-block: var(--space-s);
     padding-inline: 0;
   }
 
@@ -240,6 +280,71 @@
     overscroll-behavior-x: contain;
   }
 
+  .account-comparison-compare-chequing thead {
+    display: none;
+  }
+
+  .account-comparison-compare-chequing .account-comparison-product-tagline {
+    display: block;
+    min-height: 3em;
+    margin-bottom: var(--space-s);
+    font-size: var(--body-font-size-s);
+    font-weight: 400;
+  }
+
+  .account-comparison-compare-chequing .account-comparison-products :is(th, td) {
+    padding: var(--space-s);
+    vertical-align: top;
+  }
+
+  .account-comparison-compare-chequing .account-comparison-products h3 {
+    font-family: var(--heading-font-family);
+    font-size: var(--heading-font-size-m);
+    font-weight: 700;
+  }
+
+  .account-comparison-compare-chequing .account-comparison-products h3 a:any-link {
+    color: var(--rbc-grey-900);
+    font-weight: inherit;
+    text-decoration: none;
+  }
+
+  .account-comparison-compare-chequing .account-comparison-products strong {
+    font-size: var(--body-font-size-m);
+  }
+
+  .account-comparison-compare-chequing .account-comparison-products .button-wrapper {
+    display: none;
+  }
+
+  .account-comparison-compare-chequing .account-comparison-sticky {
+    box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
+  }
+
+  .account-comparison-compare-chequing .account-comparison-sticky .account-comparison-products :is(th, td) {
+    padding-block: var(--space-xs);
+  }
+
+  .account-comparison-compare-chequing .account-comparison-sticky .account-comparison-product-tagline {
+    margin-bottom: var(--space-xs);
+  }
+
+  .account-comparison-compare-chequing .account-comparison-change {
+    position: absolute;
+    top: -22px;
+    right: 0;
+    z-index: 1;
+    margin: 0;
+    padding: var(--space-xs);
+    min-height: 44px;
+    min-width: 44px;
+    width: 44px;
+    border-radius: 50%;
+    background: var(--rbc-yellow);
+    color: var(--rbc-grey-900);
+    font-size: var(--body-font-size-l);
+  }
+
   .account-comparison-compare-chequing .account-comparison-scroll.account-comparison-pending {
     display: none;
   }
@@ -252,15 +357,13 @@
   }
 
   .account-comparison-compare-chequing .account-comparison-picker legend {
-    position: relative;
-    inset-block-start: var(--space-xl);
-    margin: var(--space-2xs) 0 var(--space-xl);
-    font-family: var(--heading-font-family);
-    font-size: var(--heading-font-size-xl);
-    font-weight: 700;
-    letter-spacing: normal;
-    text-align: center;
-    text-transform: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .account-comparison-options {
@@ -291,6 +394,14 @@
     inline-size: 22px;
     block-size: 22px;
     accent-color: var(--rbc-blue);
+  }
+
+  .account-comparison-option input:disabled {
+    cursor: not-allowed;
+  }
+
+  .account-comparison-option:has(input:disabled) .account-comparison-option-label {
+    cursor: not-allowed;
   }
 
   .account-comparison-option-content {
@@ -392,15 +503,15 @@
     display: grid;
     width: 100%;
     min-width: 100%;
-    grid-template-columns: repeat(var(--account-comparison-columns, 2), minmax(50vw, 1fr));
+    grid-template-columns: repeat(var(--account-comparison-columns, 2), minmax(0, 1fr));
   }
 
-  .account-comparison-compare-chequing .account-comparison-submit,
-  .account-comparison-compare-chequing .account-comparison-change {
+  .account-comparison-compare-chequing .account-comparison-submit {
     display: inline-flex;
     justify-content: center;
     width: 100%;
   }
+
 }
 
 @media (width >= 768px) {
