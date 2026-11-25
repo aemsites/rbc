@@ -103,21 +103,24 @@ the right fragment. Conductrics keeps a forced arm for the rest of the tab's ses
 drops it. RBC's agents only run on `main--rbc--aemsites.aem.page` and RBC's hosts, not localhost
 or branches.
 
-### Exit slider
+### Overlays: sliders and modals
 
-An Express variation opens it with the variant's name; Conductrics keeps the targeting, the
-exit-intent trigger and the frequency capping:
+Anything that floats over the page needs no page authoring. An Express variation names it, and
+Conductrics keeps the targeting, the trigger and the frequency capping:
 
 ```js
-window.dispatchEvent(new CustomEvent('pzn:exit-slider', { detail: { variant: 'student' } }));
+window.dispatchEvent(new CustomEvent('pzn:overlay', { detail: { type: 'slider', tactic: 'exit-intent', variant: 'student' } }));
+window.dispatchEvent(new CustomEvent('pzn:overlay', { detail: { type: 'modal', variant: 'student-check' } }));
 ```
 
-`utils/exit-slider.js` loads `/fragments/pzn/exit-slider/<variant>` (`/fr/…` on French pages) and
-shows it as a tray along the bottom of the page: one per page, nothing if the fragment is missing.
-The fragment's section metadata reports it: `promo` (`name:id`) as a promotion, or `product`
-(`/products/…`) as that product's list view and selects. Closing it pushes
-`{ event: 'exit_slider_dismiss', exit_slider: '<variant>' }`. To try one, fire the event from the
-console.
+`utils/pzn-overlay.js` loads `/fragments/pzn/<tactic>/<variant>` (`/fr/…` on French pages); `tactic`
+defaults to `exit-intent` for a slider and `modals` for a modal. A slider shows as a tray along the
+bottom of the page (`utils/exit-slider.js`), one at a time; its section metadata reports `promo`
+(`name:id`) as a promotion or `product` (`/products/…`) as that product, adds a `countdown` in the
+offer's last week, and closing it pushes `{ event: '<tactic>_dismiss', <tactic>: '<variant>' }`
+(`exit_intent_dismiss`). A modal opens in the modal block, once per page; `dismiss | clear-segment`
+clears the inferred segment when it is declined, and a link to `#close` closes it. To try one, fire
+the event from the console.
 
 ## Slots on this page
 
