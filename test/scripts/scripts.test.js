@@ -194,4 +194,125 @@ describe('page analytics startup order', () => {
       else delete window.matchMedia;
     }
   });
+
+  test.each([
+    '/bank-accounts/savings-accounts',
+    '/fr/comptes-bancaires/comptes-depargne',
+  ])('scrolls an initial section-tab deep link after sections load on %s', async (path) => {
+    window.history.replaceState({}, '', `${path}#foreign`);
+    document.querySelector('main').innerHTML = `
+      <div class="tabs sections">
+        <a role="tab" aria-selected="false" href="#canadian"></a>
+        <a role="tab" aria-selected="true" href="#foreign"></a>
+      </div>`;
+    const tab = document.querySelector('[href="#foreign"]');
+    tab.scrollIntoView = jest.fn();
+    loadSections.mockImplementationOnce(() => {
+      expect(tab.scrollIntoView).not.toHaveBeenCalled();
+      return Promise.resolve();
+    });
+
+    await jest.isolateModulesAsync(async () => {
+      await import('../../scripts/scripts.js');
+      await flush();
+    });
+
+    expect(tab.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+    expect(tab.scrollIntoView).toHaveBeenCalledTimes(1);
+    window.history.replaceState({}, '', `${path}#canadian`);
+    window.dispatchEvent(new Event('hashchange'));
+    expect(tab.scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  test('preserves an existing anchor target even when a section tab has the same hash', async () => {
+    window.history.replaceState({}, '', '/bank-accounts#foreign');
+    document.querySelector('main').innerHTML = `
+      <div id="foreign"></div>
+      <div class="tabs sections"><a role="tab" aria-selected="true" href="#foreign"></a></div>`;
+    const target = document.getElementById('foreign');
+    const tab = document.querySelector('[href="#foreign"]');
+    target.scrollIntoView = jest.fn();
+    tab.scrollIntoView = jest.fn();
+
+    await jest.isolateModulesAsync(async () => {
+      await import('../../scripts/scripts.js');
+      await flush();
+    });
+
+    expect(target.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(tab.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  test.each(['', '#unrelated'])('does not scroll a tab for unmatched initial hash %s', async (hash) => {
+    window.history.replaceState({}, '', `/bank-accounts${hash}`);
+    document.querySelector('main').innerHTML = `
+      <div class="tabs sections"><a role="tab" aria-selected="true" href="#foreign"></a></div>`;
+    const tab = document.querySelector('[href="#foreign"]');
+    tab.scrollIntoView = jest.fn();
+
+    await jest.isolateModulesAsync(async () => {
+      await import('../../scripts/scripts.js');
+      await flush();
+    });
+
+    expect(tab.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  test('does not scroll a matching section tab that is not selected', async () => {
+    window.history.replaceState({}, '', '/bank-accounts#foreign');
+    document.querySelector('main').innerHTML = `
+      <div class="tabs sections"><a role="tab" aria-selected="false" href="#foreign"></a></div>`;
+    const tab = document.querySelector('[href="#foreign"]');
+    tab.scrollIntoView = jest.fn();
+
+    await jest.isolateModulesAsync(async () => {
+      await import('../../scripts/scripts.js');
+      await flush();
+    });
+
+    expect(tab.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  test('does not scroll a tab when the hash changes during page loading', async () => {
+    window.history.replaceState({}, '', '/bank-accounts');
+    document.querySelector('main').innerHTML = `
+      <div class="tabs sections"><a role="tab" aria-selected="true" href="#foreign"></a></div>`;
+    const tab = document.querySelector('[href="#foreign"]');
+    tab.scrollIntoView = jest.fn();
+    loadSections.mockImplementationOnce(() => {
+      window.history.replaceState({}, '', '/bank-accounts#foreign');
+      return Promise.resolve();
+    });
+
+    await jest.isolateModulesAsync(async () => {
+      await import('../../scripts/scripts.js');
+      await flush();
+    });
+
+    expect(tab.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  test('leaves cross-page history scroll restoration to the browser', async () => {
+    window.history.replaceState({}, '', '/bank-accounts#foreign');
+    document.querySelector('main').innerHTML = `
+      <div class="tabs sections"><a role="tab" aria-selected="true" href="#foreign"></a></div>`;
+    const tab = document.querySelector('[href="#foreign"]');
+    tab.scrollIntoView = jest.fn();
+    const original = Object.getOwnPropertyDescriptor(window.performance, 'getEntriesByType');
+    Object.defineProperty(window.performance, 'getEntriesByType', {
+      configurable: true,
+      value: () => [{ type: 'back_forward' }],
+    });
+
+    try {
+      await jest.isolateModulesAsync(async () => {
+        await import('../../scripts/scripts.js');
+        await flush();
+      });
+      expect(tab.scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      if (original) Object.defineProperty(window.performance, 'getEntriesByType', original);
+      else delete window.performance.getEntriesByType;
+    }
+  });
 });
