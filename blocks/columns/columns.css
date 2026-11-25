@@ -363,8 +363,8 @@
   margin-top: var(--space-s);
 }
 
-.columns.checklist li a:any-link:not(.button, .footnote, .link),
-.columns p:not(.button-wrapper) a:any-link:not(.button, .footnote, .link) {
+.columns.checklist li a:any-link:not(.button, .footnote, .link, sup a, :has(> sup:only-child)),
+.columns p:not(.button-wrapper) a:any-link:not(.button, .footnote, .link, sup a, :has(> sup:only-child)) {
   text-decoration: underline;
 }
 
