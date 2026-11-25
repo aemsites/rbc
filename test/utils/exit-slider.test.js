@@ -7,12 +7,16 @@ jest.mock('../../blocks/fragment/fragment.js', () => ({ loadFragment: jest.fn() 
 jest.mock('../../utils/products.js', () => ({
   ROOTS: { 'fr-CA': '/fr/' },
   getProduct: jest.fn(async (ref) => (ref === '/products/signature-no-limit'
-    ? { productCode: 'SNL', name: 'Signature No Limit', category: 'chequing' } : undefined)),
+    ? {
+      productCode: 'SNL', name: 'Signature No Limit', category: 'chequing', offerEndDate: '2027-03-01',
+    } : undefined)),
 }));
 
-function variant({ promo = '', product = '', paragraphs = '<p>No monthly fees<sup>2</sup>.</p>' } = {}) {
+function variant({
+  promo = '', product = '', meta = '', paragraphs = '<p>No monthly fees<sup>2</sup>.</p>',
+} = {}) {
   const main = document.createElement('main');
-  main.innerHTML = `<div class="section"${promo ? ` data-promo="${promo}"` : ''}${product ? ` data-product="${product}"` : ''}><div class="default-content-wrapper">
+  main.innerHTML = `<div class="section"${promo ? ` data-promo="${promo}"` : ''}${product ? ` data-product="${product}"` : ''} ${meta}><div class="default-content-wrapper">
     <p><picture><img src="/media.svg" alt=""></picture></p>
     <h3>Get $150 when you open an account</h3>${paragraphs}
     <p><a href="/offers">View Offer Details</a></p></div></div>`;
@@ -73,7 +77,7 @@ test('a product reference tracks the tray as that product, for item events', asy
   await showExitSlider('abandoned-snl');
   expect(trackProduct).toHaveBeenCalledWith(
     tray(),
-    { productCode: 'SNL', name: 'Signature No Limit', category: 'chequing' },
+    expect.objectContaining({ productCode: 'SNL' }),
     { list: tray(), listTitle: 'exit-slider' },
   );
   expect(trackPromotion).not.toHaveBeenCalled();
@@ -101,4 +105,59 @@ test('close slides the tray away and removes it', async () => {
   expect(tray().classList.contains('exit-slider-open')).toBe(false);
   tray().dispatchEvent(new Event('transitionend'));
   expect(tray()).toBeNull();
+});
+
+describe('countdown', () => {
+  const COUNTDOWN = 'data-countdown="Offer ends {date}" data-offer-ends="2027-03-01"';
+  // Toronto is UTC-5 until March 14, 2027
+  const at = (toronto) => jest.setSystemTime(new Date(`${toronto}-05:00`));
+  const digits = () => [...tray().querySelectorAll('.exit-slider-countdown-value')].map((e) => e.textContent);
+
+  beforeEach(() => { jest.useFakeTimers(); });
+  afterEach(() => { jest.useRealTimers(); });
+
+  test('in the offer\'s last week it ticks between the copy and the link, under its label', async () => {
+    at('2027-02-27T12:00:00');
+    window.placeholders = { data: { close: 'Close', countdownDays: 'Jours' } };
+    loadFragment.mockResolvedValue(variant({ meta: COUNTDOWN }));
+    await showExitSlider('mass');
+    expect([...tray().querySelector('.exit-slider-inner').children].map((e) => e.className)).toEqual([
+      'exit-slider-media', 'exit-slider-content', 'exit-slider-countdown', 'exit-slider-cta', 'exit-slider-close',
+    ]);
+    expect(tray().querySelector('.exit-slider-countdown-label').textContent).toBe('Offer ends March 1, 2027');
+    expect(digits()).toEqual(['02', '12', '00', '00']);
+    expect(tray().querySelector('.exit-slider-countdown-name').textContent).toBe('Jours');
+    expect(tray().querySelector('[role=timer]').getAttribute('aria-label')).toBe('2 Jours 12 Hours 0 Mins');
+    jest.advanceTimersByTime(1000);
+    expect(digits()).toEqual(['02', '11', '59', '59']);
+  });
+
+  test('before the last week the slider shows without it', async () => {
+    at('2027-02-17T12:00:00');
+    loadFragment.mockResolvedValue(variant({ meta: COUNTDOWN }));
+    await showExitSlider('mass');
+    expect(tray()).not.toBeNull();
+    expect(tray().querySelector('.exit-slider-countdown')).toBeNull();
+  });
+
+  test('half an hour before the end the slider no longer shows, and an open one goes', async () => {
+    at('2027-03-01T23:30:00');
+    loadFragment.mockResolvedValue(variant({ meta: COUNTDOWN }));
+    await showExitSlider('mass');
+    expect(tray()).toBeNull();
+
+    at('2027-03-01T23:29:58');
+    loadFragment.mockResolvedValue(variant({ meta: COUNTDOWN }));
+    await showExitSlider('mass');
+    expect(tray()).not.toBeNull();
+    jest.advanceTimersByTime(3000);
+    expect(tray()).toBeNull();
+  });
+
+  test('the end date can come from the product record', async () => {
+    at('2027-02-28T12:00:00');
+    loadFragment.mockResolvedValue(variant({ product: '/products/signature-no-limit', meta: 'data-countdown="Only {days} left"' }));
+    await showExitSlider('abandoned-snl');
+    expect(tray().querySelector('.exit-slider-countdown-label').textContent).toBe('Only 2 days left');
+  });
 });

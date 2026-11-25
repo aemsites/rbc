@@ -44,6 +44,19 @@ function toronto(date) {
 }
 
 /**
+ * The instant an offer ends: midnight after its last day, Toronto time.
+ * @param {string} ends the offer's last day, `YYYY-MM-DD`
+ * @returns {Date|null}
+ */
+export function offerEndsAt(ends) {
+  const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ends || '').trim()) || [];
+  if (!y) return null;
+  // midnight in standard time is 05:00 UTC; in daylight time Toronto already reads 01:00 then
+  const guess = Date.UTC(+y, +m - 1, +d + 1, 5);
+  return new Date(guess - toronto(new Date(guess)).minutes * 60000);
+}
+
+/**
  * A hero's countdown line in an offer's last seven days: its `countdown` copy with `{days}` and
  * `{date}` filled in, or null outside that window. The offer runs through its end date (Toronto),
  * as `offerExpired` has it, and the countdown stops half an hour before the end.

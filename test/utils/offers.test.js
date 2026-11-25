@@ -1,4 +1,6 @@
-import { countdownMessage, countdownNow, longDate } from '../../utils/offers.js';
+import {
+  countdownMessage, countdownNow, longDate, offerEndsAt,
+} from '../../utils/offers.js';
 
 const TEMPLATE = 'Only {days} left before offer ends {date}.';
 // Toronto is UTC-5 in February and March 2027 (before daylight time on March 14)
@@ -41,4 +43,10 @@ test('preview hosts can set the countdown date; production ignores it', () => {
     .toBe('2027-02-27T17:00:00.000Z');
   const live = countdownNow(where('www.rbcroyalbank.com', '?countdown-date=2027-02-27'));
   expect(Math.abs(live - Date.now())).toBeLessThan(1000);
+});
+
+test('an offer ends at midnight after its last day, Toronto time, in standard or daylight time', () => {
+  expect(offerEndsAt('2027-03-01').toISOString()).toBe('2027-03-02T05:00:00.000Z');
+  expect(offerEndsAt('2027-05-31').toISOString()).toBe('2027-06-01T04:00:00.000Z');
+  expect(offerEndsAt('May 31, 2027')).toBeNull();
 });
