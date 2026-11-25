@@ -107,6 +107,23 @@ test('close slides the tray away and removes it', async () => {
   expect(tray()).toBeNull();
 });
 
+test('another tactic\'s slider loads from its own folder and names its events after it', async () => {
+  expect(sliderPath('mass', 'abandoned-application')).toBe('/fragments/pzn/abandoned-application/mass');
+  loadFragment.mockResolvedValue(variant({ product: '/products/signature-no-limit' }));
+  await showExitSlider('mass', 'abandoned-application');
+  expect(loadFragment).toHaveBeenCalledWith('/fragments/pzn/abandoned-application/mass');
+  expect(trackProduct).toHaveBeenCalledWith(tray(), expect.anything(), { list: tray(), listTitle: 'abandoned-application' });
+  tray().querySelector('.exit-slider-close').click();
+  expect(window.dataLayer).toEqual([{ event: 'abandoned_application_dismiss', abandoned_application: 'mass' }]);
+});
+
+test('a bad folder name shows nothing', async () => {
+  loadFragment.mockResolvedValue(variant());
+  await showExitSlider('mass', '../modals');
+  expect(loadFragment).not.toHaveBeenCalled();
+  expect(tray()).toBeNull();
+});
+
 describe('countdown', () => {
   const COUNTDOWN = 'data-countdown="Offer ends {date}" data-offer-ends="2027-03-01"';
   // Toronto is UTC-5 until March 14, 2027

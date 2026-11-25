@@ -43,14 +43,16 @@ describe('pzn slots', () => {
     openModal.mockClear();
   });
 
-  test('an exit-slider event shows that variant\'s tray', async () => {
+  test('an exit-slider event shows that variant\'s tray, from another tactic\'s folder when named', async () => {
     const show = jest.fn();
     jest.doMock('../../utils/exit-slider.js', () => ({ __esModule: true, default: show }));
     fire('pzn:exit-slider', { variant: 'student' });
+    fire('pzn:exit-slider', { variant: 'mass', location: 'abandoned-application' });
     fire('pzn:exit-slider', {});
     await flush();
-    expect(show).toHaveBeenCalledTimes(1);
-    expect(show).toHaveBeenCalledWith('student');
+    expect(show).toHaveBeenCalledTimes(2);
+    expect(show).toHaveBeenCalledWith('student', undefined);
+    expect(show).toHaveBeenCalledWith('mass', 'abandoned-application');
   });
 
   test('a decision while held swaps in the variant and reveals it', async () => {

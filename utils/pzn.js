@@ -93,10 +93,11 @@ window.addEventListener('pzn:fragment', (e) => {
   });
 });
 
-// Express's exit-intent variations name a variant; targeting, trigger and capping stay in Express
+// Express's slider variations name a variant, and other tactics their folder
+// (`location: 'abandoned-application'`); targeting, trigger and capping stay in Express
 window.addEventListener('pzn:exit-slider', (e) => {
-  const { variant } = e.detail || {};
-  if (variant) import('./exit-slider.js').then(({ default: showExitSlider }) => showExitSlider(variant));
+  const { variant, location } = e.detail || {};
+  if (variant) import('./exit-slider.js').then(({ default: showExitSlider }) => showExitSlider(variant, location));
 });
 
 window.addEventListener('pzn:agents-loaded', () => setTimeout(() => {

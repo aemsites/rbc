@@ -6,17 +6,21 @@ import fetchLocalPlaceholders from './placeholders.js';
 import { getProduct, ROOTS } from './products.js';
 
 const VARIANT = /^[a-z0-9-]+$/;
+// the tactic a slider belongs to: its fragment folder, and how its events are named
+const DEFAULT_LOCATION = 'exit-slider';
 // as with the hero's countdown, the offer stops showing half an hour before it ends
 const CUTOFF_MS = 30 * 60000;
 // each unit's size in seconds and its name, which a `countdown-<name>` placeholder translates
 const UNITS = [[86400, 'Days'], [3600, 'Hours'], [60, 'Mins'], [1, 'Secs']];
 
-/** The variant's fragment, in the page's language: /fragments/pzn/exit-slider/<variant>. */
-export const sliderPath = (variant) => `${ROOTS[getMetadata('lang')] || '/'}fragments/pzn/exit-slider/${variant}`;
+/** The variant's fragment, in the page's language: /fragments/pzn/<location>/<variant>. */
+export const sliderPath = (variant, location = DEFAULT_LOCATION) => `${ROOTS[getMetadata('lang')] || '/'}fragments/pzn/${location}/${variant}`;
 
-const close = (tray, variant) => {
+// exit-slider → exit_slider_dismiss { exit_slider: variant }; abandoned-application likewise
+const close = (tray, variant, location) => {
+  const key = location.replace(/-/g, '_');
   window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({ event: 'exit_slider_dismiss', exit_slider: variant });
+  window.dataLayer.push({ event: `${key}_dismiss`, [key]: variant });
   tray.classList.remove('exit-slider-open');
   tray.addEventListener('transitionend', () => tray.remove(), { once: true });
   // no transition runs when motion is reduced
@@ -67,18 +71,21 @@ function countdownTimer(label, endsAt, now, placeholders) {
 }
 
 /**
- * Shows an exit-intent variant from DA as a tray along the bottom of the page.
+ * Shows a slider variant from DA as a tray along the bottom of the page: an exit-intent one, or
+ * another tactic's (`abandoned-application`) from its own folder. One tray shows at a time.
  * Conductrics decides who sees it and when; this only renders what it names.
- * @param {string} variant The fragment name under /fragments/pzn/exit-slider/
+ * @param {string} variant The fragment name under /fragments/pzn/<location>/
+ * @param {string} [location] The tactic's folder, `exit-slider` unless named
  */
-export default async function showExitSlider(variant) {
-  if (!VARIANT.test(variant || '') || document.querySelector('.exit-slider')) return;
+export default async function showExitSlider(variant, location = DEFAULT_LOCATION) {
+  if (!VARIANT.test(variant || '') || !VARIANT.test(location || '')) return;
+  if (document.querySelector('.exit-slider')) return;
   loadCSS(`${window.hlx.codeBasePath}/styles/exit-slider.css`);
 
   // eslint-disable-next-line import/no-cycle
   const { loadFragment } = await import('../blocks/fragment/fragment.js');
   const [fragment, placeholders] = await Promise.all([
-    loadFragment(sliderPath(variant)),
+    loadFragment(sliderPath(variant, location)),
     fetchLocalPlaceholders(),
   ]);
   const section = fragment?.querySelector(':scope > .section');
@@ -115,7 +122,7 @@ export default async function showExitSlider(variant) {
     class: 'exit-slider-close',
     'aria-label': placeholders.close || 'Close',
   });
-  dismiss.addEventListener('click', () => close(tray, variant));
+  dismiss.addEventListener('click', () => close(tray, variant, location));
 
   const inner = createElement('div', { class: 'exit-slider-inner' });
   if (media) inner.append(createElement('div', { class: 'exit-slider-media' }, media));
@@ -129,7 +136,7 @@ export default async function showExitSlider(variant) {
 
   const offer = sectionPromotion(section);
   if (offer) trackPromotion(tray, offer, cta?.querySelector('a'), content, media?.querySelector('img') || null);
-  if (record) trackProduct(tray, record, { list: tray, listTitle: 'exit-slider' });
+  if (record) trackProduct(tray, record, { list: tray, listTitle: location });
 
   // the next frame starts the slide-up from below the viewport
   requestAnimationFrame(() => requestAnimationFrame(() => tray.classList.add('exit-slider-open')));
