@@ -6,15 +6,22 @@ const NAME = /^[a-z0-9-]+$/;
 const FOLDERS = { modal: 'modals', slider: 'exit-intent' };
 const shown = new Set();
 
+const push = (entry) => {
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push(entry);
+};
+
 /**
- * A modal asking "are you a …?" authors `dismiss | clear-segment`: declining it (No, close,
- * outside click, Esc) clears the segment the visitor was inferred to be in, as RBC's Express
- * modal did; following one of its links away does not.
+ * Closing a modal without following one of its links away (No, close, outside click, Esc)
+ * reports `overlay_dismiss`, as a slider's close does. A modal asking "are you a …?" also
+ * authors `dismiss | clear-segment`, so declining it clears the segment the visitor was inferred
+ * to be in, as RBC's Express modal did.
  * @param {Element} block the open modal
+ * @param {object} overlay its `type`, `tactic` and `variant`
  */
-function clearSegmentOnDismiss(block) {
+function onDismiss(block, overlay) {
   const dialog = block?.querySelector('dialog');
-  if (!dialog?.querySelector('[data-dismiss="clear-segment"]')) return;
+  if (!dialog) return;
   let followed = false;
   dialog.addEventListener('click', (e) => {
     const href = e.target.closest('a[href]')?.getAttribute('href');
@@ -22,8 +29,9 @@ function clearSegmentOnDismiss(block) {
   });
   dialog.addEventListener('close', () => {
     if (followed) return;
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: 'visitorSegment', visitorSegment: 'null' });
+    push({ event: 'overlay_dismiss', overlay_dismiss: overlay });
+    if (!dialog.querySelector('[data-dismiss="clear-segment"]')) return;
+    push({ event: 'visitorSegment', visitorSegment: 'null' });
     try {
       sessionStorage.removeItem('segments_known');
     } catch {
@@ -33,13 +41,13 @@ function clearSegmentOnDismiss(block) {
 }
 
 // one modal at a time, and each only once per page
-async function showModal(path) {
+async function showModal(variant, tactic) {
+  const path = overlayPath(variant, tactic);
   if (shown.has(path) || document.querySelector('.modal dialog[open]')) return;
   shown.add(path);
   const { openModal } = await import(`${window.hlx.codeBasePath}/blocks/modal/modal.js`);
-  clearSegmentOnDismiss(await openModal(path));
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({ event: 'pzn_overlay', pznOverlay: 'modal', pznFragment: path });
+  onDismiss(await openModal(path), { type: 'modal', tactic, variant });
+  push({ event: 'pzn_overlay', pznOverlay: 'modal', pznFragment: path });
 }
 
 /**
@@ -55,6 +63,6 @@ async function showModal(path) {
 export default async function showOverlay({ type, variant, tactic } = {}) {
   const folder = tactic ?? FOLDERS[type];
   if (!FOLDERS[type] || !NAME.test(variant || '') || !NAME.test(folder || '')) return;
-  if (type === 'modal') await showModal(overlayPath(variant, folder));
+  if (type === 'modal') await showModal(variant, folder);
   else await showExitSlider(variant, folder);
 }

@@ -16,11 +16,9 @@ const UNITS = [[86400, 'Days'], [3600, 'Hours'], [60, 'Mins'], [1, 'Secs']];
 /** An overlay's fragment, in the page's language: /fragments/pzn/<tactic>/<variant>. */
 export const overlayPath = (variant, tactic = DEFAULT_TACTIC) => `${ROOTS[getMetadata('lang')] || '/'}fragments/pzn/${tactic}/${variant}`;
 
-// exit-intent → exit_intent_dismiss { exit_intent: variant }; abandoned-application likewise
 const close = (tray, variant, tactic) => {
-  const key = tactic.replace(/-/g, '_');
   window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({ event: `${key}_dismiss`, [key]: variant });
+  window.dataLayer.push({ event: 'overlay_dismiss', overlay_dismiss: { type: 'slider', tactic, variant } });
   tray.classList.remove('exit-slider-open');
   tray.addEventListener('transitionend', () => tray.remove(), { once: true });
   // no transition runs when motion is reduced

@@ -102,7 +102,7 @@ test('close slides the tray away and removes it', async () => {
   loadFragment.mockResolvedValue(variant());
   await showExitSlider('student');
   tray().querySelector('.exit-slider-close').click();
-  expect(window.dataLayer).toEqual([{ event: 'exit_intent_dismiss', exit_intent: 'student' }]);
+  expect(window.dataLayer).toEqual([{ event: 'overlay_dismiss', overlay_dismiss: { type: 'slider', tactic: 'exit-intent', variant: 'student' } }]);
   expect(tray().classList.contains('exit-slider-open')).toBe(false);
   tray().dispatchEvent(new Event('transitionend'));
   expect(tray()).toBeNull();
@@ -116,7 +116,7 @@ test('another tactic\'s slider loads from its own folder and names its events af
   expect(trackProduct).toHaveBeenCalledWith(tray(), expect.anything(), { list: tray(), listTitle: 'abandoned-application' });
   expect(tray().dataset.blockName).toBe('abandoned-application');
   tray().querySelector('.exit-slider-close').click();
-  expect(window.dataLayer).toEqual([{ event: 'abandoned_application_dismiss', abandoned_application: 'mass' }]);
+  expect(window.dataLayer).toEqual([{ event: 'overlay_dismiss', overlay_dismiss: { type: 'slider', tactic: 'abandoned-application', variant: 'mass' } }]);
 });
 
 test('a bad folder name shows nothing', async () => {

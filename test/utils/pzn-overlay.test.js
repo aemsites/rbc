@@ -80,6 +80,7 @@ describe('a modal that clears the segment when declined', () => {
     dialog.querySelector('a[href="#legal-asterisk"]').click();
     dialog.dispatchEvent(new Event('close'));
     expect(cleared()).toBe(true);
+    expect(window.dataLayer).toContainEqual({ event: 'overlay_dismiss', overlay_dismiss: { type: 'modal', tactic: 'modals', variant: 'student-check' } });
     expect(sessionStorage.getItem('segments_known')).toBeNull();
   });
 
@@ -88,12 +89,14 @@ describe('a modal that clears the segment when declined', () => {
     dialog.querySelector('a[href="/students"]').click();
     dialog.dispatchEvent(new Event('close'));
     expect(cleared()).toBe(false);
+    expect(window.dataLayer.some((e) => e.event === 'overlay_dismiss')).toBe(false);
     expect(sessionStorage.getItem('segments_known')).toBe('true');
   });
 
-  test('a modal without the row never clears it', async () => {
+  test('a modal without the row reports the dismiss but never clears the segment', async () => {
     const dialog = await open({ dismiss: '' });
     dialog.dispatchEvent(new Event('close'));
     expect(cleared()).toBe(false);
+    expect(window.dataLayer.some((e) => e.event === 'overlay_dismiss')).toBe(true);
   });
 });

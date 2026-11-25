@@ -116,11 +116,12 @@ window.dispatchEvent(new CustomEvent('pzn:overlay', { detail: { type: 'modal', v
 `utils/pzn-overlay.js` loads `/fragments/pzn/<tactic>/<variant>` (`/fr/…` on French pages); `tactic`
 defaults to `exit-intent` for a slider and `modals` for a modal. A slider shows as a tray along the
 bottom of the page (`utils/exit-slider.js`), one at a time; its section metadata reports `promo`
-(`name:id`) as a promotion or `product` (`/products/…`) as that product, adds a `countdown` in the
-offer's last week, and closing it pushes `{ event: '<tactic>_dismiss', <tactic>: '<variant>' }`
-(`exit_intent_dismiss`). A modal opens in the modal block, once per page; `dismiss | clear-segment`
-clears the inferred segment when it is declined, and a link to `#close` closes it. To try one, fire
-the event from the console.
+(`name:id`) as a promotion or `product` (`/products/…`) as that product, and `countdown` adds a timer
+in the offer's last week. A modal opens in the modal block, once per page; `dismiss | clear-segment`
+clears the inferred segment when it is declined, and a link to `#close` closes it. Closing either
+without following a link pushes
+`{ event: 'overlay_dismiss', overlay_dismiss: { type, tactic, variant } }`. To try one, fire the
+event from the console.
 
 ## Slots on this page
 
