@@ -75,7 +75,20 @@ export default function decorate(block) {
       const body = createElement('div');
       const detail = createElement('span', { class: 'columns-app-rating-detail' });
       const score = rating.querySelector(':scope > strong');
-      [...rating.childNodes].filter((node) => node !== score)
+      // a marker authored right after the score belongs beside it, bold or not
+      const markers = [];
+      let next = score.nextSibling;
+      while (next && (next.nodeType === Node.TEXT_NODE ? !next.textContent.trim() : next.matches('sup'))) {
+        const following = next.nextSibling;
+        if (next.nodeType !== Node.TEXT_NODE) markers.push(next);
+        next = following;
+      }
+      if (markers.length) {
+        const value = createElement('span', { class: 'columns-app-rating-score' });
+        score.before(value);
+        value.append(score, ...markers);
+      }
+      [...rating.childNodes].filter((node) => !node.matches?.('.columns-app-rating-score') && node !== score)
         .forEach((node) => detail.append(node));
       rating.append(detail);
       rating.classList.add('columns-app-rating');
