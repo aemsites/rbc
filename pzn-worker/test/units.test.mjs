@@ -160,6 +160,19 @@ describe('config and signals', () => {
     assert.deepEqual(pages.get('/bank-accounts/chequing-accounts').rows.find((r) => r.agent === 'a-p-newcomer').audiences, ['prospect_newcomer', 'potential_newcomer']);
   });
 
+  test('a page owns the slots its rows name, and the hero through the prospect test or engine', () => {
+    const { pages } = parseConfig({
+      data: [
+        { page: '/a', slot: 'promo', agent: 'a-1' },
+        { page: '/a, /b', slot: 'prospect-test', agent: 'a-2' },
+        { page: '/c', slot: 'tiles', 'stage-agent': 'a-3' },
+      ],
+    }, { PZN_ENV: 'stage' });
+    assert.deepEqual([...pages.get('/a').owned].sort(), ['hero', 'promo']);
+    assert.deepEqual([...pages.get('/b').owned], ['hero']);
+    assert.deepEqual([...pages.get('/c').owned], ['tiles']);
+  });
+
   test('decision keys from the sheet are added to the family\'s, on every page of that family', () => {
     const { pages } = parseConfig({
       data: [

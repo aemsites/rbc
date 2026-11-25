@@ -1,3 +1,5 @@
+import { fragmentPath } from './pzn-slots.js';
+
 // section metadata a variant fragment brings along, as pzn-worker/src/render.js carries it
 const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background', 'offer-ends', 'countdown', 'product'];
 const PANEL_OPEN = 'pzn-preview-open';
@@ -11,12 +13,6 @@ export function previewVariants(params) {
       return [slot.trim(), rest.join(':').trim()];
     })
     .filter(([slot, variant]) => slot && variant));
-}
-
-export function fragmentPath(section, variant) {
-  const folder = section.dataset.pznFragments?.trim().replace(/\/$/, '');
-  return section.getAttribute(`data-pzn-${variant}`)?.trim()
-    || (folder ? `${folder}/${variant}` : null);
 }
 
 // the tab a key opens, from the raw tabs block, as tabs.js reads it: a link names the tab and the

@@ -1,3 +1,5 @@
+import { fragmentPath } from './pzn-slots.js';
+
 const DECISION_TIMEOUT_MS = 2000;
 // a variant fires within ~200ms of the agent script loading, even on throttled mobile
 const AGENTS_GRACE_MS = 300;
@@ -12,10 +14,10 @@ function revealAll() {
   document.querySelectorAll('main .section.pzn-loading').forEach(reveal);
 }
 
-// a section with `pzn-slot` metadata is a named spot; its authored content is the default,
-// and its `pzn-<variant>` rows hold the fragment paths an experience can swap in
+// a section with `pzn-slot` metadata is a named spot; its authored content is the default, and an
+// experience swaps in its `pzn-<variant>` row, else that variant in its `pzn-fragments` folder
 async function fill(section, name, variant) {
-  const path = section.getAttribute(`data-pzn-${variant || 'fragment'}`);
+  const path = variant ? fragmentPath(section, variant) : section.getAttribute('data-pzn-fragment');
   if (!path) return;
   // eslint-disable-next-line import/no-cycle
   const { loadFragment } = await import('../blocks/fragment/fragment.js');

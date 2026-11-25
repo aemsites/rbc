@@ -130,11 +130,12 @@ export function extendFragment(base, version) {
 /**
  * Streams the page with the decision applied.
  * @param {Response} upstream the EDS page
- * @param {object} opts `inlined` maps slot name → {path, html, meta}; `decided` marks slots the
- *   worker settled (so the client hold skips them); `payload` becomes `window.pzn`
+ * @param {object} opts `inlined` maps slot name → {path, html, meta}; when `decided`, the slots
+ *   the sheet gives the worker (`owned`) and the ones it filled are marked settled, so the client
+ *   hold skips them and leaves the rest to Express; `payload` becomes `window.pzn`
  */
 export function compose(upstream, {
-  inlined, decided, payload, tab, hints, nonce,
+  inlined, decided, owned = new Set(), payload, tab, hints, nonce,
 }) {
   const attr = nonce ? ` nonce="${nonce}"` : '';
   const { rows, values } = hints;
@@ -145,8 +146,9 @@ export function compose(upstream, {
     .on('[data-pzn-slot]', {
       element(el) {
         if (!decided) return;
-        el.setAttribute('data-pzn-decided', '');
-        const hit = inlined.get((el.getAttribute('data-pzn-slot') || '').trim());
+        const slot = (el.getAttribute('data-pzn-slot') || '').trim();
+        const hit = inlined.get(slot);
+        if (hit || owned.has(slot)) el.setAttribute('data-pzn-decided', '');
         if (!hit) return;
         el.setInnerContent(hit.html, { html: true });
         el.setAttribute('data-pzn-applied', hit.path);

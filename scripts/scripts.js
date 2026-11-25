@@ -457,6 +457,29 @@ const PZN_PREVIEW_HOST = /\.aem\.page$|^localhost$/.test(window.location.hostnam
 const PZN_HOLD = !MARTECH_OFF && (/(?:^|;\s*)(?:_ga|design_test_vid)=/.test(document.cookie)
   || ['visitor-segment', 'visitorsegment', 'visitorSegment'].some((p) => PAGE_PARAMS.has(p)));
 
+const PZN_SHEET_WAIT_MS = 300;
+
+/**
+ * The slots that wait for an Express decision. The edge worker marks the slots it settled;
+ * without it (.page, .live), the slots the `/pzn-config` sheet gives it can't get an Express
+ * decision either, so they show their default right away.
+ * @param {Element} main
+ * @returns {Promise<Element[]>}
+ */
+async function expressSlots(main) {
+  const slots = [...main.querySelectorAll('.section[data-pzn-slot]:not([data-pzn-decided])')];
+  if (!slots.length || main.querySelector('[data-pzn-decided]')) return slots;
+  const json = Promise.resolve().then(() => fetch('/pzn-config.json'))
+    .then((resp) => (resp.ok ? resp.json() : null));
+  const sheet = Promise.all([import('../utils/pzn-slots.js'), json])
+    .then(([{ ownedSlots }, rows]) => ownedSlots(rows, window.location.pathname));
+  const timeout = new Promise((resolve) => {
+    setTimeout(() => resolve(new Set()), PZN_SHEET_WAIT_MS);
+  });
+  const owned = await Promise.race([sheet, timeout]).catch(() => new Set());
+  return slots.filter((s) => !owned.has(s.dataset.pznSlot));
+}
+
 /**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
@@ -475,8 +498,7 @@ async function loadEager(doc) {
     decorateTelephoneLinks(main);
     // slots wait behind a spinner for their Conductrics decision, so the default never flashes
     if (PZN_HOLD) {
-      // the edge worker marks the slots it already settled; only the rest wait for Conductrics
-      const slots = main.querySelectorAll('.section[data-pzn-slot]:not([data-pzn-decided])');
+      const slots = await expressSlots(main);
       slots.forEach((s) => s.classList.add('pzn-loading'));
       // the hold ends once Conductrics loads, and Conductrics waits on consent
       if (slots.length) {

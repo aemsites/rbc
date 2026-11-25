@@ -1,3 +1,7 @@
+// the site's own rule, bundled in, so the page and the worker agree on who owns a slot
+// eslint-disable-next-line import/no-relative-packages
+import { ownedSlot } from '../../utils/pzn-slots.js';
+
 export const CONFIG_PATH = '/pzn-config.json';
 // publishing the sheet purges its edge copy, so each isolate only keeps it briefly
 const CONFIG_TTL_MS = 10000;
@@ -98,11 +102,17 @@ export function parseConfig(json, env = {}) {
     list(row.page).map(canonicalPath).forEach((path) => {
       if (!pages.has(path)) {
         pages.set(path, {
-          path, family: familyOf(path), rows: [], prospectTest: null, prospectEngine: null,
+          path,
+          family: familyOf(path),
+          rows: [],
+          prospectTest: null,
+          prospectEngine: null,
+          owned: new Set(),
         });
       }
       const page = pages.get(path);
       keys.forEach((key) => extraKeys.get(page.family.mapper).add(key));
+      page.owned.add(ownedSlot(test.slot));
       if (test.slot === PROSPECT_TEST) page.prospectTest = test;
       else if (test.slot === PROSPECT_ENGINE) page.prospectEngine = test;
       else page.rows.push(test);

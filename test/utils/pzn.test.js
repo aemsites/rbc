@@ -56,6 +56,15 @@ describe('pzn slots', () => {
     expect(slot.classList.contains('pzn-loading')).toBe(false);
   });
 
+  test('a decision without its own row comes from the slot\'s folder', async () => {
+    slot.dataset.pznFragments = '/fragments/pzn/savings-hero';
+    loadFragment.mockResolvedValue(variantFragment('d2d'));
+    fire('pzn:fragment', { slot: 'hero', variant: 'd2d' });
+    await flush();
+    expect(loadFragment).toHaveBeenCalledWith('/fragments/pzn/savings-hero/d2d');
+    expect(slot.textContent).toBe('d2d');
+  });
+
   test('a decision after the timeout keeps the default', async () => {
     jest.advanceTimersByTime(2000);
     fire('pzn:fragment', { slot: 'hero', variant: 'hisa' });

@@ -234,6 +234,7 @@ export default {
     const out = compose(upstream, {
       inlined,
       decided,
+      owned: page.owned,
       payload: decided ? payloadOf(decision, page) : null,
       tab,
       hints: pageInfo,
