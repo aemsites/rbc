@@ -14,50 +14,9 @@ const wrap = (html) => `<div>${html}</div>`;
 const line = (className, ...cells) => `<div${className ? ` class="${className}"` : ''}>${cells.map(wrap).join('')}</div>`;
 let comparisonId = 0;
 
-// a header row of product links becomes the tagline, product and offer rows
-async function renderProductHeader(block) {
-  const first = block.firstElementChild;
-  if (!first) return undefined;
-  const links = [...first.children].slice(1).map((c) => c.querySelector('a[href*="/products/"]'));
-  if (!links.length || links.some((a) => !a || a.closest('div').textContent.trim() !== a.textContent.trim())) return undefined;
-  const [products, ph] = await Promise.all([Promise.all(links.map((a) => getProduct(a.getAttribute('href')))), fetchLocalPlaceholders()]);
-  if (products.some((p) => !p)) return undefined;
-  const monthlyFee = (ph.monthlyFee || 'Monthly Fee').toLowerCase();
-  const taglines = line('account-comparison-taglines', '', ...products.map((p) => `<p>${escapeHtml(p.tagline)}</p>`));
-  const cards = line('account-comparison-products', '', ...products.map((p) => {
-    const apply = p.applyUrl ? `<p class="button-wrapper"><a class="button primary" href="${safeUrl(p.applyUrl)}">${escapeHtml(ph.openNow || 'Open Now')}</a></p>` : '';
-    return `<h3><a href="${safeUrl(p.productPage)}">${escapeHtml(p.name)}</a></h3><p><strong>${escapeHtml(p.fees[0]?.displayValue)}</strong> ${escapeHtml(monthlyFee)}${footnoteSup(p.fees[0]?.footnotes, p.productPage)}</p>${apply}`;
-  }));
-  const offers = line('account-comparison-offers', '', ...products.map((p) => {
-    if (!p.offerBadge) return '';
-    const href = p.offerDetailsUrl || p.productPage;
-    // the badge is already a link, so the marker sits beside it rather than inside
-    return `<p><a href="${safeUrl(href)}" target="_blank" rel="noopener">${escapeHtml(stripRefs(p.offerBadge).replace(/^\+\s*/, ''))}</a>${footnoteSup(refIds(p.offerBadge), offerLegalPage(p))}</p>`;
-  }));
-  first.insertAdjacentHTML('beforebegin', taglines + cards + offers);
-  first.remove();
-  await resolveRefLinks(block);
-  return products;
-}
-
-const MAX_SELECTED_COLUMNS = 4;
-const MOBILE_COLUMNS = 2;
-const PICKER_DESCRIPTION_LABEL = 'Chooser description';
-
-function columnName(table, col) {
-  const cell = table.querySelector(`.account-comparison-products [data-col="${col}"]`)
-    || table.querySelector(`.account-comparison-head [data-col="${col}"]`);
-  return (cell?.querySelector('h3, h4, a')?.textContent || cell?.textContent || '').trim() || `${col}`;
-}
-
-function findCompareLabel(block, ph) {
-  const previous = [block.previousElementSibling, block.parentElement?.previousElementSibling];
-  const heading = previous
-    .map((element) => (element?.matches('h1, h2, h3, h4')
-      ? element
-      : element?.querySelector('h1, h2, h3, h4')))
-    .find((element) => element?.textContent.trim())?.textContent;
-  return heading?.trim() || ph.chooseAnAccount;
+function isChequingComparisonPage() {
+  return /(?:^|\/)(?:compare-chequing-accounts|comparer-les-comptes-cheques)(?:\/|$)/
+    .test(window.location.pathname);
 }
 
 function buildOptionOffer(product) {
@@ -78,6 +37,53 @@ function buildOptionOffer(product) {
     copy,
     fragment(footnoteSup(refs, offerLegalPage(product))),
   ]);
+}
+
+// a header row of product links becomes the tagline, product and offer rows
+async function renderProductHeader(block) {
+  const first = block.firstElementChild;
+  if (!first) return undefined;
+  const links = [...first.children].slice(1).map((c) => c.querySelector('a[href*="/products/"]'));
+  if (!links.length || links.some((a) => !a || a.closest('div').textContent.trim() !== a.textContent.trim())) return undefined;
+  const [products, ph] = await Promise.all([Promise.all(links.map((a) => getProduct(a.getAttribute('href')))), fetchLocalPlaceholders()]);
+  if (products.some((p) => !p)) return undefined;
+  const monthlyFee = (ph.monthlyFee || 'Monthly Fee').toLowerCase();
+  const taglines = line('account-comparison-taglines', '', ...products.map((p) => `<p>${escapeHtml(p.tagline)}</p>`));
+  const cards = line('account-comparison-products', '', ...products.map((p) => {
+    const apply = p.applyUrl ? `<p class="button-wrapper"><a class="button primary" href="${safeUrl(p.applyUrl)}">${escapeHtml(ph.openNow || 'Open Now')}</a></p>` : '';
+    return `<h3><a href="${safeUrl(p.productPage)}">${escapeHtml(p.name)}</a></h3><p><strong>${escapeHtml(p.fees[0]?.displayValue)}</strong> ${escapeHtml(monthlyFee)}${footnoteSup(p.fees[0]?.footnotes, p.productPage)}</p>${apply}`;
+  }));
+  const offers = line('account-comparison-offers', '', ...products.map((p) => {
+    if (isChequingComparisonPage()) return buildOptionOffer(p)?.outerHTML || '';
+    if (!p.offerBadge) return '';
+    const href = p.offerDetailsUrl || p.productPage;
+    // the badge is already a link, so the marker sits beside it rather than inside
+    return `<p><a href="${safeUrl(href)}" target="_blank" rel="noopener">${escapeHtml(stripRefs(p.offerBadge).replace(/^\+\s*/, ''))}</a>${footnoteSup(refIds(p.offerBadge), offerLegalPage(p))}</p>`;
+  }));
+  first.insertAdjacentHTML('beforebegin', taglines + cards + offers);
+  first.remove();
+  await resolveRefLinks(block);
+  return products;
+}
+
+const MAX_SELECTED_COLUMNS = 2;
+const MOBILE_COLUMNS = 2;
+const PICKER_DESCRIPTION_LABEL = 'Chooser description';
+
+function columnName(table, col) {
+  const cell = table.querySelector(`.account-comparison-products [data-col="${col}"]`)
+    || table.querySelector(`.account-comparison-head [data-col="${col}"]`);
+  return (cell?.querySelector('h3, h4, a')?.textContent || cell?.textContent || '').trim() || `${col}`;
+}
+
+function findCompareLabel(block, ph) {
+  const previous = [block.previousElementSibling, block.parentElement?.previousElementSibling];
+  const heading = previous
+    .map((element) => (element?.matches('h1, h2, h3, h4')
+      ? element
+      : element?.querySelector('h1, h2, h3, h4')))
+    .find((element) => element?.textContent.trim())?.textContent;
+  return heading?.trim() || ph.chooseAnAccount;
 }
 
 function buildLegacyPicker(block, table, productCols, ph) {
@@ -230,7 +236,9 @@ function buildPicker(block, table, productCols, ph, products = []) {
     class: 'button account-comparison-change',
     type: 'button',
     'aria-controls': resultsId,
-  }, legend);
+    'aria-label': legend,
+    title: legend,
+  }, createElement('span', { 'aria-hidden': 'true' }, '\u21bb'));
   changeButton.hidden = true;
 
   const applyColumns = () => {
@@ -239,7 +247,7 @@ function buildPicker(block, table, productCols, ph, products = []) {
       .map((input) => Number(input.value));
     const columnCount = Math.max(shown.length, 2);
     block.style.setProperty('--account-comparison-columns', columnCount);
-    block.style.setProperty('--account-comparison-table-width', `${columnCount * 50}vw`);
+    block.style.setProperty('--account-comparison-table-width', `${columnCount * 50}%`);
     table.querySelectorAll('[data-col]').forEach((cell) => {
       const index = shown.indexOf(Number(cell.dataset.col));
       cell.classList.toggle('account-comparison-hidden', index < 0);
@@ -296,6 +304,19 @@ function addStickySummary(block, table, scroll, productRow) {
   const stickyTable = table.cloneNode(false);
   stickyTable.classList.add('account-comparison-sticky-table');
   const stickyRow = productRow.cloneNode(true);
+  const taglines = table.querySelector('.account-comparison-head');
+  if (taglines) {
+    productRow.querySelectorAll('[data-col]').forEach((cell) => {
+      const tagline = taglines.querySelector(`[data-col="${cell.dataset.col}"]`);
+      if (!tagline) return;
+      const label = createElement('div', {
+        class: 'account-comparison-product-tagline',
+      });
+      label.append(...[...tagline.childNodes].map((node) => node.cloneNode(true)));
+      cell.prepend(label);
+      stickyRow.querySelector(`[data-col="${cell.dataset.col}"]`).prepend(label.cloneNode(true));
+    });
+  }
   stickyRow.querySelectorAll('[id]').forEach((element) => { element.removeAttribute('id'); });
   stickyRow.querySelectorAll('a, button').forEach((element) => { element.tabIndex = -1; });
   stickyTable.append(createElement('tbody', {}, stickyRow));
@@ -303,18 +324,19 @@ function addStickySummary(block, table, scroll, productRow) {
   block.append(sticky);
 
   const sync = () => {
-    const navHeight = Number.parseFloat(
-      window.getComputedStyle(document.documentElement).getPropertyValue('--nav-height'),
-    ) || 0;
+    const title = document.querySelector('main > .section.sticky-title');
+    const titleRect = title?.getBoundingClientRect();
+    const titleIsSticky = title && window.getComputedStyle(title).position === 'sticky';
+    const top = titleIsSticky && titleRect.top <= 0 ? Math.max(0, titleRect.bottom) : 0;
     const productRect = productRow.getBoundingClientRect();
     const tableRect = table.getBoundingClientRect();
     const scrollRect = scroll.getBoundingClientRect();
-    const summaryHeight = productRect.height || 0;
+    const summaryHeight = sticky.getBoundingClientRect().height || productRect.height || 0;
     const resultsPending = window.innerWidth < 768
       && scroll.classList.contains('account-comparison-pending');
     const visible = !resultsPending
-      && productRect.top <= navHeight
-      && tableRect.bottom > navHeight + summaryHeight;
+      && productRect.top <= top
+      && tableRect.bottom > top + summaryHeight;
 
     productRow.querySelectorAll('[data-col]').forEach((cell) => {
       const cloned = stickyRow.querySelector(`[data-col="${cell.dataset.col}"]`);
@@ -327,7 +349,7 @@ function addStickySummary(block, table, scroll, productRow) {
     });
     sticky.hidden = !visible;
     if (!visible) return;
-    sticky.style.top = `${navHeight}px`;
+    sticky.style.top = `${top}px`;
     sticky.style.left = `${scrollRect.left}px`;
     sticky.style.width = `${scrollRect.width}px`;
     stickyTable.style.width = `${tableRect.width || table.scrollWidth}px`;
@@ -339,11 +361,6 @@ function addStickySummary(block, table, scroll, productRow) {
   window.addEventListener('scroll', sync, { passive: true });
   window.addEventListener('resize', sync);
   sync();
-}
-
-function isChequingComparisonPage() {
-  return /(?:^|\/)(?:compare-chequing-accounts|comparer-les-comptes-cheques)(?:\/|$)/
-    .test(window.location.pathname);
 }
 
 export default async function decorate(block) {
