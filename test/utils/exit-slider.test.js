@@ -57,6 +57,7 @@ test('shows the fragment as an open tray: image, copy, link and close', async ()
   expect(tray().querySelector('.exit-slider-close').getAttribute('aria-label')).toBe('Fermer');
   expect(tray().classList.contains('exit-slider-open')).toBe(true);
   expect(trackPromotion).not.toHaveBeenCalled();
+  expect(tray().dataset.blockName).toBe('exit-intent');
 });
 
 test('the fragment\'s promo metadata tracks the tray as a promotion selected by its link', async () => {
@@ -113,6 +114,7 @@ test('another tactic\'s slider loads from its own folder and names its events af
   await showExitSlider('mass', 'abandoned-application');
   expect(loadFragment).toHaveBeenCalledWith('/fragments/pzn/abandoned-application/mass');
   expect(trackProduct).toHaveBeenCalledWith(tray(), expect.anything(), { list: tray(), listTitle: 'abandoned-application' });
+  expect(tray().dataset.blockName).toBe('abandoned-application');
   tray().querySelector('.exit-slider-close').click();
   expect(window.dataLayer).toEqual([{ event: 'abandoned_application_dismiss', abandoned_application: 'mass' }]);
 });

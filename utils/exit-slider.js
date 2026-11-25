@@ -114,7 +114,8 @@ export default async function showExitSlider(variant, tactic = DEFAULT_TACTIC) {
   if (heading) heading.id = heading.id || 'exit-slider-title';
   const tray = createElement('aside', {
     class: 'exit-slider',
-    'data-block-name': 'exit-slider',
+    // analytics report the tray's placement (section) by its block name: the tactic
+    'data-block-name': tactic,
     ...(heading ? { 'aria-labelledby': heading.id } : { 'aria-label': variant }),
   });
   const dismiss = createElement('button', {
