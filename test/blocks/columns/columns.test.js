@@ -208,6 +208,23 @@ describe('mobile-app', () => {
     block.remove();
   });
 
+  test.each([
+    ['4.7/5', '<sup><a href="#rating">25</a></sup>'],
+    ['4,7/5', ' <sup><a href="#rating">25</a></sup>'],
+  ])('keeps an unbolded marker after the score %s with the score', (score, sup) => {
+    const block = makeBlock(['', `
+      <h2>Mobile app</h2>
+      <p><picture><img src="/stars.png" alt=""></picture><strong>${score}</strong>${sup}<br>207.6K Ratings</p>
+    `], ['mobile-app']);
+    const marker = block.querySelector('sup');
+    decorate(block);
+    expect(block.querySelector('.columns-app-rating-score > sup')).toBe(marker);
+    expect(block.querySelector('strong sup')).toBeNull();
+    expect(block.querySelector('.columns-app-rating-detail sup')).toBeNull();
+    expect(block.querySelector('.columns-app-rating-detail').textContent).toContain('207.6K Ratings');
+    block.remove();
+  });
+
   test('allows a missing app icon or description', () => {
     const block = makeBlock(['', `
       <h2>Mobile app</h2>
