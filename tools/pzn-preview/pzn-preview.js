@@ -1,5 +1,6 @@
 import { createElement } from '../../utils/dom.js';
 import { previewVariants } from '../../utils/pzn-preview.js';
+import { ownedSlot } from '../../utils/pzn-slots.js';
 
 // each site previews on the stage worker that fronts its content, answering for the sheet's
 // `stage-agent` column (RBC's DEV agents); RBC's sites sync this code, so it picks by host
@@ -703,12 +704,13 @@ function renderStatic() {
 
 /**
  * Express: forces a Conductrics arm for experiences its browser script decides on this page. It
- * can only fill slots that name their fragments (`utils/pzn.js`), and only on pages the worker
- * leaves alone: on a page in `/pzn-config` the worker marks every slot decided, so Express is
- * ignored there.
+ * can only fill slots the sheet doesn't give the worker, through their `pzn-<variant>` rows or
+ * `pzn-fragments` folder (`utils/pzn.js`).
  */
 function renderExpress() {
-  if (rows.length || !pageSlots().some((slot) => Object.keys(slot.variants).length)) return false;
+  const owned = new Set(rows.map((row) => ownedSlot(row.slot)));
+  if (!pageSlots().some((slot) => !owned.has(slot.name)
+    && (slot.folder || Object.keys(slot.variants).length))) return false;
   const agent = root.querySelector('[name="express-agent"]');
   const arm = root.querySelector('[name="express-arm"]');
   const force = find('express-preview');

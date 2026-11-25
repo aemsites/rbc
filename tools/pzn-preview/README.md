@@ -8,7 +8,7 @@ the panel remembers the last one picked for the session.
 |---|---|---|
 | **Server side** | What does the worker decide for this visitor? | Sites with a stage worker, on pages in `/pzn-config` |
 | **Static** | What does this fragment look like here? | Any page with a slot or section tabs, including branch URLs and localhost |
-| **Express** | Does this Conductrics arm fire the right fragment? | Pages outside `/pzn-config` with a slot that names its fragments, where RBC's Express agents run |
+| **Express** | Does this Conductrics arm fire the right fragment? | Pages with a slot the sheet doesn't give the worker, where RBC's Express agents run |
 
 The panel opens on Server side where it's available, else Static. **Slots on this page** sits
 below the tabs for all three.
@@ -95,9 +95,10 @@ returning visitors (a `_ga` or `design_test_vid` cookie), such a slot waits behi
 Conductrics decides: 300 ms after its script loads without a decision, or about 2 s at most, timed
 from when `utils/pzn.js` loads. A decision that arrives later is dropped, so the content never swaps
 in front of the visitor; on slow connections the script often arrives after the cap. First visits
-never wait and see the default. Slots the worker decided never wait. Only on
-pages outside `/pzn-config`: the worker marks every slot of a page it personalizes as decided, and
-Express can't fill a decided slot. Express also can't use a folder slot, only `pzn-<variant>` rows. It forces
+never wait and see the default. Slots the sheet gives the worker never wait, and Express can't fill
+them: the worker marks them decided, and without the worker (`.page`, `.live`) the page reads
+`/pzn-config` to skip them. Express fills any other slot from its `pzn-<variant>` row or its
+`pzn-fragments` folder. It forces
 an agent's arm through Conductrics' own preview (`?c-conductrics-preview`), to check the arm fires
 the right fragment. Conductrics keeps a forced arm for the rest of the tab's session; **Clear**
 drops it. RBC's agents only run on `main--rbc--aemsites.aem.page` and RBC's hosts, not localhost

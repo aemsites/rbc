@@ -385,6 +385,25 @@ test('warns when the sheet targets a slot the page doesn\'t have', async () => {
   }
 });
 
+test('offers Express on a page in the sheet when a slot is left to Express', async () => {
+  window.history.replaceState({}, '', '/personal');
+  document.body.innerHTML = '<main><div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles"></div><div data-pzn-slot="promo" data-pzn-fragments="/fragments/pzn/promo"></div></main>';
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    // tiles is the sheet's, but promo isn't, so Express can fill it
+    expect([...root.querySelectorAll('[role="tab"]')].filter((tab) => !tab.hidden).map((tab) => tab.dataset.tab))
+      .toEqual(['server', 'static', 'express']);
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
 test('offers a folder slot every fragment name the sheet can produce, to show without the worker', async () => {
   window.history.replaceState({}, '', '/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles"></div></main>';
