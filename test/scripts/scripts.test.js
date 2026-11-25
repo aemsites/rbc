@@ -128,16 +128,6 @@ describe('page analytics startup order', () => {
       expect(held()).toEqual(['promo']);
     });
 
-    test('a slot that opens a modal never waits', async () => {
-      window.history.replaceState({}, '', '/bank-accounts/chequing-accounts/advantage-banking?visitor-segment=student');
-      document.querySelector('main').innerHTML = '<div class="section" data-pzn-slot="modal" data-pzn-fragments="/fragments/pzn/modals"></div><div class="section" data-pzn-slot="promo"></div>';
-      await jest.isolateModulesAsync(async () => {
-        await import('../../scripts/scripts.js');
-        await flush();
-      });
-      expect(held()).toEqual(['promo']);
-    });
-
     test('behind the worker, its settled slots skip the sheet and only the rest wait', async () => {
       window.history.replaceState({}, '', '/bank-accounts?visitor-segment=student');
       document.querySelector('main').innerHTML = '<div class="section" data-pzn-slot="hero" data-pzn-decided=""></div><div class="section" data-pzn-slot="promo"></div>';

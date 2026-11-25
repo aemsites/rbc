@@ -6,19 +6,19 @@ import fetchLocalPlaceholders from './placeholders.js';
 import { getProduct, ROOTS } from './products.js';
 
 const VARIANT = /^[a-z0-9-]+$/;
-// the tactic a slider belongs to: its fragment folder, and how its events are named
-const DEFAULT_LOCATION = 'exit-slider';
+// the Conductrics tactic a slider belongs to: its fragment folder, and how its events are named
+const DEFAULT_TACTIC = 'exit-intent';
 // as with the hero's countdown, the offer stops showing half an hour before it ends
 const CUTOFF_MS = 30 * 60000;
 // each unit's size in seconds and its name, which a `countdown-<name>` placeholder translates
 const UNITS = [[86400, 'Days'], [3600, 'Hours'], [60, 'Mins'], [1, 'Secs']];
 
-/** The variant's fragment, in the page's language: /fragments/pzn/<location>/<variant>. */
-export const sliderPath = (variant, location = DEFAULT_LOCATION) => `${ROOTS[getMetadata('lang')] || '/'}fragments/pzn/${location}/${variant}`;
+/** An overlay's fragment, in the page's language: /fragments/pzn/<tactic>/<variant>. */
+export const overlayPath = (variant, tactic = DEFAULT_TACTIC) => `${ROOTS[getMetadata('lang')] || '/'}fragments/pzn/${tactic}/${variant}`;
 
-// exit-slider → exit_slider_dismiss { exit_slider: variant }; abandoned-application likewise
-const close = (tray, variant, location) => {
-  const key = location.replace(/-/g, '_');
+// exit-intent → exit_intent_dismiss { exit_intent: variant }; abandoned-application likewise
+const close = (tray, variant, tactic) => {
+  const key = tactic.replace(/-/g, '_');
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: `${key}_dismiss`, [key]: variant });
   tray.classList.remove('exit-slider-open');
@@ -74,18 +74,18 @@ function countdownTimer(label, endsAt, now, placeholders) {
  * Shows a slider variant from DA as a tray along the bottom of the page: an exit-intent one, or
  * another tactic's (`abandoned-application`) from its own folder. One tray shows at a time.
  * Conductrics decides who sees it and when; this only renders what it names.
- * @param {string} variant The fragment name under /fragments/pzn/<location>/
- * @param {string} [location] The tactic's folder, `exit-slider` unless named
+ * @param {string} variant The fragment name under /fragments/pzn/<tactic>/
+ * @param {string} [tactic] The tactic's folder, `exit-intent` unless named
  */
-export default async function showExitSlider(variant, location = DEFAULT_LOCATION) {
-  if (!VARIANT.test(variant || '') || !VARIANT.test(location || '')) return;
+export default async function showExitSlider(variant, tactic = DEFAULT_TACTIC) {
+  if (!VARIANT.test(variant || '') || !VARIANT.test(tactic || '')) return;
   if (document.querySelector('.exit-slider')) return;
   loadCSS(`${window.hlx.codeBasePath}/styles/exit-slider.css`);
 
   // eslint-disable-next-line import/no-cycle
   const { loadFragment } = await import('../blocks/fragment/fragment.js');
   const [fragment, placeholders] = await Promise.all([
-    loadFragment(sliderPath(variant, location)),
+    loadFragment(overlayPath(variant, tactic)),
     fetchLocalPlaceholders(),
   ]);
   const section = fragment?.querySelector(':scope > .section');
@@ -122,7 +122,7 @@ export default async function showExitSlider(variant, location = DEFAULT_LOCATIO
     class: 'exit-slider-close',
     'aria-label': placeholders.close || 'Close',
   });
-  dismiss.addEventListener('click', () => close(tray, variant, location));
+  dismiss.addEventListener('click', () => close(tray, variant, tactic));
 
   const inner = createElement('div', { class: 'exit-slider-inner' });
   if (media) inner.append(createElement('div', { class: 'exit-slider-media' }, media));
@@ -136,7 +136,7 @@ export default async function showExitSlider(variant, location = DEFAULT_LOCATIO
 
   const offer = sectionPromotion(section);
   if (offer) trackPromotion(tray, offer, cta?.querySelector('a'), content, media?.querySelector('img') || null);
-  if (record) trackProduct(tray, record, { list: tray, listTitle: location });
+  if (record) trackProduct(tray, record, { list: tray, listTitle: tactic });
 
   // the next frame starts the slide-up from below the viewport
   requestAnimationFrame(() => requestAnimationFrame(() => tray.classList.add('exit-slider-open')));

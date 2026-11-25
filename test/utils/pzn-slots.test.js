@@ -1,6 +1,4 @@
-import {
-  fragmentPath, isModalPath, isModalSlot, ownedSlot, ownedSlots,
-} from '../../utils/pzn-slots.js';
+import { fragmentPath, ownedSlot, ownedSlots } from '../../utils/pzn-slots.js';
 
 const SHEET = {
   data: [
@@ -45,27 +43,5 @@ describe('pzn fragment path', () => {
     expect(fragmentPath(el, 'hisa')).toBe('/elsewhere/hisa');
     expect(fragmentPath(el, 'd2d')).toBe('/fragments/pzn/hero/d2d');
     expect(fragmentPath(section({}), 'd2d')).toBeNull();
-  });
-});
-
-describe('pzn modal slots', () => {
-  test('a same-site /modals/ path opens as a modal', () => {
-    expect(isModalPath('/fragments/pzn/modals/student-check')).toBe(true);
-    expect(isModalPath('/fr/fragments/pzn/modals/student-check')).toBe(true);
-    expect(isModalPath('/fragments/pzn/pba-hero/student')).toBe(false);
-    expect(isModalPath('https://example.com/modals/x')).toBe(false);
-    expect(isModalPath(null)).toBe(false);
-  });
-
-  test('a slot whose folder or rows are modals is a modal slot', () => {
-    const slot = (attrs) => {
-      const el = document.createElement('div');
-      Object.entries(attrs).forEach(([name, value]) => el.setAttribute(name, value));
-      return el;
-    };
-    expect(isModalSlot(slot({ 'data-pzn-slot': 'modal', 'data-pzn-fragments': '/fragments/pzn/modals' }))).toBe(true);
-    expect(isModalSlot(slot({ 'data-pzn-slot': 'modal', 'data-pzn-fragments': '/fragments/pzn/modals/' }))).toBe(true);
-    expect(isModalSlot(slot({ 'data-pzn-slot': 'modal', 'data-pzn-student': '/fragments/pzn/modals/student-check' }))).toBe(true);
-    expect(isModalSlot(slot({ 'data-pzn-slot': 'hero', 'data-pzn-fragments': '/fragments/pzn/pba-hero' }))).toBe(false);
   });
 });

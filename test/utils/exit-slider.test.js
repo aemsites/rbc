@@ -1,7 +1,7 @@
 import { loadFragment } from '../../blocks/fragment/fragment.js';
 import { getMetadata } from '../../scripts/aem.js';
 import { sectionPromotion, trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
-import showExitSlider, { sliderPath } from '../../utils/exit-slider.js';
+import showExitSlider, { overlayPath } from '../../utils/exit-slider.js';
 
 jest.mock('../../blocks/fragment/fragment.js', () => ({ loadFragment: jest.fn() }));
 jest.mock('../../utils/products.js', () => ({
@@ -39,15 +39,15 @@ beforeEach(() => {
 });
 
 test('the variant\'s fragment is in the page\'s language', () => {
-  expect(sliderPath('student')).toBe('/fragments/pzn/exit-slider/student');
+  expect(overlayPath('student')).toBe('/fragments/pzn/exit-intent/student');
   getMetadata.mockImplementationOnce((key) => (key === 'lang' ? 'fr-CA' : null));
-  expect(sliderPath('student')).toBe('/fr/fragments/pzn/exit-slider/student');
+  expect(overlayPath('student')).toBe('/fr/fragments/pzn/exit-intent/student');
 });
 
 test('shows the fragment as an open tray: image, copy, link and close', async () => {
   loadFragment.mockResolvedValue(variant());
   await showExitSlider('student');
-  expect(loadFragment).toHaveBeenCalledWith('/fragments/pzn/exit-slider/student');
+  expect(loadFragment).toHaveBeenCalledWith('/fragments/pzn/exit-intent/student');
   expect([...tray().querySelector('.exit-slider-inner').children].map((e) => e.className)).toEqual([
     'exit-slider-media', 'exit-slider-content', 'exit-slider-cta', 'exit-slider-close',
   ]);
@@ -78,7 +78,7 @@ test('a product reference tracks the tray as that product, for item events', asy
   expect(trackProduct).toHaveBeenCalledWith(
     tray(),
     expect.objectContaining({ productCode: 'SNL' }),
-    { list: tray(), listTitle: 'exit-slider' },
+    { list: tray(), listTitle: 'exit-intent' },
   );
   expect(trackPromotion).not.toHaveBeenCalled();
 });
@@ -101,14 +101,14 @@ test('close slides the tray away and removes it', async () => {
   loadFragment.mockResolvedValue(variant());
   await showExitSlider('student');
   tray().querySelector('.exit-slider-close').click();
-  expect(window.dataLayer).toEqual([{ event: 'exit_slider_dismiss', exit_slider: 'student' }]);
+  expect(window.dataLayer).toEqual([{ event: 'exit_intent_dismiss', exit_intent: 'student' }]);
   expect(tray().classList.contains('exit-slider-open')).toBe(false);
   tray().dispatchEvent(new Event('transitionend'));
   expect(tray()).toBeNull();
 });
 
 test('another tactic\'s slider loads from its own folder and names its events after it', async () => {
-  expect(sliderPath('mass', 'abandoned-application')).toBe('/fragments/pzn/abandoned-application/mass');
+  expect(overlayPath('mass', 'abandoned-application')).toBe('/fragments/pzn/abandoned-application/mass');
   loadFragment.mockResolvedValue(variant({ product: '/products/signature-no-limit' }));
   await showExitSlider('mass', 'abandoned-application');
   expect(loadFragment).toHaveBeenCalledWith('/fragments/pzn/abandoned-application/mass');

@@ -1,11 +1,10 @@
-import { fragmentPath, isModalPath } from './pzn-slots.js';
+import { fragmentPath } from './pzn-slots.js';
 
 const DECISION_TIMEOUT_MS = 2000;
 // a variant fires within ~200ms of the agent script loading, even on throttled mobile
 const AGENTS_GRACE_MS = 300;
 
 const filling = new Set();
-const opened = new Set();
 
 function reveal(section) {
   section.classList.remove('pzn-loading');
@@ -33,55 +32,14 @@ async function fill(section, name, path) {
   report(name, path);
 }
 
-/**
- * A modal asking "are you a …?" authors `dismiss | clear-segment`: declining it (No, close,
- * outside click, Esc) clears the segment the visitor was inferred to be in, as RBC's Express
- * modal did; following one of its links away does not.
- * @param {Element} block the open modal
- */
-function clearSegmentOnDismiss(block) {
-  const dialog = block?.querySelector('dialog');
-  if (!dialog?.querySelector('[data-dismiss="clear-segment"]')) return;
-  let followed = false;
-  dialog.addEventListener('click', (e) => {
-    const href = e.target.closest('a[href]')?.getAttribute('href');
-    if (href && !href.startsWith('#')) followed = true;
-  });
-  dialog.addEventListener('close', () => {
-    if (followed) return;
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: 'visitorSegment', visitorSegment: 'null' });
-    try {
-      sessionStorage.removeItem('segments_known');
-    } catch {
-      // storage blocked: nothing was kept to clear
-    }
-  });
-}
-
-// a modal covers the page rather than swapping part of it, so it opens whenever its decision
-// arrives, once per slot
-async function openSlotModal(section, name, path) {
-  if (opened.has(section)) return;
-  opened.add(section);
-  const { openModal } = await import(`${window.hlx.codeBasePath}/blocks/modal/modal.js`);
-  clearSegmentOnDismiss(await openModal(path));
-  report(name, path);
-}
-
 // Conductrics variations fire this instead of editing markup; targeting stays in Conductrics.
 // Control arms and untargeted visitors fire nothing, so they get the default after the grace.
 // Once a slot shows its default, later decisions are dropped so the hero never swaps.
 window.addEventListener('pzn:fragment', (e) => {
   const { slot, variant } = e.detail || {};
   const section = slot && document.querySelector(`main .section[data-pzn-slot="${CSS.escape(slot)}"]`);
-  if (!section) return;
+  if (!section?.classList.contains('pzn-loading')) return;
   const path = variant ? fragmentPath(section, variant) : section.getAttribute('data-pzn-fragment');
-  if (isModalPath(path)) {
-    openSlotModal(section, slot, path);
-    return;
-  }
-  if (!section.classList.contains('pzn-loading')) return;
   if (!path) {
     reveal(section);
     return;
@@ -93,11 +51,10 @@ window.addEventListener('pzn:fragment', (e) => {
   });
 });
 
-// Express's slider variations name a variant, and other tactics their folder
-// (`location: 'abandoned-application'`); targeting, trigger and capping stay in Express
-window.addEventListener('pzn:exit-slider', (e) => {
-  const { variant, location } = e.detail || {};
-  if (variant) import('./exit-slider.js').then(({ default: showExitSlider }) => showExitSlider(variant, location));
+// modals and sliders float over the page, so Express names them outright and nothing on the
+// page is authored; targeting, trigger and capping stay in Express
+window.addEventListener('pzn:overlay', (e) => {
+  import('./pzn-overlay.js').then(({ default: showOverlay }) => showOverlay(e.detail));
 });
 
 window.addEventListener('pzn:agents-loaded', () => setTimeout(() => {
