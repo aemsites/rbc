@@ -74,6 +74,7 @@ export async function openModal(fragmentUrl) {
     : fragmentUrl;
 
   const fragment = await loadFragment(path);
-  const { showModal } = await createModal(fragment.childNodes);
+  const { block, showModal } = await createModal(fragment.childNodes);
   showModal();
+  return block;
 }

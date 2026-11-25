@@ -33,13 +33,39 @@ async function fill(section, name, path) {
   report(name, path);
 }
 
+/**
+ * A modal asking "are you a …?" authors `dismiss | clear-segment`: declining it (No, close,
+ * outside click, Esc) clears the segment the visitor was inferred to be in, as RBC's Express
+ * modal did; following one of its links away does not.
+ * @param {Element} block the open modal
+ */
+function clearSegmentOnDismiss(block) {
+  const dialog = block?.querySelector('dialog');
+  if (!dialog?.querySelector('[data-dismiss="clear-segment"]')) return;
+  let followed = false;
+  dialog.addEventListener('click', (e) => {
+    const href = e.target.closest('a[href]')?.getAttribute('href');
+    if (href && !href.startsWith('#')) followed = true;
+  });
+  dialog.addEventListener('close', () => {
+    if (followed) return;
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: 'visitorSegment', visitorSegment: 'null' });
+    try {
+      sessionStorage.removeItem('segments_known');
+    } catch {
+      // storage blocked: nothing was kept to clear
+    }
+  });
+}
+
 // a modal covers the page rather than swapping part of it, so it opens whenever its decision
 // arrives, once per slot
 async function openSlotModal(section, name, path) {
   if (opened.has(section)) return;
   opened.add(section);
   const { openModal } = await import(`${window.hlx.codeBasePath}/blocks/modal/modal.js`);
-  await openModal(path);
+  clearSegmentOnDismiss(await openModal(path));
   report(name, path);
 }
 

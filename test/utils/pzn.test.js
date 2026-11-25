@@ -82,6 +82,47 @@ describe('pzn slots', () => {
     expect(window.dataLayer).toContainEqual({ event: 'pzn_fragment', pznSlot: 'modal', pznFragment: '/fragments/pzn/modals/student-check' });
   });
 
+  describe('a modal that clears the segment when declined', () => {
+    const open = async (dismiss = 'clear-segment') => {
+      const block = document.createElement('div');
+      block.innerHTML = `<dialog><div class="section"${dismiss ? ` data-dismiss="${dismiss}"` : ''}>
+        <a href="#close">No</a><a href="/students">Learn More</a><a href="#legal-asterisk">*</a></div></dialog>`;
+      openModal.mockResolvedValueOnce(block);
+      document.querySelector('main').insertAdjacentHTML('beforeend', '<div class="section" data-pzn-slot="modal" data-pzn-fragments="/fragments/pzn/modals"></div>');
+      fire('pzn:fragment', { slot: 'modal', variant: 'student-check' });
+      await flush();
+      return block.querySelector('dialog');
+    };
+    const cleared = () => window.dataLayer.some((e) => e.event === 'visitorSegment' && e.visitorSegment === 'null');
+
+    beforeEach(() => {
+      window.dataLayer = [];
+      sessionStorage.setItem('segments_known', 'true');
+    });
+
+    test('closing it without following a link clears the segment', async () => {
+      const dialog = await open();
+      dialog.querySelector('a[href="#legal-asterisk"]').click();
+      dialog.dispatchEvent(new Event('close'));
+      expect(cleared()).toBe(true);
+      expect(sessionStorage.getItem('segments_known')).toBeNull();
+    });
+
+    test('following its link keeps the segment', async () => {
+      const dialog = await open();
+      dialog.querySelector('a[href="/students"]').click();
+      dialog.dispatchEvent(new Event('close'));
+      expect(cleared()).toBe(false);
+      expect(sessionStorage.getItem('segments_known')).toBe('true');
+    });
+
+    test('a modal without the row never clears it', async () => {
+      const dialog = await open('');
+      dialog.dispatchEvent(new Event('close'));
+      expect(cleared()).toBe(false);
+    });
+  });
+
   test('a decision after the timeout keeps the default', async () => {
     jest.advanceTimersByTime(2000);
     fire('pzn:fragment', { slot: 'hero', variant: 'hisa' });
