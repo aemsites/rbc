@@ -462,17 +462,19 @@ const PZN_SHEET_WAIT_MS = 300;
 /**
  * The slots that wait for an Express decision. The edge worker marks the slots it settled;
  * without it (.page, .live), the slots the `/pzn-config` sheet gives it can't get an Express
- * decision either, so they show their default right away.
+ * decision either, so they show their default right away. A slot that opens a modal never waits.
  * @param {Element} main
  * @returns {Promise<Element[]>}
  */
 async function expressSlots(main) {
-  const slots = [...main.querySelectorAll('.section[data-pzn-slot]:not([data-pzn-decided])')];
+  const candidates = [...main.querySelectorAll('.section[data-pzn-slot]:not([data-pzn-decided])')];
+  if (!candidates.length) return candidates;
+  const { ownedSlots, isModalSlot } = await import('../utils/pzn-slots.js');
+  const slots = candidates.filter((s) => !isModalSlot(s));
   if (!slots.length || main.querySelector('[data-pzn-decided]')) return slots;
-  const json = Promise.resolve().then(() => fetch('/pzn-config.json'))
-    .then((resp) => (resp.ok ? resp.json() : null));
-  const sheet = Promise.all([import('../utils/pzn-slots.js'), json])
-    .then(([{ ownedSlots }, rows]) => ownedSlots(rows, window.location.pathname));
+  const sheet = Promise.resolve().then(() => fetch('/pzn-config.json'))
+    .then((resp) => (resp.ok ? resp.json() : null))
+    .then((rows) => ownedSlots(rows, window.location.pathname));
   const timeout = new Promise((resolve) => {
     setTimeout(() => resolve(new Set()), PZN_SHEET_WAIT_MS);
   });

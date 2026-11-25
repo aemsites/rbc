@@ -33,6 +33,18 @@ export function ownedSlots(json, path) {
     .map((row) => ownedSlot(row.slot)));
 }
 
+/** A `/modals/` fragment opens over the page, as links to one do, instead of filling its slot. */
+export const isModalPath = (path) => Boolean(path?.startsWith('/') && path.includes('/modals/'));
+
+/**
+ * A slot whose folder or variant rows are `/modals/` fragments: nothing in the page swaps,
+ * so it never holds the page behind a spinner.
+ * @param {Element} section the slot section
+ */
+export const isModalSlot = (section) => [...section.attributes]
+  .some(({ name, value }) => /^data-pzn-(?!slot$)/.test(name)
+    && isModalPath(`${value.trim().replace(/\/$/, '')}/`));
+
 /**
  * The fragment a slot shows for a variant: its own `pzn-<variant>` row, else that variant
  * in its `pzn-fragments` folder.

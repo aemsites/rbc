@@ -30,6 +30,14 @@ export async function createModal(contentNodes) {
   decorateBlock(block);
   await loadBlock(block);
 
+  // an authored link to #close (a "No" button) closes the modal like its X
+  dialogContent.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href="#close"]');
+    if (!link) return;
+    e.preventDefault();
+    dialog.close();
+  });
+
   // close on click outside the dialog
   dialog.addEventListener('click', (e) => {
     const {

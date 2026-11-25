@@ -1,6 +1,8 @@
 import { loadFragment } from '../../blocks/fragment/fragment.js';
+import { openModal } from '../../blocks/modal/modal.js';
 
 jest.mock('../../blocks/fragment/fragment.js', () => ({ loadFragment: jest.fn() }));
+jest.mock('../../blocks/modal/modal.js', () => ({ openModal: jest.fn().mockResolvedValue() }));
 
 const flush = () => new Promise((resolve) => { jest.requireActual('timers').setImmediate(resolve); });
 
@@ -18,6 +20,8 @@ describe('pzn slots', () => {
 
   beforeEach(async () => {
     jest.useFakeTimers();
+    // the modal loads from the code base path, as scripts.js loads it
+    window.hlx = { codeBasePath: '..' };
     document.body.innerHTML = `<main><div class="section pzn-loading" data-pzn-slot="hero" data-pzn-hisa="/fragments/hisa">
       <p>default</p></div></main>`;
     slot = document.querySelector('.section');
@@ -36,6 +40,7 @@ describe('pzn slots', () => {
     jest.clearAllTimers();
     jest.useRealTimers();
     loadFragment.mockReset();
+    openModal.mockClear();
   });
 
   test('an exit-slider event shows that variant\'s tray', async () => {
@@ -63,6 +68,18 @@ describe('pzn slots', () => {
     await flush();
     expect(loadFragment).toHaveBeenCalledWith('/fragments/pzn/savings-hero/d2d');
     expect(slot.textContent).toBe('d2d');
+  });
+
+  test('a decision for a modal slot opens it over the page, even late, and only once', async () => {
+    document.querySelector('main').insertAdjacentHTML('beforeend', '<div class="section" data-pzn-slot="modal" data-pzn-fragments="/fragments/pzn/modals"></div>');
+    jest.advanceTimersByTime(2000);
+    fire('pzn:fragment', { slot: 'modal', variant: 'student-check' });
+    fire('pzn:fragment', { slot: 'modal', variant: 'student-check' });
+    await flush();
+    expect(openModal).toHaveBeenCalledTimes(1);
+    expect(openModal).toHaveBeenCalledWith('/fragments/pzn/modals/student-check');
+    expect(loadFragment).not.toHaveBeenCalled();
+    expect(window.dataLayer).toContainEqual({ event: 'pzn_fragment', pznSlot: 'modal', pznFragment: '/fragments/pzn/modals/student-check' });
   });
 
   test('a decision after the timeout keeps the default', async () => {
