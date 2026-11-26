@@ -250,7 +250,8 @@ describe('account-comparison decorate — smoke test', () => {
     expect(block.querySelector('tbody').lastElementChild.hidden).toBe(true);
   });
 
-  test.each([2, 3, 4])('compares exactly %i selected accounts and allows changing the selection', async (count) => {
+  test('compares exactly two selected accounts and allows changing the selection', async () => {
+    const count = 2;
     const block = makeBlock(
       ['', 'Account A', 'Account B', 'Account C', 'Account D'],
       ['Monthly fee', '$4', '$12', '$17', '$30'],
@@ -289,6 +290,8 @@ describe('account-comparison decorate — smoke test', () => {
     expect(block.querySelector('.account-comparison-picker').hidden).toBe(true);
     expect(scroll.classList.contains('account-comparison-pending')).toBe(false);
     expect(changeButton.hidden).toBe(false);
+    expect(changeButton.getAttribute('aria-label')).toBe('Compare All Features');
+    expect(changeButton.textContent).not.toContain('Choose an account');
     changeButton.click();
     expect(block.querySelector('.account-comparison-picker').hidden).toBe(false);
     expect(scroll.classList.contains('account-comparison-pending')).toBe(true);
@@ -318,7 +321,7 @@ describe('account-comparison decorate — smoke test', () => {
     expect(block.querySelector('.account-comparison-submit').disabled).toBe(true);
   });
 
-  test('caps mobile selection at four accounts', async () => {
+  test('caps mobile selection at two accounts and unlocks alternatives on deselection', async () => {
     const block = makeBlock(
       ['', 'Account A', 'Account B', 'Account C', 'Account D', 'Account E'],
       ['Monthly fee', '$4', '$12', '$17', '$30', '$40'],
@@ -327,9 +330,20 @@ describe('account-comparison decorate — smoke test', () => {
     await decorate(block);
 
     const inputs = [...block.querySelectorAll('.account-comparison-picker input')];
-    inputs.slice(0, 4).forEach(selectCheckbox);
-    expect(inputs.slice(0, 4).every((input) => input.checked)).toBe(true);
-    expect(inputs[4].disabled).toBe(true);
+    inputs.slice(0, 2).forEach(selectCheckbox);
+    expect(inputs.slice(0, 2).every((input) => input.checked)).toBe(true);
+    expect(block.style.getPropertyValue('--account-comparison-table-width')).toBe('100%');
+    expect(inputs.slice(2).every((input) => input.disabled)).toBe(true);
+    expect(block.querySelector('.account-comparison-submit').disabled).toBe(false);
+    selectCheckbox(inputs[2]);
+    expect(inputs[2].checked).toBe(false);
+    inputs[0].checked = false;
+    inputs[0].dispatchEvent(new Event('change', { bubbles: true }));
+    expect(inputs.slice(2).every((input) => !input.disabled)).toBe(true);
+    expect(block.querySelector('.account-comparison-submit').disabled).toBe(true);
+    selectCheckbox(inputs[3]);
+    expect(inputs.filter((input) => input.checked).map((input) => input.value))
+      .toEqual(['2', '4']);
     expect(block.querySelector('.account-comparison-submit').disabled).toBe(false);
   });
 
@@ -379,6 +393,41 @@ describe('account-comparison decorate — smoke test', () => {
     expect(window.innerWidth).toBeGreaterThanOrEqual(768);
     expect(scroll.classList.contains('account-comparison-pending')).toBe(true);
     expect(block.querySelector('.account-comparison-sticky').hidden).toBe(false);
+    expect(block.querySelector('.account-comparison-sticky').style.top).toBe('0px');
+  });
+
+  test('positions the sticky summary below the visible sticky page title', async () => {
+    const title = document.createElement('div');
+    title.className = 'section sticky-title';
+    const main = document.createElement('main');
+    main.append(title);
+    document.body.append(main);
+    jest.spyOn(title, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 40 });
+    const getComputedStyle = window.getComputedStyle.bind(window);
+    jest.spyOn(window, 'getComputedStyle').mockImplementation((element) => (
+      element === title ? { position: 'sticky' } : getComputedStyle(element)
+    ));
+    useChequingComparisonPath();
+    const block = makeBlock(
+      ['', 'Account A', 'Account B'],
+      ['', '<a class="button" href="/open/a">Open</a>', '<a class="button" href="/open/b">Open</a>'],
+      ['Monthly fee', '$4', '$12'],
+    );
+    await decorate(block);
+    jest.spyOn(block.querySelector('.account-comparison-products'), 'getBoundingClientRect')
+      .mockReturnValue({ top: 30, height: 100 });
+    jest.spyOn(block.querySelector('table'), 'getBoundingClientRect')
+      .mockReturnValue({ bottom: 500, width: 350 });
+    jest.spyOn(block.querySelector('.account-comparison-scroll'), 'getBoundingClientRect')
+      .mockReturnValue({ left: 20, width: 350 });
+    window.dispatchEvent(new Event('scroll'));
+    const sticky = block.querySelector('.account-comparison-sticky');
+    expect(sticky.hidden).toBe(false);
+    expect(sticky.style.top).toBe('40px');
+    title.getBoundingClientRect.mockReturnValue({ top: -60, bottom: -20 });
+    window.dispatchEvent(new Event('scroll'));
+    expect(sticky.hidden).toBe(true);
+    main.remove();
   });
 
   test('tracks each structured product against its data cell, not the empty row-label cell', async () => {
@@ -405,6 +454,8 @@ describe('account-comparison decorate — smoke test', () => {
     await decorate(block);
 
     const row = block.querySelector('.account-comparison-products');
+    expect(row.querySelector('.account-comparison-product-tagline').textContent)
+      .toBe('The Essentials');
     expect(row.firstElementChild.matches('td[data-empty]')).toBe(true);
     expect(trackProduct).toHaveBeenCalledTimes(products.length);
     products.forEach((product, index) => {
@@ -433,6 +484,18 @@ describe('account-comparison decorate — smoke test', () => {
     ]);
     expect(offerLinks.slice(0, 2).every((link) => link.getAttribute('href') === '/offers/a')).toBe(true);
     expect(offerLinks.every((link) => link.querySelector('em'))).toBe(true);
+    const tableOffers = [...block.querySelectorAll('.account-comparison-scroll .account-comparison-offers td[data-col]')];
+    expect(tableOffers).toHaveLength(4);
+    tableOffers.forEach((cell, index) => {
+      expect([...cell.querySelectorAll('a')].map((link) => link.textContent)).toEqual(
+        index === 0
+          ? ['Online Only Offer: No Monthly Fee for a Year +', 'Special Offer']
+          : ['Special Offer'],
+      );
+      expect([...cell.querySelectorAll('a')].every((link) => (
+        link.getAttribute('href') === `/offers/${['a', 'b', 'c', 'd'][index]}`
+      ))).toBe(true);
+    });
     inputs.forEach(selectCheckbox);
     block.querySelector('.account-comparison-submit').click();
 

@@ -554,7 +554,7 @@ function adoptBreadcrumb(doc) {
   doc.querySelector('header').classList.remove('nav-has-breadcrumb');
 }
 
-async function loadLazy(doc) {
+async function loadLazy(doc, initialHash) {
   autolinkModals(doc);
   loadHeader(doc.querySelector('body > header')).then(() => {
     adoptBreadcrumb(doc);
@@ -572,6 +572,12 @@ async function loadLazy(doc) {
   const { hash } = window.location;
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
   if (hash && element) element.scrollIntoView();
+  else if (hash && hash === initialHash
+    && window.performance.getEntriesByType?.('navigation')[0]?.type !== 'back_forward') {
+    const tab = [...doc.querySelectorAll('.tabs.sections [role="tab"][aria-selected="true"]')]
+      .find((link) => link.hash === hash);
+    tab?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+  }
   revealLegalHash();
 
   loadFooter(doc.querySelector('body > footer'));
@@ -593,8 +599,9 @@ function loadDelayed() {
 }
 
 async function loadPage() {
+  const { hash } = window.location;
   await loadEager(document);
-  await loadLazy(document);
+  await loadLazy(document, hash);
   if (!MARTECH_OFF) {
     initDataLayer();
     import('./consent-check.js');
