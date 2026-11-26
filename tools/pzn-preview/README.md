@@ -8,10 +8,15 @@ the panel remembers the last one picked for the session.
 |---|---|---|
 | **Server side** | What does the worker decide for this visitor? | Sites with a stage worker, on pages in `/pzn-config` |
 | **Static** | What does this fragment look like here? | Any page with a slot or section tabs, including branch URLs and localhost |
-| **Express** | Does this Conductrics arm fire the right fragment? | Pages outside `/pzn-config` with a slot that names its fragments, where RBC's Express agents run |
+| **Express** | Does this Conductrics arm fire the right fragment? | Pages with a slot the sheet doesn't give the worker, where RBC's Express agents run |
 
 The panel opens on Server side where it's available, else Static. **Slots on this page** sits
 below the tabs for all three.
+
+**Preview date** shows offer countdowns (`countdown` on a hero) as on that day: Static and
+Server side add it as `?countdown-date=`, which only preview hosts and the stage worker read.
+Empty is today. It starts from the page's own `countdown-date`, and the panel remembers it for
+the session.
 
 ## Server side
 
@@ -76,6 +81,8 @@ sites with no stage worker. Audience and consent don't apply.
 - **Show here** reloads this URL with them, e.g.
   `?pzn-variant=tiles:senior-feature-driven,tab:student`; **Clear** removes them. The parameter
   works by hand too; production hosts ignore it.
+- A version that `extends` a base creative is built on it, as the worker builds it: the base with
+  the version's `eyebrow` and its content under the headline.
 
 Express swaps its fragment in after the page loads and doesn't carry the fragment's section
 metadata (promo, background), so for an Express slot, Static shows the creative and the Express
@@ -83,13 +90,39 @@ tab checks the arm fires it.
 
 ## Express
 
-For experiences Conductrics' browser script decides, such as the savings-accounts hero. Only on
-pages outside `/pzn-config`: the worker marks every slot of a page it personalizes as decided, and
-Express can't fill a decided slot. Express also can't use a folder slot, only `pzn-<variant>` rows. It forces
+For experiences Conductrics' browser script decides, such as the savings-accounts hero. For
+returning visitors (a `_ga` or `design_test_vid` cookie), such a slot waits behind a spinner until
+Conductrics decides: 300 ms after its script loads without a decision, or about 2 s at most, timed
+from when `utils/pzn.js` loads. A decision that arrives later is dropped, so the content never swaps
+in front of the visitor; on slow connections the script often arrives after the cap. First visits
+never wait and see the default. Slots the sheet gives the worker never wait, and Express can't fill
+them: the worker marks them decided, and without the worker (`.page`, `.live`) the page reads
+`/pzn-config` to skip them. Express fills any other slot from its `pzn-<variant>` row or its
+`pzn-fragments` folder. It forces
 an agent's arm through Conductrics' own preview (`?c-conductrics-preview`), to check the arm fires
 the right fragment. Conductrics keeps a forced arm for the rest of the tab's session; **Clear**
 drops it. RBC's agents only run on `main--rbc--aemsites.aem.page` and RBC's hosts, not localhost
 or branches.
+
+### Overlays: sliders and modals
+
+Anything that floats over the page needs no page authoring. An Express variation names it, and
+Conductrics keeps the targeting, the trigger and the frequency capping:
+
+```js
+window.dispatchEvent(new CustomEvent('pzn:overlay', { detail: { type: 'slider', tactic: 'exit-intent', variant: 'student' } }));
+window.dispatchEvent(new CustomEvent('pzn:overlay', { detail: { type: 'modal', variant: 'student-check' } }));
+```
+
+`utils/pzn-overlay.js` loads `/fragments/pzn/<tactic>/<variant>` (`/fr/…` on French pages); `tactic`
+defaults to `exit-intent` for a slider and `modals` for a modal. A slider shows as a tray along the
+bottom of the page (`utils/exit-slider.js`), one at a time; its section metadata reports `promo`
+(`name:id`) as a promotion or `product` (`/products/…`) as that product, and `countdown` adds a timer
+in the offer's last week. A modal opens in the modal block, once per page; `dismiss | clear-segment`
+clears the inferred segment when it is declined, and a link to `#close` closes it. Closing either
+without following a link pushes
+`{ event: 'overlay_dismiss', overlay_dismiss: { type, tactic, variant } }`. To try one, fire the
+event from the console.
 
 ## Slots on this page
 

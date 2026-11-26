@@ -2,14 +2,14 @@ import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
 import {
   expandRefs, footnoteSup, pageLists, refIds, stripRefs,
 } from './footnotes.js';
-import offerExpired, { offerPending } from './offers.js';
+import offerExpired, { offerPending, longDate } from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
 
 const INDEX = '/products/query-index.json';
 // one index holds every language; records live under the language root, e.g. /fr/products/
-const ROOTS = { 'fr-CA': '/fr/', 'zh-Hans': '/sc/', 'zh-Hant': '/tc/' };
+export const ROOTS = { 'fr-CA': '/fr/', 'zh-Hans': '/sc/', 'zh-Hant': '/tc/' };
 let cache;
 
 export const keyList = (cell) => (cell?.textContent || '').split(',').map((k) => k.trim()).filter(Boolean);
@@ -98,11 +98,6 @@ export function calculatorLink(product, text) {
 // offer footnotes a page lacks link to the offer's page, or the product page if it's off-site
 export const offerLegalPage = (product) => (product.offerDetailsUrl?.startsWith('/')
   ? product.offerDetailsUrl : product.productPage);
-
-function longDate(iso) {
-  return new Intl.DateTimeFormat(document.documentElement.lang || 'en-CA', { dateStyle: 'long' })
-    .format(new Date(`${iso}T12:00:00`));
-}
 
 // label and body cells of a product's current offer, as the rail and featured cards show it
 export function offerCells(product, ph, { disclose = false, inlineLearnMore = false } = {}) {

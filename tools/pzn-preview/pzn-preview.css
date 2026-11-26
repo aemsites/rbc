@@ -323,6 +323,19 @@ a {
   color: var(--accent);
 }
 
+.pzn-date {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pzn-date-hint {
+  margin-top: 4px;
+}
+
 .pzn-tabs {
   display: flex;
   gap: 2px;

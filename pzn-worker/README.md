@@ -21,7 +21,7 @@ it to the HTML before the page streams, so nothing swaps after first paint.
 5. Apply: inline each slot's variant fragment, pre-select the tab, and add `window.pzn`, which
    `utils/pzn-analytics.js` turns into RBC's dataLayer events.
 
-The whole decision shares one time budget (1000 ms, `SETTINGS` in `src/config.js`). A call that times out,
+The whole decision shares one time budget (1000 ms, or `PZN_BUDGET_MS`). A call that times out,
 errors or misses the budget leaves the default in place and nothing is remembered, so the next
 page tries again. Each stage's status and duration is in the trace.
 
@@ -40,8 +40,20 @@ fragment per variant name.
 | pzn-student | /fragments/pzn/pba-hero/student |
 | pzn-fragments | /fragments/pzn/homepage-hero |
 
-A variant fragment's section metadata (`promo`, `slide-id`, `preview-*`, `background`) replaces
-the slot's. Tab pages need no slot: the variant names a tab key.
+A variant fragment's section metadata (`promo`, `slide-id`, `preview-*`, `background`,
+`offer-ends`, `countdown`, `product`) replaces the slot's. Tab pages need no slot: the variant names a tab key.
+
+A variant can build on another creative instead of copying it: `extends` names the base fragment,
+`eyebrow` replaces its eyebrow, and the variant's own content goes in under the base's headline.
+The arm C banner's per-segment versions work this way, so the $600 message lives only in
+`prospect-pba`. A variant with no fragment of its own falls back to the page-wide banner.
+
+A variant styled `dismissible` (the bar under the /bank-accounts hero) gets a close button that
+hides it for the session and pushes `{ event: 'pzn_dismiss', pznFragment: '<path>' }`.
+
+The pure-prospect test's arm reaches Conductrics as `ct-pba-prospect-test:<arm>`, which the
+per-segment banner agents target. A banner arm still goes on to the gate, so those versions know
+the visitor's segment; potential prospects (`-p`) stay in the test.
 
 ### `/pzn-config` sheet
 
@@ -103,6 +115,7 @@ the Quebec consent rule, the time budget and session length.
 | `RULES_KEY` | Secret. Rules Engine Authorization key |
 | `PE_KEY` | Secret, optional. Sent as `x-pzn-key` once RBC locks the Prospect Engine down |
 | `PZN_SECRET` | Secret. Signs the session cookie; without it nothing is remembered |
+| `PZN_BUDGET_MS` | Optional. The decision's time budget in ms (default 1000, at most 5000): how long a first visit's page can be held while the engines answer |
 
 Testing overrides (non-production only): `?pzn-segment=student-c|student|student-p`,
 `?pzn-model=<key:value,…>` (Rules Engine stand-in), `?pzn-region=QC`, `?pzn-ip=<address>` (asks

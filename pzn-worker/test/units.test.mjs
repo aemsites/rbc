@@ -4,12 +4,14 @@ import consentFor from '../src/consent.js';
 import { parseTraits, signalsFor } from '../src/traits.js';
 import { MAPPERS, conductricsTraits } from '../src/mappers.js';
 import {
-  parseConfig, loadConfig, CONSENT,
+  parseConfig, loadConfig, CONSENT, budgetMs,
 } from '../src/config.js';
 import {
   identityKey, readSession, sessionCookie, cookies, gaClientId,
 } from '../src/session.js';
-import { slotsIn, fragmentPath, unwrapFragment } from '../src/render.js';
+import {
+  slotsIn, fragmentPath, fragmentPaths, unwrapFragment, extendFragment,
+} from '../src/render.js';
 import { createBudget, prospectEngine, rulesEngine } from '../src/clients.js';
 import {
   edgeRule, originPath, originHeaders, finish,
@@ -38,6 +40,15 @@ describe('consentFor', () => {
   test('unknown region is G02 and unknown country G01, both without consent', () => {
     like(consentFor({}, { country: 'CA' }, rules), { has: false, code: 'G02' });
     like(consentFor({}, {}, rules), { has: false, code: 'G01' });
+  });
+});
+
+describe('budgetMs', () => {
+  test('the worker setting sets the budget; unset or out of range keeps the default', () => {
+    assert.equal(budgetMs({ PZN_BUDGET_MS: '1500' }), 1500);
+    assert.equal(budgetMs({}), 1000);
+    assert.equal(budgetMs({ PZN_BUDGET_MS: 'fast' }), 1000);
+    assert.equal(budgetMs({ PZN_BUDGET_MS: '25000' }), 1000);
   });
 });
 
@@ -142,11 +153,24 @@ describe('config and signals', () => {
     assert.equal(accounts.family.mapper, 'pba');
     assert.equal(accounts.prospectTest.agent, 'a-pure');
     assert.equal(accounts.prospectEngine.agent, 'a-gate');
-    assert.deepEqual(accounts.rows.map((r) => r.slot), ['tab', 'tiles']);
+    assert.deepEqual(accounts.rows.map((r) => r.slot), ['tab', 'tiles', 'hero']);
     assert.equal(pages.get('/personal').family.mapper, 'homepage');
     assert.equal(pages.get('/fr/comptes-bancaires/comptes-de-cheques').prospectEngine, null);
     assert.deepEqual(pages.get('/bank-accounts/savings-accounts').rows[0].audiences, []);
     assert.deepEqual(pages.get('/bank-accounts/chequing-accounts').rows.find((r) => r.agent === 'a-p-newcomer').audiences, ['prospect_newcomer', 'potential_newcomer']);
+  });
+
+  test('a page owns the slots its rows name, and the hero through the prospect test or engine', () => {
+    const { pages } = parseConfig({
+      data: [
+        { page: '/a', slot: 'promo', agent: 'a-1' },
+        { page: '/a, /b', slot: 'prospect-test', agent: 'a-2' },
+        { page: '/c', slot: 'tiles', 'stage-agent': 'a-3' },
+      ],
+    }, { PZN_ENV: 'stage' });
+    assert.deepEqual([...pages.get('/a').owned].sort(), ['hero', 'promo']);
+    assert.deepEqual([...pages.get('/b').owned], ['hero']);
+    assert.deepEqual([...pages.get('/c').owned], ['tiles']);
   });
 
   test('decision keys from the sheet are added to the family\'s, on every page of that family', () => {
@@ -257,6 +281,40 @@ describe('render helpers', () => {
     const slot = slotsIn(html).get('hero');
     assert.equal(fragmentPath(slot, 'student'), '/f/student');
     assert.equal(fragmentPath(slot, 'nba-cards-iav'), '/fragments/pzn/home/nba-cards-iav');
+  });
+
+  test('a version builds on its base: its eyebrow, then its content under the headline', () => {
+    const base = unwrapFragment(`<div data-promo="offer:promo_1"><div class="hero"><div><div><p>Limited-Time Offer</p>
+      <h2 id="h">Get up to $600</h2><p><a href="/offer">View Offer Details</a></p></div></div></div></div>`);
+    const version = unwrapFragment(`<div data-extends="/fragments/pzn/pba-hero/prospect-pba" data-eyebrow="Flexibility for every way you bank" class="checklist">
+      <ul><li>No minimum balance</li></ul></div>`);
+    assert.deepEqual(version.meta, {
+      class: 'checklist', extends: '/fragments/pzn/pba-hero/prospect-pba', eyebrow: 'Flexibility for every way you bank',
+    });
+    const { html, meta } = extendFragment(base, version);
+    assert.match(html, /<p>Flexibility for every way you bank<\/p>\s*<h2 id="h">Get up to \$600<\/h2><ul><li>No minimum balance<\/li><\/ul><p><a href="\/offer">/);
+    assert.doesNotMatch(html, /Limited-Time Offer/);
+    assert.deepEqual(meta, { promo: 'offer:promo_1', class: 'checklist' });
+  });
+
+  test('a version without an eyebrow keeps the base\'s', () => {
+    const base = unwrapFragment('<div><p>Limited-Time Offer</p><h2>Get up to $600</h2></div>');
+    const { html } = extendFragment(base, unwrapFragment('<div data-extends="/b"><p>Clients 65+ receive a rebate</p></div>'));
+    assert.equal(html, '<p>Limited-Time Offer</p><h2>Get up to $600</h2><p>Clients 65+ receive a rebate</p>');
+  });
+
+  test('a creative\'s offer countdown rows travel with it into the slot', () => {
+    const { meta } = unwrapFragment('<div data-product="/products/snl" data-countdown="Only {days} left."><p>x</p></div>');
+    assert.deepEqual(meta, { countdown: 'Only {days} left.', product: '/products/snl' });
+  });
+
+  test('a slot tries its own variant, then the page-wide banner', () => {
+    const slot = slotsIn(html).get('hero');
+    assert.deepEqual(fragmentPaths(slot, 'hero', { '*': 'prospect-pba', hero: 'prospect-pba-mass-offer-driven' }), [
+      '/fragments/pzn/home/prospect-pba-mass-offer-driven', '/fragments/pzn/home/prospect-pba',
+    ]);
+    assert.deepEqual(fragmentPaths(slot, 'hero', { '*': 'student' }), ['/f/student']);
+    assert.deepEqual(fragmentPaths(slot, 'hero', {}), []);
   });
 
   test('a fragment keeps the section metadata the slot must carry', () => {

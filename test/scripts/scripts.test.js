@@ -104,6 +104,42 @@ describe('page analytics startup order', () => {
     ]);
   });
 
+  describe('which slots wait for Express', () => {
+    const sheet = { data: [{ page: '/bank-accounts', slot: 'hero', agent: 'a-hero' }] };
+    const held = () => [...document.querySelectorAll('[data-pzn-slot]')]
+      .filter((s) => s.classList.contains('pzn-loading')).map((s) => s.dataset.pznSlot);
+
+    beforeEach(() => {
+      global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(sheet) });
+    });
+
+    afterEach(() => {
+      delete global.fetch;
+    });
+
+    test('without the worker, slots the sheet owns show their default and the rest wait', async () => {
+      window.history.replaceState({}, '', '/bank-accounts?visitor-segment=student');
+      document.querySelector('main').innerHTML = '<div class="section" data-pzn-slot="hero"></div><div class="section" data-pzn-slot="promo"></div>';
+      await jest.isolateModulesAsync(async () => {
+        await import('../../scripts/scripts.js');
+        await flush();
+      });
+      expect(global.fetch).toHaveBeenCalledWith('/pzn-config.json');
+      expect(held()).toEqual(['promo']);
+    });
+
+    test('behind the worker, its settled slots skip the sheet and only the rest wait', async () => {
+      window.history.replaceState({}, '', '/bank-accounts?visitor-segment=student');
+      document.querySelector('main').innerHTML = '<div class="section" data-pzn-slot="hero" data-pzn-decided=""></div><div class="section" data-pzn-slot="promo"></div>';
+      await jest.isolateModulesAsync(async () => {
+        await import('../../scripts/scripts.js');
+        await flush();
+      });
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(held()).toEqual(['promo']);
+    });
+  });
+
   test('initializes context on the early personalization path without waiting for GTM', async () => {
     window.history.replaceState({}, '', '/bank-accounts?visitor-segment=student');
     document.querySelector('main').innerHTML = '<div class="section" data-pzn-slot="hero"></div>';

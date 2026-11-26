@@ -258,30 +258,38 @@ export function trackPromotion(
   });
 }
 
-export function trackHeroPromotion(block) {
-  const section = block.closest('.section');
+/**
+ * The promotion a section's `promo` (or `offer`) metadata names, as `name:id`.
+ * @returns {{id: string, name: string}|null|undefined} null when absent, undefined when malformed
+ */
+export function sectionPromotion(section) {
   const values = [section?.dataset.promo, section?.dataset.offer]
     .map((value) => value?.trim()).filter(Boolean);
-  if (!values.length) {
-    removePromotion(block);
-    return;
-  }
+  if (!values.length) return null;
   const offers = values.map((value) => {
     const separator = value.lastIndexOf(':');
     if (separator < 0 || /[\r\n]/.test(value)) return undefined;
     return promotionIdentity({ name: value.slice(0, separator), id: value.slice(separator + 1) });
   });
-  const link = block.querySelector('a.button.primary[href]:not(.footnote, sup a)');
-  if (link) promotionLinks.add(link);
   if (offers.some((offer) => !offer)
     || offers.some((offer) => offer.id !== offers[0].id || offer.name !== offers[0].name)) {
+    warn(section, 'Promotion metadata is malformed or promo/offer aliases conflict.');
+    return undefined;
+  }
+  return offers[0];
+}
+
+export function trackHeroPromotion(block) {
+  const offer = sectionPromotion(block.closest('.section'));
+  const link = block.querySelector('a.button.primary[href]:not(.footnote, sup a)');
+  if (offer !== null && link) promotionLinks.add(link);
+  if (!offer) {
     removePromotion(block);
-    warn(section, 'Hero promotion metadata is malformed or promo/offer aliases conflict.');
     return;
   }
   trackPromotion(
     block,
-    offers[0],
+    offer,
     link,
     block.querySelector('.hero-copy') || block,
     block.querySelector('.hero-media img, :scope > picture img') || null,

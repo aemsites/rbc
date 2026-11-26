@@ -3,13 +3,14 @@ import { parseTraits, signalsFor, cookieTraits } from './traits.js';
 import {
   MAPPERS, prospect, conductricsTraits, modelTraits,
 } from './mappers.js';
-import { SETTINGS, CONSENT } from './config.js';
+import { SETTINGS, CONSENT, PROSPECT_TEST_TRAIT } from './config.js';
 import { gaClientId } from './session.js';
 import {
   rulesEngine, prospectEngine, conductrics, FAILED,
 } from './clients.js';
 
 const PROSPECT = { kind: 'prospect', lob: 'prospect', audience: null };
+const PASS = ['next', 'engine', 'stop'];
 
 // keeps the cookie small: the keys the page asked for, plus the detail key an answer names
 // (`HqHFUELLCdXm: nba_cards` → `nba_cards`)
@@ -98,8 +99,11 @@ export default async function decide({
     });
     if (!missing.length) return result;
     // everything known about the visitor, so each agent's own targeting decides eligibility
+    const testArm = page.prospectTest
+      && out.strategy.find((s) => s.agent === page.prospectTest.agent)?.arm;
     const traits = [...new Set([
       ...conductricsTraits(profile), ...modelTraits(profile), ...cookieTraits(jar),
+      ...(testArm ? [`${PROSPECT_TEST_TRAIT}:${testArm}`] : []),
     ])];
     const res = await conductrics(env, budget, {
       vid, agents: missing, traits, qa, loc,
@@ -120,8 +124,8 @@ export default async function decide({
   }
 
   /** One step of RBC's prospect chain: the agent's arm, recorded, and what it asks for. */
-  async function step(test, consented) {
-    const { [test.agent]: picked } = await armsFor([test.agent], null);
+  async function step(test, consented, profile = null) {
+    const { [test.agent]: picked } = await armsFor([test.agent], profile);
     const variant = variantFor(test, picked.arm, picked.item);
     const action = (variant === 'engine' && 'engine') || variant || 'next';
     out.strategy.push({
@@ -131,13 +135,16 @@ export default async function decide({
   }
 
   /**
-   * RBC's chain for visitors nobody knows: the pure-prospect test may show a prospect banner or
-   * pass the visitor on; the gate (or an `engine` arm) sends them to the Prospect Engine.
+   * RBC's chain for visitors nobody knows: the pure-prospect test may show a prospect banner; the
+   * gate (or an `engine` arm) sends them on to the Prospect Engine, whose segment picks that
+   * banner's per-segment version.
    */
   async function runStrategy({ consented }) {
     if (!page.prospectTest && !page.prospectEngine) return PROSPECT;
     let action = toEngine && consented && page.prospectEngine ? 'engine' : null;
     if (!action) action = page.prospectTest ? await step(page.prospectTest, consented) : 'next';
+    const banner = PASS.includes(action) ? undefined : action;
+    if (banner) action = consented ? 'next' : 'stop';
     if (action === 'next' && consented && page.prospectEngine) {
       action = await step(page.prospectEngine, consented);
     }
@@ -149,11 +156,12 @@ export default async function decide({
         budget.stages.push({ name: 'prospect-engine', status: pe.status, ms: 0 });
       }
       const seg = pe.data?.xieyqfbtfmAZ;
-      return (seg && prospect(seg, {
+      const found = (seg && prospect(seg, {
         source: 'pe', att1: pe.data.xVDyzSDAiclQ, att2: pe.data.WgneDCQtAOzb, pe: pe.data,
       })) || PROSPECT;
+      return banner ? { ...found, banner } : found;
     }
-    return ['next', 'engine', 'stop'].includes(action) ? PROSPECT : { ...PROSPECT, banner: action };
+    return banner ? { ...PROSPECT, banner } : PROSPECT;
   }
 
   const overrideRegion = testing && testParam(url, 'region', 'consentregion');
@@ -215,6 +223,12 @@ export default async function decide({
         profile = { ...profile, strategy: out.strategy.map(({ status, ...s }) => s) };
         out.profileSource = 'strategy';
       }
+    }
+    // potential prospects stay in the pure-prospect test, as RBC targets it
+    if (profile.audience?.startsWith('potential_') && !profile.banner && page.prospectTest && !toEngine
+      && !out.strategy.some((s) => s.agent === page.prospectTest.agent)) {
+      const action = await step(page.prospectTest, true, profile);
+      if (!PASS.includes(action)) profile = { ...profile, banner: action };
     }
     // a past client stays marked as one after browsing moves them into a prospect experiment
     out.profile = traits.cltSeg ? { ...profile, cltSeg: true } : profile;

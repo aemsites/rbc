@@ -1,5 +1,6 @@
 import { createElement } from '../../utils/dom.js';
 import { previewVariants } from '../../utils/pzn-preview.js';
+import { ownedSlot } from '../../utils/pzn-slots.js';
 
 // each site previews on the stage worker that fronts its content, answering for the sheet's
 // `stage-agent` column (RBC's DEV agents); RBC's sites sync this code, so it picks by host
@@ -46,6 +47,8 @@ const TEMPLATE = `
       <button type="button" role="tab" id="pzn-tab-static" aria-controls="pzn-static" data-tab="static" hidden>Static</button>
       <button type="button" role="tab" id="pzn-tab-express" aria-controls="pzn-express" data-tab="express" hidden>Express</button>
     </div>
+    <label class="pzn-date">Preview date <input type="date" name="preview-date"></label>
+    <p class="pzn-hint pzn-date-hint">Shows offer countdowns as on this day; empty is today. Used by Static and Server side.</p>
     <div class="pzn-server" id="pzn-server" role="tabpanel" aria-labelledby="pzn-tab-server" hidden>
       <form class="pzn-form">
         <fieldset>
@@ -142,6 +145,8 @@ let rows = [];
 let lastDecision = '';
 
 const find = (name) => root.querySelector(`.pzn-${name}`);
+// the day offer countdowns are shown as of (`?countdown-date`, utils/offers.js); empty is today
+const previewDate = () => root.querySelector('[name="preview-date"]')?.value || '';
 const field = () => find('form').elements;
 /** The panel's message line; `tone` is busy or error, or nothing for plain information. */
 const status = (message, tone = '') => {
@@ -256,6 +261,7 @@ function workerUrl({
     ...(quebec ? [['pzn-region', 'QC']] : []),
     ...(ip && !audience && hasEngine() ? [['pzn-ip', ip]] : []),
     ...(variant ? [['c-conductrics-preview', btoa(variant)]] : []),
+    ...(previewDate() ? [['countdown-date', previewDate()]] : []),
   ];
   return `${WORKER}${path}?${readableQuery(entries)}`;
 }
@@ -616,10 +622,11 @@ function expressForced() {
   }
 }
 
-/** This tab's URL with `key` set to `value`, other params kept. */
-function hereWith(key, value) {
-  const params = [...new URLSearchParams(window.location.search)].filter(([k]) => k !== key);
-  return `${window.location.pathname}?${readableQuery([...params, [key, value]])}${window.location.hash}`;
+/** This tab's URL with each key set to its value (or dropped when empty), other params kept. */
+function hereWith(changes) {
+  const params = [...new URLSearchParams(window.location.search)].filter(([k]) => !(k in changes));
+  const set = Object.entries(changes).filter(([, value]) => value);
+  return `${window.location.pathname}?${readableQuery([...params, ...set])}${window.location.hash}`;
 }
 
 function showExpressStatus() {
@@ -679,8 +686,12 @@ function renderStatic() {
     [select.dataset.slot, select],
   )));
   const picked = () => selects.filter((s) => s.value).map((s) => `${s.dataset.slot}:${s.value}`).join(',');
-  const update = () => { show.href = picked() ? hereWith('pzn-variant', picked()) : '#'; };
+  const update = () => {
+    show.href = picked() || previewDate()
+      ? hereWith({ 'pzn-variant': picked(), 'countdown-date': previewDate() }) : '#';
+  };
   selects.forEach((select) => select.addEventListener('change', update));
+  root.querySelector('[name="preview-date"]').addEventListener('change', update);
   inert(show);
   root.querySelector('[name="static-clear"]').addEventListener('click', () => {
     const url = new URL(window.location.href);
@@ -693,12 +704,13 @@ function renderStatic() {
 
 /**
  * Express: forces a Conductrics arm for experiences its browser script decides on this page. It
- * can only fill slots that name their fragments (`utils/pzn.js`), and only on pages the worker
- * leaves alone: on a page in `/pzn-config` the worker marks every slot decided, so Express is
- * ignored there.
+ * can only fill slots the sheet doesn't give the worker, through their `pzn-<variant>` rows or
+ * `pzn-fragments` folder (`utils/pzn.js`).
  */
 function renderExpress() {
-  if (rows.length || !pageSlots().some((slot) => Object.keys(slot.variants).length)) return false;
+  const owned = new Set(rows.map((row) => ownedSlot(row.slot)));
+  if (!pageSlots().some((slot) => !owned.has(slot.name)
+    && (slot.folder || Object.keys(slot.variants).length))) return false;
   const agent = root.querySelector('[name="express-agent"]');
   const arm = root.querySelector('[name="express-arm"]');
   const force = find('express-preview');
@@ -707,7 +719,7 @@ function renderExpress() {
   arm.value = forcedArm;
   const update = () => {
     const [a, b] = [agent.value.trim(), arm.value.trim().toUpperCase()];
-    force.href = a && b ? hereWith('c-conductrics-preview', btoa(`${a}:${b}`)) : '#';
+    force.href = a && b ? hereWith({ 'c-conductrics-preview': btoa(`${a}:${b}`) }) : '#';
   };
   [agent, arm].forEach((input) => input.addEventListener('input', update));
   inert(force);
@@ -912,6 +924,9 @@ export default function toggle() {
   root = host.attachShadow({ mode: 'open' });
   root.innerHTML = TEMPLATE;
   if (readState().minimized) host.setAttribute('data-minimized', '');
+  const date = root.querySelector('[name="preview-date"]');
+  date.value = new URLSearchParams(window.location.search).get('countdown-date') || readState().previewDate || '';
+  date.addEventListener('change', () => saveState({ ...readState(), previewDate: date.value }));
   setTheme(savedTheme());
   root.querySelector('[name="minimize"]').addEventListener('click', () => minimize(true));
   root.querySelector('[name="expand"]').addEventListener('click', () => minimize(false));

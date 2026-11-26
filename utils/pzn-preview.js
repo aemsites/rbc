@@ -1,5 +1,7 @@
+import { fragmentPath } from './pzn-slots.js';
+
 // section metadata a variant fragment brings along, as pzn-worker/src/render.js carries it
-const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background'];
+const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background', 'offer-ends', 'countdown', 'product'];
 const PANEL_OPEN = 'pzn-preview-open';
 
 /** `?pzn-variant=hero:student,tab:student` → Map; `*` fills every slot (the prospect banner). */
@@ -11,12 +13,6 @@ export function previewVariants(params) {
       return [slot.trim(), rest.join(':').trim()];
     })
     .filter(([slot, variant]) => slot && variant));
-}
-
-export function fragmentPath(section, variant) {
-  const folder = section.dataset.pznFragments?.trim().replace(/\/$/, '');
-  return section.getAttribute(`data-pzn-${variant}`)?.trim()
-    || (folder ? `${folder}/${variant}` : null);
 }
 
 // the tab a key opens, from the raw tabs block, as tabs.js reads it: a link names the tab and the
@@ -45,15 +41,35 @@ function preselectTab(main, key) {
   });
 }
 
-async function inline(section, path) {
+async function plain(path) {
   const res = await fetch(`${path}.plain.html`);
-  if (!res.ok) {
-    section.dataset.pznMissing = path;
+  if (!res.ok) return null;
+  return new DOMParser().parseFromString(await res.text(), 'text/html').body.firstElementChild;
+}
+
+/** A version that `extends` a base creative, built as the worker builds it. */
+export function extendVersion(base, version) {
+  const heading = base.querySelector('h1, h2, h3, h4, h5, h6');
+  const label = heading?.previousElementSibling;
+  if (version.dataset.eyebrow && label?.matches('p')) label.textContent = version.dataset.eyebrow;
+  heading?.after(...version.childNodes);
+  base.className = [base.className, version.className].filter(Boolean).join(' ');
+  CARRIED.forEach((name) => {
+    const value = version.getAttribute(`data-${name}`);
+    if (value !== null) base.setAttribute(`data-${name}`, value);
+  });
+  return base;
+}
+
+async function inline(section, path) {
+  let wrapper = await plain(path);
+  const basePath = wrapper?.dataset.extends;
+  const base = basePath?.startsWith('/') ? await plain(basePath) : null;
+  if (!wrapper || (basePath && !base)) {
+    section.dataset.pznMissing = basePath && wrapper ? basePath : path;
     return;
   }
-  const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-  const wrapper = doc.body.firstElementChild;
-  if (!wrapper) return;
+  if (base) wrapper = extendVersion(base, wrapper);
   section.replaceChildren(...wrapper.childNodes);
   section.dataset.pznApplied = path;
   CARRIED.forEach((name) => {

@@ -385,6 +385,25 @@ test('warns when the sheet targets a slot the page doesn\'t have', async () => {
   }
 });
 
+test('offers Express on a page in the sheet when a slot is left to Express', async () => {
+  window.history.replaceState({}, '', '/personal');
+  document.body.innerHTML = '<main><div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles"></div><div data-pzn-slot="promo" data-pzn-fragments="/fragments/pzn/promo"></div></main>';
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    // tiles is the sheet's, but promo isn't, so Express can fill it
+    expect([...root.querySelectorAll('[role="tab"]')].filter((tab) => !tab.hidden).map((tab) => tab.dataset.tab))
+      .toEqual(['server', 'static', 'express']);
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
 test('offers a folder slot every fragment name the sheet can produce, to show without the worker', async () => {
   window.history.replaceState({}, '', '/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles"></div></main>';
@@ -407,6 +426,39 @@ test('offers a folder slot every fragment name the sheet can produce, to show wi
     tiles.value = 'student-offer-driven';
     tiles.dispatchEvent(new Event('change'));
     expect(root.querySelector('.pzn-static-show').getAttribute('href')).toBe('/personal?pzn-variant=tiles:student-offer-driven');
+    expect(toggle()).toBe(false);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('a preview date reaches Static and Server side, and starts from the page\'s own', async () => {
+  window.history.replaceState({}, '', '/personal?countdown-date=2027-02-27');
+  document.body.innerHTML = '<main><div data-pzn-slot="hero" data-pzn-hisa="/fragments/hisa"></div></main>';
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
+  try {
+    const { default: toggle } = await import('../../../tools/pzn-preview/pzn-preview.js');
+    expect(toggle()).toBe(true);
+    await flush();
+    const root = document.getElementById('pzn-preview').shadowRoot;
+    const date = root.querySelector('[name="preview-date"]');
+    expect(date.value).toBe('2027-02-27');
+    expect((await previewOnStage(root)).searchParams.get('countdown-date')).toBe('2027-02-27');
+
+    root.querySelector('[data-tab="static"]').click();
+    const show = () => root.querySelector('.pzn-static-show').getAttribute('href');
+    date.value = '2027-03-01';
+    date.dispatchEvent(new Event('change'));
+    // a date alone is worth showing; picking a fragment keeps it
+    expect(show()).toBe('/personal?countdown-date=2027-03-01');
+    const hero = root.querySelector('.pzn-static-slots select');
+    hero.value = 'hisa';
+    hero.dispatchEvent(new Event('change'));
+    expect(show()).toBe('/personal?pzn-variant=hero:hisa&countdown-date=2027-03-01');
+    date.value = '';
+    date.dispatchEvent(new Event('change'));
+    expect(show()).toBe('/personal?pzn-variant=hero:hisa');
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;
