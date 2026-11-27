@@ -1,12 +1,13 @@
 import { getMetadata } from '../scripts/aem.js';
 import { createElement } from './dom.js';
+import { marketRoot } from './locale.js';
 import fetchLocalPlaceholders, { SHEETS } from './placeholders.js';
 
 let tooltips;
 let count = 0;
 
 function fetchTooltips() {
-  tooltips = tooltips || fetch('/tooltips.json')
+  tooltips = tooltips || fetch(`${marketRoot()}/tooltips.json`)
     .then((resp) => (resp.ok ? resp.json() : {}))
     .then((json) => {
       const rows = Array.isArray(json.data)

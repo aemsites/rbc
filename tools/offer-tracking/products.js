@@ -1,6 +1,7 @@
 import offerExpired from '../../utils/offers.js';
 
-export const INDEX_PATH = '/products/query-index.json';
+export const INDEX_PATH = '/ca/products/query-index.json';
+const LANGUAGES = { fr: 'fr', 'zh-hans': 'sc', 'zh-hant': 'tc' };
 
 const OFFER_FIELDS = ['offerId', 'offerName', 'offerHeadline', 'offerBadge', 'offerEyebrow',
   'offerStartDate', 'offerEndDate', 'offerConditions', 'offerDetailsUrl'];
@@ -8,8 +9,7 @@ const PRODUCT_FIELDS = ['name', 'shortName', 'productCode', 'category', 'categor
   'persona', 'variantOf', 'sortOrder', 'tagline'];
 
 export function languageForPath(path = '') {
-  const prefix = path.split('/')[1];
-  return ['fr', 'sc', 'tc'].includes(prefix) ? prefix : 'en';
+  return LANGUAGES[path.split('/')[2]] || 'en';
 }
 
 export function siteOrigin(context) {
@@ -27,7 +27,7 @@ export function catalogOrigin(context) {
 }
 
 function validateProductPath(path) {
-  if (typeof path !== 'string' || !/^\/(?:(?:fr|sc|tc)\/)?products\/[a-zA-Z0-9_./-]+$/.test(path)
+  if (typeof path !== 'string' || !/^\/ca\/(?:en|fr|zh-hans|zh-hant)\/products\/[a-zA-Z0-9_./-]+$/.test(path)
     || path.includes('//') || path.endsWith('/') || path.split('/').some((part) => part === '.' || part === '..')) {
     throw new Error('Invalid product path.');
   }

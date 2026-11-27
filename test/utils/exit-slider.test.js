@@ -5,7 +5,6 @@ import showExitSlider, { overlayPath } from '../../utils/exit-slider.js';
 
 jest.mock('../../blocks/fragment/fragment.js', () => ({ loadFragment: jest.fn() }));
 jest.mock('../../utils/products.js', () => ({
-  ROOTS: { 'fr-CA': '/fr/' },
   getProduct: jest.fn(async (ref) => (ref === '/products/signature-no-limit'
     ? {
       productCode: 'SNL', name: 'Signature No Limit', category: 'chequing', offerEndDate: '2027-03-01',
@@ -39,15 +38,15 @@ beforeEach(() => {
 });
 
 test('the variant\'s fragment is in the page\'s language', () => {
-  expect(overlayPath('student')).toBe('/fragments/pzn/exit-intent/student');
+  expect(overlayPath('student')).toBe('/ca/en/fragments/pzn/exit-intent/student');
   getMetadata.mockImplementationOnce((key) => (key === 'lang' ? 'fr-CA' : null));
-  expect(overlayPath('student')).toBe('/fr/fragments/pzn/exit-intent/student');
+  expect(overlayPath('student')).toBe('/ca/fr/fragments/pzn/exit-intent/student');
 });
 
 test('shows the fragment as an open tray: image, copy, link and close', async () => {
   loadFragment.mockResolvedValue(variant());
   await showExitSlider('student');
-  expect(loadFragment).toHaveBeenCalledWith('/fragments/pzn/exit-intent/student');
+  expect(loadFragment).toHaveBeenCalledWith('/ca/en/fragments/pzn/exit-intent/student');
   expect([...tray().querySelector('.exit-slider-inner').children].map((e) => e.className)).toEqual([
     'exit-slider-media', 'exit-slider-content', 'exit-slider-cta', 'exit-slider-close',
   ]);
@@ -109,10 +108,10 @@ test('close slides the tray away and removes it', async () => {
 });
 
 test('another tactic\'s slider loads from its own folder and names its events after it', async () => {
-  expect(overlayPath('mass', 'abandoned-application')).toBe('/fragments/pzn/abandoned-application/mass');
+  expect(overlayPath('mass', 'abandoned-application')).toBe('/ca/en/fragments/pzn/abandoned-application/mass');
   loadFragment.mockResolvedValue(variant({ product: '/products/signature-no-limit' }));
   await showExitSlider('mass', 'abandoned-application');
-  expect(loadFragment).toHaveBeenCalledWith('/fragments/pzn/abandoned-application/mass');
+  expect(loadFragment).toHaveBeenCalledWith('/ca/en/fragments/pzn/abandoned-application/mass');
   expect(trackProduct).toHaveBeenCalledWith(tray(), expect.anything(), { list: tray(), listTitle: 'abandoned-application' });
   expect(tray().dataset.blockName).toBe('abandoned-application');
   tray().querySelector('.exit-slider-close').click();

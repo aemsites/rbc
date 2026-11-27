@@ -67,12 +67,12 @@ describe('footer decorate', () => {
     const block = document.createElement('div');
     await decorate(block);
     expect(loadFragment).toHaveBeenCalledTimes(1);
-    expect(loadFragment).toHaveBeenCalledWith('/footer');
+    expect(loadFragment).toHaveBeenCalledWith('/ca/en/footer');
   });
 
   test.each([
-    ['en-CA', '/footer'],
-    ['fr-CA', '/fr/footer'],
+    ['en-CA', '/ca/en/footer'],
+    ['fr-CA', '/ca/fr/footer'],
   ])('campaign footer retains legal content without blue columns in %s', async (lang, path) => {
     getMetadata.mockImplementation((key) => ({ footer: 'campaign', lang }[key] || null));
     const copyright = document.createElement('p');
@@ -101,17 +101,17 @@ describe('footer decorate', () => {
 
   // ── bar path selection ─────────────────────────────────────────────────────
 
-  test('uses /footer as bar path for en-CA (not in BAR_BY_LANG)', async () => {
+  test('uses /ca/en/footer as bar path for en-CA', async () => {
     const block = document.createElement('div');
     await decorate(block);
-    expect(loadFragment).toHaveBeenCalledWith('/footer');
+    expect(loadFragment).toHaveBeenCalledWith('/ca/en/footer');
   });
 
-  test('uses /fr/footer as bar path when lang metadata is fr-CA', async () => {
+  test('uses /ca/fr/footer as bar path when lang metadata is fr-CA', async () => {
     getMetadata.mockImplementation((key) => (key === 'lang' ? 'fr-CA' : null));
     const block = document.createElement('div');
     await decorate(block);
-    expect(loadFragment).toHaveBeenCalledWith('/fr/footer');
+    expect(loadFragment).toHaveBeenCalledWith('/ca/fr/footer');
   });
 
   test('falls back to document.documentElement.lang when getMetadata("lang") is null', async () => {
@@ -119,7 +119,7 @@ describe('footer decorate', () => {
     document.documentElement.lang = 'fr-CA';
     const block = document.createElement('div');
     await decorate(block);
-    expect(loadFragment).toHaveBeenCalledWith('/fr/footer');
+    expect(loadFragment).toHaveBeenCalledWith('/ca/fr/footer');
   });
 
   // ── buildBar ───────────────────────────────────────────────────────────────

@@ -1,8 +1,7 @@
 import { getMetadata } from '../../scripts/aem.js';
 import { loadFragment } from '../fragment/fragment.js';
 import { createElement as el } from '../../utils/dom.js';
-
-const BAR_BY_LANG = { 'fr-CA': '/fr/footer' };
+import { chromeRoot } from '../../utils/locale.js';
 
 const SOCIAL_NAMES = {
   linkedin: 'LinkedIn',
@@ -96,8 +95,7 @@ export default async function decorate(block) {
     if (columns) block.append(band('footer-columns-band', columns));
   }
 
-  const barPath = BAR_BY_LANG[getMetadata('lang') || document.documentElement.lang] || '/footer';
-  const barFragment = await loadFooterFragment(barPath);
+  const barFragment = await loadFooterFragment(`${chromeRoot()}/footer`);
   const bar = barFragment && buildBar(barFragment);
   if (bar) block.append(band('footer-bar-band', bar));
 }

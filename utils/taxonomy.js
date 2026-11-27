@@ -1,8 +1,6 @@
 import { getMetadata } from '../scripts/aem.js';
+import { marketRoot } from './locale.js';
 import { SHEETS } from './placeholders.js';
-
-// the sheet the DA Tags plugin (adobe-rnd/aem-apps tools/plugins/tags) reads its choices from
-const TAXONOMY_PATH = '/taxonomy.json';
 
 let taxonomy;
 
@@ -14,7 +12,8 @@ let taxonomy;
  * @returns {Promise<object[]>} the tag rows, each with its `namespace` and `path`
  */
 export function fetchTaxonomy() {
-  taxonomy = taxonomy || fetch(TAXONOMY_PATH)
+  // the sheet the DA Tags plugin (adobe-rnd/aem-apps tools/plugins/tags) reads its choices from
+  taxonomy = taxonomy || fetch(`${marketRoot()}/taxonomy.json`)
     .then((resp) => (resp.ok ? resp.json() : {}))
     .then((json) => {
       const rows = Array.isArray(json.data) ? json.data : json.data?.data || [];

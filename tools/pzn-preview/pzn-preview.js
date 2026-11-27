@@ -136,7 +136,7 @@ const onPage = (slot) => RESERVED.includes(slot)
 
 const canonical = (value) => String(value || '').trim().replace(/(.)\/$/, '$1');
 const path = canonical(window.location.pathname);
-const homepage = /^(\/fr)?\/personal$/.test(path);
+const homepage = /^\/ca\/(?:en|fr)\/personal$/.test(path);
 
 let host;
 let root;

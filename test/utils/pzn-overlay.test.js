@@ -6,7 +6,7 @@ jest.mock('../../utils/exit-slider.js', () => {
   const actual = jest.requireActual('../../utils/exit-slider.js');
   return { __esModule: true, default: jest.fn(), overlayPath: actual.overlayPath };
 });
-jest.mock('../../utils/products.js', () => ({ ROOTS: { 'fr-CA': '/fr/' }, getProduct: jest.fn() }));
+jest.mock('../../utils/products.js', () => ({ getProduct: jest.fn() }));
 
 const flush = () => new Promise((resolve) => { jest.requireActual('timers').setImmediate(resolve); });
 
@@ -38,12 +38,12 @@ test('a modal opens from the modals folder in the page\'s language, once per pag
   await showOverlay({ type: 'modal', variant: 'student-check' });
   await showOverlay({ type: 'modal', variant: 'student-check' });
   expect(openModal).toHaveBeenCalledTimes(1);
-  expect(openModal).toHaveBeenCalledWith('/fragments/pzn/modals/student-check');
-  expect(window.dataLayer).toContainEqual({ event: 'pzn_overlay', pznOverlay: 'modal', pznFragment: '/fragments/pzn/modals/student-check' });
+  expect(openModal).toHaveBeenCalledWith('/ca/en/fragments/pzn/modals/student-check');
+  expect(window.dataLayer).toContainEqual({ event: 'pzn_overlay', pznOverlay: 'modal', pznFragment: '/ca/en/fragments/pzn/modals/student-check' });
 
   getMetadata.mockImplementation((key) => (key === 'lang' ? 'fr-CA' : null));
   await showOverlay({ type: 'modal', tactic: 'other-modals', variant: 'student-check' });
-  expect(openModal).toHaveBeenLastCalledWith('/fr/fragments/pzn/other-modals/student-check');
+  expect(openModal).toHaveBeenLastCalledWith('/ca/fr/fragments/pzn/other-modals/student-check');
   getMetadata.mockImplementation(() => null);
 });
 

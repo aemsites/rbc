@@ -9,8 +9,8 @@ describe('DA site context', () => {
     [{ org: 'royal-bank', repo: 'banking' }, 'https://main--banking--royal-bank.aem.live'],
   ])('uses the editor site for product links: %j', (context, origin) => {
     expect(siteOrigin(context)).toBe(origin);
-    expect(productURL('/fr/products/advantage-banking', siteOrigin(context)))
-      .toBe(`${origin}/fr/products/advantage-banking`);
+    expect(productURL('/ca/fr/products/advantage-banking', siteOrigin(context)))
+      .toBe(`${origin}/ca/fr/products/advantage-banking`);
     expect(catalogOrigin(context)).toBe(origin.replace('.aem.live', '.preview.da.live'));
   });
 
@@ -27,8 +27,8 @@ describe('DA site context', () => {
 
   test.each([
     '/products/../other', '//other.test/products/account', 'https://other.test/products/account',
-    '/sc/products/../other', '/tc/products/./account', '/sc/products//account',
-    '/tc/products/account/', '/es/products/account',
+    '/ca/zh-hans/products/../other', '/ca/zh-hant/products/./account', '/ca/zh-hans/products//account',
+    '/ca/zh-hant/products/account/', '/ca/es/products/account',
   ])(
     'preserves product-path validation: %s',
     (path) => {
@@ -40,10 +40,10 @@ describe('DA site context', () => {
 
 describe('product languages', () => {
   const paths = [
-    ['/products/account', 'en'],
-    ['/fr/products/account', 'fr'],
-    ['/sc/products/account', 'sc'],
-    ['/tc/products/account', 'tc'],
+    ['/ca/en/products/account', 'en'],
+    ['/ca/fr/products/account', 'fr'],
+    ['/ca/zh-hans/products/account', 'sc'],
+    ['/ca/zh-hant/products/account', 'tc'],
   ];
   const rows = paths.map(([path, language]) => ({
     path,
@@ -67,13 +67,13 @@ describe('product languages', () => {
   });
 
   test.each([
-    ['sc', 'zh-Hans'],
-    ['tc', 'zh-Hant'],
-  ])('sorts %s products using the %s locale', (language, locale) => {
+    ['sc', 'zh-hans', 'zh-Hans'],
+    ['tc', 'zh-hant', 'zh-Hant'],
+  ])('sorts %s products under %s using the %s locale', (language, folder, locale) => {
     const compare = jest.spyOn(String.prototype, 'localeCompare');
     const products = [
-      normalizeProduct({ path: `/${language}/products/one`, name: 'One' }),
-      normalizeProduct({ path: `/${language}/products/two`, name: 'Two' }),
+      normalizeProduct({ path: `/ca/${folder}/products/one`, name: 'One' }),
+      normalizeProduct({ path: `/ca/${folder}/products/two`, name: 'Two' }),
     ];
     expect(matchingItems(products, { language })).toHaveLength(2);
     expect(compare).toHaveBeenCalledWith(expect.any(String), locale);
@@ -89,19 +89,19 @@ describe('product languages', () => {
   });
 
   test.each([0, 10, 22])('accepts numeric sortOrder %s without losing sort priority', (sortOrder) => {
-    const product = normalizeProduct({ path: '/sc/products/account', sortOrder });
+    const product = normalizeProduct({ path: '/ca/zh-hans/products/account', sortOrder });
     expect(product.sortOrder).toBe(String(sortOrder));
     const items = matchingItems([
       product,
-      normalizeProduct({ path: '/sc/products/first', sortOrder: -1 }),
+      normalizeProduct({ path: '/ca/zh-hans/products/first', sortOrder: -1 }),
     ], { language: 'sc' });
     expect(items.map((item) => item.product.path)).toEqual([
-      '/sc/products/first', '/sc/products/account',
+      '/ca/zh-hans/products/first', '/ca/zh-hans/products/account',
     ]);
   });
 
   test.each([NaN, Infinity, -Infinity])('rejects non-finite numeric sortOrder %s', (sortOrder) => {
-    expect(() => normalizeProduct({ path: '/tc/products/account', sortOrder })).toThrow('finite');
+    expect(() => normalizeProduct({ path: '/ca/zh-hant/products/account', sortOrder })).toThrow('finite');
   });
 });
 
@@ -115,7 +115,7 @@ test.each([
 test('leaves out offers past their end date', () => {
   jest.useFakeTimers({ now: new Date('2026-10-29T03:30:00Z') });
   const row = {
-    path: '/products/advantage-banking', offerName: 'Welcome offer', offerId: 'welcome',
+    path: '/ca/en/products/advantage-banking', offerName: 'Welcome offer', offerId: 'welcome',
   };
   expect(normalizeProduct({ ...row, offerEndDate: '2026-10-27' }).offers).toEqual([]);
   expect(normalizeProduct({ ...row, offerEndDate: '2026-10-28' }).offers).toHaveLength(1);
@@ -126,7 +126,7 @@ test('leaves out offers past their end date', () => {
 test('loads every index page from the editor site and preserves offer insertion values', async () => {
   const origin = catalogOrigin({ org: 'royal-bank', repo: 'banking' });
   const row = {
-    path: '/products/advantage-banking',
+    path: '/ca/en/products/advantage-banking',
     name: 'Advantage Banking',
     offerName: 'Welcome offer',
     offerId: 'welcome',
@@ -138,13 +138,13 @@ test('loads every index page from the editor site and preserves offer insertion 
     })
     .mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ total: 2, offset: 1, data: [{ ...row, path: '/fr/products/advantage-banking' }] }),
+      json: async () => ({ total: 2, offset: 1, data: [{ ...row, path: '/ca/fr/products/advantage-banking' }] }),
     });
   const { signal } = new AbortController();
   const { products, warnings } = await loadProducts(origin, fetcher, signal);
   expect(fetcher.mock.calls).toEqual([
-    [`${origin}/products/query-index.json`, { signal, cache: 'no-store' }],
-    [`${origin}/products/query-index.json?offset=1`, { signal, cache: 'no-store' }],
+    [`${origin}/ca/products/query-index.json`, { signal, cache: 'no-store' }],
+    [`${origin}/ca/products/query-index.json?offset=1`, { signal, cache: 'no-store' }],
   ]);
   expect(products).toHaveLength(2);
   expect(warnings).toEqual([]);

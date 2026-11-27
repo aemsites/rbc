@@ -114,7 +114,7 @@ beforeEach(() => {
   applyConfig.mockImplementation(jest.requireActual('../../../scripts/config').default);
   // utils/tooltips.js caches its first /tooltips.json response for the whole file.
   global.fetch = jest.fn(async (url) => {
-    if (url === '/tooltips.json') return fetchResponse({ data: [{ Key: 'find-overdraft', Title: 'Overdraft protection', Text: 'Subject to credit approval.' }] });
+    if (url === '/ca/tooltips.json') return fetchResponse({ data: [{ Key: 'find-overdraft', Title: 'Overdraft protection', Text: 'Subject to credit approval.' }] });
     return fetchResponse(url.endsWith('.json') ? { data: [] } : response());
   });
   Element.prototype.scrollIntoView = jest.fn();
@@ -1008,7 +1008,7 @@ describe('full selector', () => {
     const cell = block.querySelector('table td');
     cell.innerHTML += '<button class="tooltip-trigger tooltip-icon" data-tooltip-key="find-overdraft" popovertarget="old-tooltip"></button><span id="old-tooltip" popover role="tooltip">Old</span>';
     global.fetch.mockImplementation(async (url) => {
-      if (url === '/tooltips.json') return fetchResponse({ data: [{ Key: 'find-overdraft', Title: 'Overdraft protection', Text: 'Subject to credit approval.' }] });
+      if (url === '/ca/tooltips.json') return fetchResponse({ data: [{ Key: 'find-overdraft', Title: 'Overdraft protection', Text: 'Subject to credit approval.' }] });
       return fetchResponse(url.endsWith('.json') ? { data: [] } : response());
     });
     await decorate(block);

@@ -146,10 +146,10 @@ describe('offerLegalPage', () => {
 describe('fetchProducts / getProduct / getProducts', () => {
   const mockData = [
     {
-      path: '/products/visa-gold', sortOrder: '2', highlights: [], fees: [], category: 'credit-card', persona: 'rewards', productCode: 'VG001', offerHeadline: 'Old deal', offerBadge: 'Old', offerEndDate: '2026-10-27',
+      path: '/ca/en/products/visa-gold', sortOrder: '2', highlights: [], fees: [], category: 'credit-card', persona: 'rewards', productCode: 'VG001', offerHeadline: 'Old deal', offerBadge: 'Old', offerEndDate: '2026-10-27',
     },
     {
-      path: '/products/smart-savings',
+      path: '/ca/en/products/smart-savings',
       sortOrder: '1',
       highlights: [],
       fees: [
@@ -165,7 +165,7 @@ describe('fetchProducts / getProduct / getProducts', () => {
       offerEndDate: '2026-10-28',
     },
     {
-      path: '/products/visa-avion', sortOrder: '3', highlights: [], fees: [], offerHeadline: 'Soon', offerStartDate: '2026-10-29',
+      path: '/ca/en/products/visa-avion', sortOrder: '3', highlights: [], fees: [], offerHeadline: 'Soon', offerStartDate: '2026-10-29',
     },
   ];
 
@@ -194,7 +194,7 @@ describe('fetchProducts / getProduct / getProducts', () => {
   test('fetchProducts drops offers whose start date is still ahead in Toronto', async () => {
     const [current, , pending] = await fetchProducts();
     expect(current.offerStartDate).toBe('2026-10-28');
-    expect(pending.path).toBe('/products/visa-avion');
+    expect(pending.path).toBe('/ca/en/products/visa-avion');
     expect(pending).not.toHaveProperty('offerHeadline');
     expect(pending).not.toHaveProperty('offerStartDate');
   });

@@ -7,9 +7,9 @@ import {
   createElement, escapeHtml, fragment, safeUrl,
 } from '../../utils/dom.js';
 import { getProduct } from '../../utils/products.js';
+import { marketRoot } from '../../utils/locale.js';
 import { resolveRefLinks } from '../../utils/footnotes.js';
 
-const SHEET = '/fragments/account-selector.json';
 const RESULT_KEYS = {
   'day-to-day-banking': 'D2D',
   'advantage-banking': 'Adv',
@@ -544,7 +544,8 @@ const SLIDER_ONLY = '[data-short], .account-selector-help, fieldset ~ fieldset, 
 async function loadCopy(block) {
   const link = [...block.querySelectorAll('a[href]')]
     .find((a) => new URL(a.href, window.location.href).pathname.endsWith('.json'));
-  const path = link ? new URL(link.href, window.location.href).pathname : SHEET;
+  const path = link ? new URL(link.href, window.location.href).pathname
+    : `${marketRoot()}/account-selector.json`;
   [...block.children].find((row) => row.contains(link))?.remove();
   const json = await fetch(path).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const tab = TABS[getMetadata('lang')] || 'data';

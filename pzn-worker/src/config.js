@@ -35,7 +35,7 @@ const FAMILIES = {
   homepage: { mapper: 'homepage', decisionLogic: 'HqHFUELLCdXm|AGrQuIjdEunH|BeIHCgQcdhxs' },
   pba: { mapper: 'pba', decisionLogic: 'AGrQuIjdEunH|pIXOKGSsEcqf' },
 };
-const familyOf = (path) => (/^(\/fr)?\/personal$/.test(path) ? FAMILIES.homepage : FAMILIES.pba);
+const familyOf = (path) => (/^\/ca\/(?:en|fr)\/personal$/.test(path) ? FAMILIES.homepage : FAMILIES.pba);
 
 // rows on these slots run RBC's prospect chain instead of filling a section
 export const PROSPECT_TEST = 'prospect-test';

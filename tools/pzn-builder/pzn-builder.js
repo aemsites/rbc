@@ -129,7 +129,7 @@ async function listBases() {
   state.pages = new Map([...listed.flat(), ...named]);
   state.pages.delete(path);
   const keep = await Promise.all([...state.pages.keys()].map(isBase));
-  const french = (p) => (p.startsWith('/fr/') ? 1 : 0);
+  const french = (p) => (p.startsWith('/ca/fr/') ? 1 : 0);
   const bases = [...state.pages.keys()].filter((_, i) => keep[i])
     .sort((a, b) => french(a) - french(b) || a.localeCompare(b));
   // grouped by folder path, so French heroes don't merge into their English namesakes
@@ -179,7 +179,7 @@ async function init() {
     await listBases();
     followBase();
     const params = new URLSearchParams({
-      path: find('page').value, lang: state.context.path.startsWith('/fr/') ? 'fr' : 'en',
+      path: find('page').value, lang: state.context.path.startsWith('/ca/fr/') ? 'fr' : 'en',
     });
     find('frame').addEventListener('load', () => schedule(), { once: true });
     find('frame').src = `./preview.html?${params}`;

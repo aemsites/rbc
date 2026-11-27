@@ -18,8 +18,8 @@ export const WORKBOOK = sheet([
   row('/bank-accounts/chequing-accounts', 'hero', 'a-student', { audience: 'student', variants: 'B: student' }),
   row('/bank-accounts/chequing-accounts', 'hero', 'a-p-newcomer', { audience: 'prospect_newcomer, potential_newcomer', variants: 'B: newcomer' }),
   row('/fr/comptes-bancaires/comptes-de-cheques', 'prospect-test', 'a-pure', { variants: 'B: prospect, C: prospect' }),
-  row('/personal', 'prospect-test', 'a-pure-home', { variants: 'B: prospect, C: prospect' }),
-  row('/personal', 'hero', 'a-cards', { audience: 'nba_cards', variants: 'B: nba-cards-{pid}' }),
+  row('/ca/en/personal', 'prospect-test', 'a-pure-home', { variants: 'B: prospect, C: prospect' }),
+  row('/ca/en/personal', 'hero', 'a-cards', { audience: 'nba_cards', variants: 'B: nba-cards-{pid}' }),
   row('/bank-accounts/savings-accounts', 'hero', 'a-savings', { variants: 'B: hisa, D: d2d' }),
   row('/bank-accounts/savings-accounts', 'hero', 'a-named'),
 ]);

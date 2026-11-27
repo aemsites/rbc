@@ -1367,7 +1367,7 @@ async function renderMore({ nav = navWithAdvice(), more = buildMoreFragment(), m
   };
   getMetadata.mockImplementation((k) => metadata[k] ?? null);
   loadFragment.mockImplementation(async (path) => ({
-    '/nav': nav, '/section-nav': buildSectionFragment(), '/more': more,
+    '/ca/en/nav': nav, '/section-nav': buildSectionFragment(), '/more': more,
   }[path] ?? null));
   const block = document.createElement('div');
   document.body.append(block);
@@ -1468,7 +1468,7 @@ describe('more services menu', () => {
   test('ordinary pages without more-nav keep their section and mobile menus unchanged', async () => {
     getMetadata.mockImplementation((k) => ({ header: 'no-main-menu', 'section-nav': '/section-nav' }[k] ?? null));
     loadFragment.mockImplementation(async (path) => ({
-      '/nav': navWithAdvice(), '/section-nav': buildSectionFragment(),
+      '/ca/en/nav': navWithAdvice(), '/section-nav': buildSectionFragment(),
     }[path] ?? null));
     const block = document.createElement('div');
     await decorate(block);
