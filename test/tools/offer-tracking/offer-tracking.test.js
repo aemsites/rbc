@@ -4,7 +4,7 @@ import { join } from 'path';
 jest.mock('https://da.live/nx/utils/sdk.js', () => ({
   __esModule: true,
   default: Promise.resolve({
-    context: { org: 'royal-bank', repo: 'banking', path: '/fr/bank-accounts' },
+    context: { org: 'royal-bank', repo: 'banking', path: '/ca/fr/personal/comptes-bancaires' },
     actions: { sendHTML: jest.fn(), sendText: jest.fn() },
   }),
 }), { virtual: true });
@@ -30,7 +30,7 @@ function enterOffer(name, id) {
   find('offer-id').dispatchEvent(new Event('input'));
 }
 
-async function openPicker(path = '/fr/bank-accounts') {
+async function openPicker(path = '/ca/fr/personal/comptes-bancaires') {
   jest.resetModules();
   const html = readFileSync(join(__dirname, '../../../tools/offer-tracking/offer-tracking.html'), 'utf8');
   const { body } = new DOMParser().parseFromString(html, 'text/html');
@@ -40,7 +40,7 @@ async function openPicker(path = '/fr/bank-accounts') {
   global.fetch = jest.fn().mockResolvedValue({
     ok: true,
     json: async () => ({
-      data: ['', '/fr', '/sc', '/tc'].map((prefix) => ({
+      data: ['/ca/en', '/ca/fr', '/ca/zh-hans', '/ca/zh-hant'].map((prefix) => ({
         path: `${prefix}/products/advantage-banking`,
         name: 'Site-specific account',
         offerName: 'Site-specific offer',
@@ -71,13 +71,14 @@ test.each([
   ['sc', 'Simplified Chinese'],
   ['tc', 'Traditional Chinese'],
 ])('uses the %s editor language for product and offer insertion', async (language, label) => {
-  await openPicker(`/${language}/bank-accounts`);
+  const folders = { sc: 'zh-hans', tc: 'zh-hant' };
+  await openPicker(`/ca/${folders[language]}/personal/new-to-canada`);
   expect(find('language').value).toBe(language);
   expect(find('language').items.find(({ value }) => value === language).label).toBe(label);
   expect(find('warnings').hidden).toBe(true);
   expect(document.querySelectorAll('.picker-list button')).toHaveLength(1);
   expect(document.querySelector('.picker-list button').textContent)
-    .toContain(`/${language}/products/advantage-banking`);
+    .toContain(`/ca/${folders[language]}/products/advantage-banking`);
   find('list').querySelector('button').click();
   find('insert').click();
   await tick();
@@ -87,7 +88,7 @@ test.each([
   find('language').dispatchEvent(new Event('change'));
   expect(find('insert').disabled).toBe(true);
   expect(document.querySelector('.picker-list button').textContent)
-    .toContain(`/${otherLanguage}/products/advantage-banking`);
+    .toContain(`/ca/${folders[otherLanguage]}/products/advantage-banking`);
 });
 
 test('keeps usage instructions visible for both offer sources', () => {
@@ -102,7 +103,7 @@ test('connects from another DA site and uses its catalog for offer insertion', a
   expect(find('error').hidden).toBe(true);
   expect(find('language').value).toBe('fr');
   expect(global.fetch).toHaveBeenCalledWith(
-    'https://main--banking--royal-bank.preview.da.live/products/query-index.json',
+    'https://main--banking--royal-bank.preview.da.live/ca/products/query-index.json',
     expect.objectContaining({ cache: 'no-store' }),
   );
   document.querySelector('.picker-list button').click();
@@ -175,7 +176,7 @@ test('an incomplete catalog offer does not block a valid manual offer', async ()
   global.fetch.mockResolvedValue({
     ok: true,
     json: async () => ({
-      data: [{ path: '/fr/products/advantage-banking', offerName: 'Missing ID' }],
+      data: [{ path: '/ca/fr/products/advantage-banking', offerName: 'Missing ID' }],
     }),
   });
   find('retry').click();

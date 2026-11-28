@@ -2,7 +2,8 @@
 // eslint-disable-next-line import/no-relative-packages
 import { ownedSlot } from '../../utils/pzn-slots.js';
 
-export const CONFIG_PATH = '/pzn-config.json';
+// only Canada personalizes; a second market needs the path from the request
+export const CONFIG_PATH = '/ca/pzn-config.json';
 // publishing the sheet purges its edge copy, so each isolate only keeps it briefly
 const CONFIG_TTL_MS = 10000;
 
@@ -35,7 +36,7 @@ const FAMILIES = {
   homepage: { mapper: 'homepage', decisionLogic: 'HqHFUELLCdXm|AGrQuIjdEunH|BeIHCgQcdhxs' },
   pba: { mapper: 'pba', decisionLogic: 'AGrQuIjdEunH|pIXOKGSsEcqf' },
 };
-const familyOf = (path) => (/^(\/fr)?\/personal$/.test(path) ? FAMILIES.homepage : FAMILIES.pba);
+const familyOf = (path) => (/^\/ca\/(?:en|fr)\/personal$/.test(path) ? FAMILIES.homepage : FAMILIES.pba);
 
 // rows on these slots run RBC's prospect chain instead of filling a section
 export const PROSPECT_TEST = 'prospect-test';

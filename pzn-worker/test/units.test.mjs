@@ -154,7 +154,7 @@ describe('config and signals', () => {
     assert.equal(accounts.prospectTest.agent, 'a-pure');
     assert.equal(accounts.prospectEngine.agent, 'a-gate');
     assert.deepEqual(accounts.rows.map((r) => r.slot), ['tab', 'tiles', 'hero']);
-    assert.equal(pages.get('/personal').family.mapper, 'homepage');
+    assert.equal(pages.get('/ca/en/personal').family.mapper, 'homepage');
     assert.equal(pages.get('/fr/comptes-bancaires/comptes-de-cheques').prospectEngine, null);
     assert.deepEqual(pages.get('/bank-accounts/savings-accounts').rows[0].audiences, []);
     assert.deepEqual(pages.get('/bank-accounts/chequing-accounts').rows.find((r) => r.agent === 'a-p-newcomer').audiences, ['prospect_newcomer', 'potential_newcomer']);
@@ -178,12 +178,12 @@ describe('config and signals', () => {
       data: [
         { page: '/a', slot: 'hero', agent: 'a-1', 'decision-keys': 'newKey | AGrQuIjdEunH' },
         { page: '/b', slot: 'hero', agent: 'a-2', 'decision-keys': 'otherKey' },
-        { page: '/personal', slot: 'hero', agent: 'a-3' },
+        { page: '/ca/en/personal', slot: 'hero', agent: 'a-3' },
       ],
     });
     assert.equal(pages.get('/a').decisionLogic, 'AGrQuIjdEunH|pIXOKGSsEcqf|newKey|otherKey');
     assert.equal(pages.get('/b').decisionLogic, pages.get('/a').decisionLogic);
-    assert.equal(pages.get('/personal').decisionLogic, 'HqHFUELLCdXm|AGrQuIjdEunH|BeIHCgQcdhxs');
+    assert.equal(pages.get('/ca/en/personal').decisionLogic, 'HqHFUELLCdXm|AGrQuIjdEunH|BeIHCgQcdhxs');
   });
 
   test('a deployment reads its own agent column', () => {

@@ -6,7 +6,7 @@ the panel remembers the last one picked for the session.
 
 | Tab | Answers | Works on |
 |---|---|---|
-| **Server side** | What does the worker decide for this visitor? | Sites with a stage worker, on pages in `/pzn-config` |
+| **Server side** | What does the worker decide for this visitor? | Sites with a stage worker, on pages in `/ca/pzn-config` |
 | **Static** | What does this fragment look like here? | Any page with a slot or section tabs, including branch URLs and localhost |
 | **Express** | Does this Conductrics arm fire the right fragment? | Pages with a slot the sheet doesn't give the worker, where RBC's Express agents run |
 
@@ -37,7 +37,7 @@ never needs to change it:
 
 Add a row to `WORKERS` in `pzn-preview.js` when a site gets a stage worker.
 
-- **Audience**: one of the page's audiences from `/pzn-config`, grouped as existing clients,
+- **Audience**: one of the page's audiences from `/ca/pzn-config`, grouped as existing clients,
   confirmed prospects (asked as `student`) and potential prospects (asked as `student-p`, as the
   Prospect Engine would say), or a Quebec visitor. The panel
   asks the preview worker what that visitor gets with the sheet's `stage-agent` agents, shows why
@@ -76,7 +76,7 @@ Express would fill the slot, on branch URLs with code changes, with unpublished 
 sites with no stage worker. Audience and consent don't apply.
 
 - A picker per slot, plus one for the section tabs. A slot's options are its own `pzn-<variant>`
-  rows and, for a folder slot (`pzn-fragments`), every name `/pzn-config` can produce for it,
+  rows and, for a folder slot (`pzn-fragments`), every name `/ca/pzn-config` can produce for it,
   e.g. `senior-feature-driven` for the /bank-accounts tiles, plus the prospect test's banners.
 - **Show here** reloads this URL with them, e.g.
   `?pzn-variant=tiles:senior-feature-driven,tab:student`; **Clear** removes them. The parameter
@@ -97,7 +97,7 @@ from when `utils/pzn.js` loads. A decision that arrives later is dropped, so the
 in front of the visitor; on slow connections the script often arrives after the cap. First visits
 never wait and see the default. Slots the sheet gives the worker never wait, and Express can't fill
 them: the worker marks them decided, and without the worker (`.page`, `.live`) the page reads
-`/pzn-config` to skip them. Express fills any other slot from its `pzn-<variant>` row or its
+`/ca/pzn-config` to skip them. Express fills any other slot from its `pzn-<variant>` row or its
 `pzn-fragments` folder. It forces
 an agent's arm through Conductrics' own preview (`?c-conductrics-preview`), to check the arm fires
 the right fragment. Conductrics keeps a forced arm for the rest of the tab's session; **Clear**
@@ -127,7 +127,7 @@ event from the console.
 ## Slots on this page
 
 Each `pzn-slot` section with the fragments it names or its `pzn-fragments` folder (linked to DA),
-plus the section tabs where the worker can preselect one (a `tab` row in `/pzn-config`, or a `help-me-choose` tab for Help me choose visitors). After a Server side preview, or while
+plus the section tabs where the worker can preselect one (a `tab` row in `/ca/pzn-config`, or a `help-me-choose` tab for Help me choose visitors). After a Server side preview, or while
 Static shows something, each says what it got, or why it shows the default (no fragment for that
 variant, no matching tab). Click a slot to ring it on the page. Sheet rows for a slot the page
 doesn't have are flagged, since they never apply.

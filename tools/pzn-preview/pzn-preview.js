@@ -1,6 +1,7 @@
 import { createElement } from '../../utils/dom.js';
 import { previewVariants } from '../../utils/pzn-preview.js';
 import { ownedSlot } from '../../utils/pzn-slots.js';
+import { marketRoot } from '../../utils/locale.js';
 
 // each site previews on the stage worker that fronts its content, answering for the sheet's
 // `stage-agent` column (RBC's DEV agents); RBC's sites sync this code, so it picks by host
@@ -85,7 +86,7 @@ const TEMPLATE = `
       </section>
       <details class="pzn-agents" hidden>
         <summary>Agents on this page</summary>
-        <p class="pzn-hint">From <code>/pzn-config</code>, asked as each audience would be. <em>Not attached</em>: add the agent to Conductrics' Server-Side API deploy target. <em>Not targeted</em>: its targeting doesn't match this audience's traits.</p>
+        <p class="pzn-hint">From <code>/ca/pzn-config</code>, asked as each audience would be. <em>Not attached</em>: add the agent to Conductrics' Server-Side API deploy target. <em>Not targeted</em>: its targeting doesn't match this audience's traits.</p>
         <div class="pzn-actions">
           <button type="button" name="check-all">Check all audiences</button>
         </div>
@@ -136,7 +137,7 @@ const onPage = (slot) => RESERVED.includes(slot)
 
 const canonical = (value) => String(value || '').trim().replace(/(.)\/$/, '$1');
 const path = canonical(window.location.pathname);
-const homepage = /^(\/fr)?\/personal$/.test(path);
+const homepage = /^\/ca\/(?:en|fr)\/personal$/.test(path);
 
 let host;
 let root;
@@ -314,8 +315,9 @@ async function traceOf(url) {
 }
 
 async function loadRows() {
-  const res = await fetch('/pzn-config.json', { cache: 'no-store' });
-  if (!res.ok) throw new Error(`/pzn-config.json returned ${res.status}`);
+  const url = `${marketRoot()}/pzn-config.json`;
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`${url} returned ${res.status}`);
   const json = await res.json();
   const sheet = Array.isArray(json.data) ? json.data : json.data?.data || [];
   // a row's `page` can list several paths, e.g. a page and its French counterpart
@@ -523,7 +525,7 @@ function renderSlots(trace) {
     .filter((slot) => !onPage(slot));
   const warn = find('unslotted');
   warn.hidden = !unslotted.length;
-  warn.textContent = `/pzn-config has rows for ${unslotted.join(', ')}, but this page has no such slot, so they never apply.`;
+  warn.textContent = `/ca/pzn-config has rows for ${unslotted.join(', ')}, but this page has no such slot, so they never apply.`;
   find('slots').hidden = !slots.length && !unslotted.length;
 }
 

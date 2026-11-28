@@ -261,7 +261,7 @@ test('a 403 from the engines host is a failure, not an answer', async () => {
 });
 
 test('homepage nba_cards picks the card variant from the model output', async () => {
-  const { decision } = await run('/personal', {
+  const { decision } = await run('/ca/en/personal', {
     jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
     slots: ['hero'],
     handlers: {
@@ -319,7 +319,7 @@ test('pzn- overrides and the older names RBC\'s testing plan uses mean the same'
 });
 
 test('a model override stands in for the Rules Engine on preview deployments', async () => {
-  const { decision, calls } = await run('/personal', {
+  const { decision, calls } = await run('/ca/en/personal', {
     slots: ['hero'],
     query: '?model=HqHFUELLCdXm:nba_cards,nba_cards:MC4-IAV',
     handlers: { conductrics: conductricsAnswer({ 'a-cards': 'B' }) },
@@ -357,7 +357,7 @@ test('an arm named after its fragment is its own variant; a control name is the 
 });
 
 test('the Rules Engine answer goes to Conductrics as traits', async () => {
-  const { calls } = await run('/personal', {
+  const { calls } = await run('/ca/en/personal', {
     jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
     slots: ['hero'],
     handlers: {
@@ -369,7 +369,7 @@ test('the Rules Engine answer goes to Conductrics as traits', async () => {
 });
 
 test('a variant needing a model value the visitor lacks shows the default', async () => {
-  const { decision } = await run('/personal', {
+  const { decision } = await run('/ca/en/personal', {
     slots: ['hero'],
     query: '?model=HqHFUELLCdXm:nba_cards',
     handlers: { conductrics: conductricsAnswer({ 'a-cards': 'B' }) },
@@ -378,7 +378,7 @@ test('a variant needing a model value the visitor lacks shows the default', asyn
 });
 
 test('the session keeps the model keys the page asked for and the detail its answer names', async () => {
-  const { decision } = await run('/personal', {
+  const { decision } = await run('/ca/en/personal', {
     jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
     slots: ['hero'],
     handlers: {

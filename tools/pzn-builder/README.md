@@ -31,7 +31,7 @@ panel's Static preview the same way (`extendVersion` in `utils/pzn-preview.js`).
 ## The plugin
 
 - **Builds on** lists the heroes the worker can show: those the slots of the pages in
-  `/pzn-config` name, or that sit in their slot folders (`pzn-fragments`), grouped by folder, and
+  `/ca/pzn-config` name, or that sit in their slot folders (`pzn-fragments`), grouped by folder, and
   only full heroes (a hero block, no `extends` of its own). It opens on `prospect-pba` in the open
   fragment's folder, if there is one.
 - **Eyebrow** and **Under the headline** (one line per paragraph, or per bullet with

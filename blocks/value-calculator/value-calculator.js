@@ -2,11 +2,12 @@ import applyConfig from '../../scripts/config.js';
 import { getMetadata } from '../../scripts/aem.js';
 import { decorateIcons } from '../../scripts/scripts.js';
 import { getProduct } from '../../utils/products.js';
+import { marketRoot } from '../../utils/locale.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { footnoteSup, expandRefs, resolveRefLinks } from '../../utils/footnotes.js';
 import { createElement, escapeHtml } from '../../utils/dom.js';
 
-const SHEET = '/fragments/value-calculator.json';
+const SHEET = 'value-calculator.json';
 const TABS = { 'fr-CA': 'fr', 'zh-Hans': 'sc', 'zh-Hant': 'tc' };
 
 const TEMPLATE = `
@@ -56,7 +57,8 @@ const TEMPLATE = `
 async function loadCopy(block) {
   const link = [...block.querySelectorAll('a[href]')]
     .find((a) => new URL(a.href, window.location.href).pathname.endsWith('.json'));
-  const path = link ? new URL(link.href, window.location.href).pathname : SHEET;
+  const path = link ? new URL(link.href, window.location.href).pathname
+    : `${marketRoot()}/${SHEET}`;
   [...block.children].find((row) => row.contains(link))?.remove();
   const json = await fetch(path).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const tab = TABS[getMetadata('lang')] || 'data';

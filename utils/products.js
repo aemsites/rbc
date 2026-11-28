@@ -6,10 +6,8 @@ import offerExpired, { offerPending, longDate } from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
+import { localeRoot, marketRoot } from './locale.js';
 
-const INDEX = '/products/query-index.json';
-// one index holds every language; records live under the language root, e.g. /fr/products/
-export const ROOTS = { 'fr-CA': '/fr/', 'zh-Hans': '/sc/', 'zh-Hant': '/tc/' };
 let cache;
 
 export const keyList = (cell) => (cell?.textContent || '').split(',').map((k) => k.trim()).filter(Boolean);
@@ -49,15 +47,12 @@ function normalize(row) {
   return product;
 }
 
-function inPageLanguage(path) {
-  const root = ROOTS[getMetadata('lang')];
-  return root ? path.startsWith(root) : !Object.values(ROOTS).some((r) => path.startsWith(r));
-}
-
 export async function fetchProducts() {
-  cache = cache || fetch(INDEX)
+  // one index per market holds every language; records live under /ca/fr/products/ and so on
+  const root = `${localeRoot()}/`;
+  cache = cache || fetch(`${marketRoot()}/products/query-index.json`)
     .then((resp) => (resp.ok ? resp.json() : { data: [] }))
-    .then(({ data }) => data.filter((row) => inPageLanguage(row.path)).map(normalize)
+    .then(({ data }) => data.filter((row) => row.path.startsWith(root)).map(normalize)
       .sort((a, b) => a.sortOrder - b.sortOrder))
     .catch(() => []);
   return cache;

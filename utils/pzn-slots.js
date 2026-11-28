@@ -7,7 +7,7 @@ const canonical = (path) => path.replace(/(.)\/$/, '$1');
 const BANNER_ROWS = ['prospect-test', 'prospect-engine'];
 
 /**
- * The page slot a `/pzn-config` row's `slot` column gives the worker.
+ * The page slot a `/ca/pzn-config` row's `slot` column gives the worker.
  * @param {string} slot the row's slot column
  * @returns {string} the section's `pzn-slot` name
  */
@@ -17,7 +17,7 @@ export function ownedSlot(slot) {
 }
 
 /**
- * Slots a page's `/pzn-config` rows give the worker; Express may personalize any other slot.
+ * Slots a page's `/ca/pzn-config` rows give the worker; Express may personalize any other slot.
  * Rows count once they name an agent in any column, whichever deployment it is for.
  * @param {object} json the sheet as EDS serves it
  * @param {string} path the page path

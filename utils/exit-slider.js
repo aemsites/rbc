@@ -1,9 +1,10 @@
-import { getMetadata, loadCSS } from '../scripts/aem.js';
+import { loadCSS } from '../scripts/aem.js';
 import { sectionPromotion, trackProduct, trackPromotion } from '../scripts/ecommerce-analytics.js';
 import { createElement } from './dom.js';
 import { countdownMessage, countdownNow, offerEndsAt } from './offers.js';
 import fetchLocalPlaceholders from './placeholders.js';
-import { getProduct, ROOTS } from './products.js';
+import { localeRoot } from './locale.js';
+import { getProduct } from './products.js';
 
 const VARIANT = /^[a-z0-9-]+$/;
 // the Conductrics tactic a slider belongs to: its fragment folder, and how its events are named
@@ -13,8 +14,8 @@ const CUTOFF_MS = 30 * 60000;
 // each unit's size in seconds and its name, which a `countdown-<name>` placeholder translates
 const UNITS = [[86400, 'Days'], [3600, 'Hours'], [60, 'Mins'], [1, 'Secs']];
 
-/** An overlay's fragment, in the page's language: /fragments/pzn/<tactic>/<variant>. */
-export const overlayPath = (variant, tactic = DEFAULT_TACTIC) => `${ROOTS[getMetadata('lang')] || '/'}fragments/pzn/${tactic}/${variant}`;
+/** An overlay's fragment, in the page's language: <locale>/fragments/pzn/<tactic>/<variant>. */
+export const overlayPath = (variant, tactic = DEFAULT_TACTIC) => `${localeRoot()}/fragments/pzn/${tactic}/${variant}`;
 
 const close = (tray, variant, tactic) => {
   window.dataLayer = window.dataLayer || [];

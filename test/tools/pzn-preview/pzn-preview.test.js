@@ -1,22 +1,22 @@
 const config = {
   data: [
     {
-      page: '/personal', slot: 'prospect-test', audience: '', 'stage-agent': 'a-pt', variants: 'B: prospect',
+      page: '/ca/en/personal', slot: 'prospect-test', audience: '', 'stage-agent': 'a-pt', variants: 'B: prospect',
     },
     {
-      page: '/personal, /fr/personal', slot: 'hero', audience: 'nba_cards', 'stage-agent': 'a-cards', variants: 'B: nba-cards-{pid}',
+      page: '/ca/en/personal, /ca/fr/personal', slot: 'hero', audience: 'nba_cards', 'stage-agent': 'a-cards', variants: 'B: nba-cards-{pid}',
     },
     {
-      page: '/personal', slot: 'hero', audience: 'prospect_student', 'stage-agent': 'a-ps', variants: 'B: student, C: student',
+      page: '/ca/en/personal', slot: 'hero', audience: 'prospect_student', 'stage-agent': 'a-ps', variants: 'B: student, C: student',
     },
     {
-      page: '/personal', slot: 'tiles', audience: 'potential_student', 'stage-agent': 'a-tiles', variants: 'B: {segment}-offer-driven',
+      page: '/ca/en/personal', slot: 'tiles', audience: 'potential_student', 'stage-agent': 'a-tiles', variants: 'B: {segment}-offer-driven',
     },
     {
       page: '/bank-accounts', slot: 'hero', audience: 'student', agent: 'a-other',
     },
     {
-      page: '/personal', slot: 'hero', audience: 'international_student', 'stage-agent': 'a-intl',
+      page: '/ca/en/personal', slot: 'hero', audience: 'international_student', 'stage-agent': 'a-intl',
     },
   ],
 };
@@ -36,7 +36,7 @@ async function previewOnStage(root) {
 }
 
 test('offers the agents that serve the chosen visitor, with their arms', async () => {
-  window.history.replaceState({}, '', '/personal');
+  window.history.replaceState({}, '', '/ca/en/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
   const originalFetch = global.fetch;
   global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
@@ -76,7 +76,7 @@ test('offers the agents that serve the chosen visitor, with their arms', async (
     expect(root.querySelector('.pzn-agents').open).toBe(false);
     // previews open on the stage worker, as a URL that names the visitor and decides again
     const opened = await previewOnStage(root);
-    expect(`${opened.origin}${opened.pathname}`).toBe('https://rbc-pzn-stage.aem-poc-lab.workers.dev/personal');
+    expect(`${opened.origin}${opened.pathname}`).toBe('https://rbc-pzn-stage.aem-poc-lab.workers.dev/ca/en/personal');
     // a confirmed prospect is RBC's cookie segment as is; a potential one carries the engine's -p
     expect(opened.searchParams.get('pzn-segment')).toBe('student');
     expect(opened.searchParams.get('pzn-vid')).toBeTruthy();
@@ -111,13 +111,13 @@ test('offers the agents that serve the chosen visitor, with their arms', async (
 });
 
 test('an IP asks the worker to send an unknown visitor to the Prospect Engine', async () => {
-  window.history.replaceState({}, '', '/personal');
+  window.history.replaceState({}, '', '/ca/en/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="hero"></div><div data-pzn-slot="tiles"></div></main>';
   const chain = {
     data: [
       ...config.data,
       {
-        page: '/personal', slot: 'prospect-engine', audience: '', 'stage-agent': 'a-gate', variants: 'B: engine',
+        page: '/ca/en/personal', slot: 'prospect-engine', audience: '', 'stage-agent': 'a-gate', variants: 'B: engine',
       },
     ],
   };
@@ -151,7 +151,7 @@ test('an IP asks the worker to send an unknown visitor to the Prospect Engine', 
 });
 
 test('shows whether the visitor consented and how each call went, only once previewed', async () => {
-  window.history.replaceState({}, '', '/personal');
+  window.history.replaceState({}, '', '/ca/en/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
   const trace = {
     consent: '0', consented: false, region: 'QC', stages: [{ name: 'conductrics', status: 'ok', ms: 80 }],
@@ -159,7 +159,7 @@ test('shows whether the visitor consented and how each call went, only once prev
   // an old decision would no longer match the form, so reopening the panel doesn't redraw it
   sessionStorage.setItem('pzn-preview-state', JSON.stringify({ trace }));
   const originalFetch = global.fetch;
-  global.fetch = jest.fn(async (url) => (url.startsWith('/pzn-config.json')
+  global.fetch = jest.fn(async (url) => (url.startsWith('/ca/pzn-config.json')
     ? { ok: true, json: async () => config }
     : { status: 200, headers: { get: () => JSON.stringify(trace) } }));
   try {
@@ -185,12 +185,12 @@ test('shows whether the visitor consented and how each call went, only once prev
 });
 
 test('asks the worker with a string URL, since RBC wraps fetch and splits its first argument', async () => {
-  window.history.replaceState({}, '', '/personal');
+  window.history.replaceState({}, '', '/ca/en/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="hero"></div></main>';
   const originalFetch = global.fetch;
   global.fetch = jest.fn(async (url) => {
     const [path] = url.split('?');
-    return path === '/pzn-config.json'
+    return path === '/ca/pzn-config.json'
       ? { ok: true, json: async () => config }
       : { status: 200, headers: { get: () => '{"profile":"client:student","profileSource":"forced"}' } };
   });
@@ -217,7 +217,7 @@ test('asks the worker with a string URL, since RBC wraps fetch and splits its fi
 });
 
 test('offers Static and Express tabs on any page with slots, even outside the sheet', async () => {
-  window.history.replaceState({}, '', '/personal?utm_source=x&pzn-variant=hero:d2d');
+  window.history.replaceState({}, '', '/ca/en/personal?utm_source=x&pzn-variant=hero:d2d');
   document.body.innerHTML = `<main><div data-pzn-slot="hero" data-pzn-hisa="/fragments/pzn/savings-hero/hisa"
     data-pzn-d2d="/fragments/pzn/savings-hero/d2d" data-pzn-decided data-pzn-applied="/fragments/pzn/savings-hero/d2d"></div>
     <div class="tabs sections"><a data-opens="all"></a></div></main>`;
@@ -247,10 +247,10 @@ test('offers Static and Express tabs on any page with slots, even outside the sh
     const [hero, tab] = root.querySelectorAll('.pzn-static-slots select');
     hero.value = 'hisa';
     hero.dispatchEvent(new Event('change'));
-    expect(root.querySelector('.pzn-static-show').getAttribute('href')).toBe('/personal?utm_source=x&pzn-variant=hero:hisa');
+    expect(root.querySelector('.pzn-static-show').getAttribute('href')).toBe('/ca/en/personal?utm_source=x&pzn-variant=hero:hisa');
     tab.value = 'all';
     tab.dispatchEvent(new Event('change'));
-    expect(root.querySelector('.pzn-static-show').getAttribute('href')).toBe('/personal?utm_source=x&pzn-variant=hero:hisa,tab:all');
+    expect(root.querySelector('.pzn-static-show').getAttribute('href')).toBe('/ca/en/personal?utm_source=x&pzn-variant=hero:hisa,tab:all');
     // the Express tab, remembered for the session
     root.querySelector('[data-tab="express"]').click();
     expect(tabs()).toEqual([['static', 'false'], ['express', 'true']]);
@@ -267,7 +267,7 @@ test('offers Static and Express tabs on any page with slots, even outside the sh
     arm.value = 'f';
     arm.dispatchEvent(new Event('input'));
     const href = new URL(root.querySelector('.pzn-express-preview').href);
-    expect(href.pathname).toBe('/personal');
+    expect(href.pathname).toBe('/ca/en/personal');
     expect(href.searchParams.get('utm_source')).toBe('x');
     expect(atob(href.searchParams.get('c-conductrics-preview'))).toBe('a-OqKkAgzbwA:F');
     expect(toggle()).toBe(false);
@@ -277,7 +277,7 @@ test('offers Static and Express tabs on any page with slots, even outside the sh
 });
 
 test('lists the page\'s slots, then what the decision put in each', async () => {
-  window.history.replaceState({}, '', '/personal');
+  window.history.replaceState({}, '', '/ca/en/personal');
   document.body.innerHTML = `<main>
     <div data-pzn-slot="hero" data-pzn-student="/fragments/pzn/hero/student" data-pzn-prospect="/fragments/pzn/hero/prospect"></div>
     <div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles/"></div>
@@ -289,7 +289,7 @@ test('lists the page\'s slots, then what the decision put in each', async () => 
     at: { page: 29 },
   };
   const originalFetch = global.fetch;
-  global.fetch = jest.fn(async (url) => (url.startsWith('/pzn-config.json')
+  global.fetch = jest.fn(async (url) => (url.startsWith('/ca/pzn-config.json')
     ? { ok: true, json: async () => config }
     : { status: 200, headers: { get: () => JSON.stringify(trace) } }));
   Object.assign(navigator, { clipboard: { writeText: jest.fn() } });
@@ -365,7 +365,7 @@ test('lists the page\'s slots, then what the decision put in each', async () => 
 });
 
 test('warns when the sheet targets a slot the page doesn\'t have', async () => {
-  window.history.replaceState({}, '', '/personal');
+  window.history.replaceState({}, '', '/ca/en/personal');
   // like chequing-accounts: section tabs, but no tab row and no Help me choose tab to preselect
   document.body.innerHTML = `<main><div data-pzn-slot="hero"></div>
     <div class="tabs sections"><a data-opens="all"></a><a data-opens="student"></a></div></main>`;
@@ -386,7 +386,7 @@ test('warns when the sheet targets a slot the page doesn\'t have', async () => {
 });
 
 test('offers Express on a page in the sheet when a slot is left to Express', async () => {
-  window.history.replaceState({}, '', '/personal');
+  window.history.replaceState({}, '', '/ca/en/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles"></div><div data-pzn-slot="promo" data-pzn-fragments="/fragments/pzn/promo"></div></main>';
   const originalFetch = global.fetch;
   global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
@@ -405,7 +405,7 @@ test('offers Express on a page in the sheet when a slot is left to Express', asy
 });
 
 test('offers a folder slot every fragment name the sheet can produce, to show without the worker', async () => {
-  window.history.replaceState({}, '', '/personal');
+  window.history.replaceState({}, '', '/ca/en/personal');
   document.body.innerHTML = '<main><div data-pzn-slot="tiles" data-pzn-fragments="/fragments/pzn/tiles"></div></main>';
   const originalFetch = global.fetch;
   global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
@@ -425,7 +425,7 @@ test('offers a folder slot every fragment name the sheet can produce, to show wi
     expect([...tiles.options].map((o) => o.value)).toEqual(['', 'prospect', 'student-offer-driven']);
     tiles.value = 'student-offer-driven';
     tiles.dispatchEvent(new Event('change'));
-    expect(root.querySelector('.pzn-static-show').getAttribute('href')).toBe('/personal?pzn-variant=tiles:student-offer-driven');
+    expect(root.querySelector('.pzn-static-show').getAttribute('href')).toBe('/ca/en/personal?pzn-variant=tiles:student-offer-driven');
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;
@@ -433,7 +433,7 @@ test('offers a folder slot every fragment name the sheet can produce, to show wi
 });
 
 test('a preview date reaches Static and Server side, and starts from the page\'s own', async () => {
-  window.history.replaceState({}, '', '/personal?countdown-date=2027-02-27');
+  window.history.replaceState({}, '', '/ca/en/personal?countdown-date=2027-02-27');
   document.body.innerHTML = '<main><div data-pzn-slot="hero" data-pzn-hisa="/fragments/hisa"></div></main>';
   const originalFetch = global.fetch;
   global.fetch = jest.fn(async () => ({ ok: true, json: async () => config }));
@@ -451,14 +451,14 @@ test('a preview date reaches Static and Server side, and starts from the page\'s
     date.value = '2027-03-01';
     date.dispatchEvent(new Event('change'));
     // a date alone is worth showing; picking a fragment keeps it
-    expect(show()).toBe('/personal?countdown-date=2027-03-01');
+    expect(show()).toBe('/ca/en/personal?countdown-date=2027-03-01');
     const hero = root.querySelector('.pzn-static-slots select');
     hero.value = 'hisa';
     hero.dispatchEvent(new Event('change'));
-    expect(show()).toBe('/personal?pzn-variant=hero:hisa&countdown-date=2027-03-01');
+    expect(show()).toBe('/ca/en/personal?pzn-variant=hero:hisa&countdown-date=2027-03-01');
     date.value = '';
     date.dispatchEvent(new Event('change'));
-    expect(show()).toBe('/personal?pzn-variant=hero:hisa');
+    expect(show()).toBe('/ca/en/personal?pzn-variant=hero:hisa');
     expect(toggle()).toBe(false);
   } finally {
     global.fetch = originalFetch;
