@@ -124,7 +124,7 @@ describe('page analytics startup order', () => {
         await import('../../scripts/scripts.js');
         await flush();
       });
-      expect(global.fetch).toHaveBeenCalledWith('/pzn-config.json');
+      expect(global.fetch).toHaveBeenCalledWith('/ca/pzn-config.json');
       expect(held()).toEqual(['promo']);
     });
 

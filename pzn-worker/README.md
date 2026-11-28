@@ -5,7 +5,7 @@ it to the HTML before the page streams, so nothing swaps after first paint.
 
 ## How a request flows
 
-1. Read `/pzn-config.json` (the DA sheet `/pzn-config`). A path with no rows, or an unreadable
+1. Read `/ca/pzn-config.json` (the DA sheet `/ca/pzn-config`). A path with no rows, or an unreadable
    sheet, goes to EDS untouched.
 2. Consent: OneTrust's personalization group decides. Without its cookie, the visitor's
    Cloudflare region does (Quebec opts out). An unknown region or country means no consent.
@@ -55,7 +55,7 @@ The pure-prospect test's arm reaches Conductrics as `ct-pba-prospect-test:<arm>`
 per-segment banner agents target. A banner arm still goes on to the gate, so those versions know
 the visitor's segment; potential prospects (`-p`) stay in the test.
 
-### `/pzn-config` sheet
+### `/ca/pzn-config` sheet
 
 One row per test. If a visitor qualifies for more than one agent on a slot, the higher row wins.
 

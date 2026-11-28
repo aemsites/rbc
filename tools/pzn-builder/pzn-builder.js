@@ -1,6 +1,7 @@
 /* eslint-disable no-console -- Author-visible errors also need developer diagnostics. */
 import '../nx/nx.js';
 import { legalLists } from '../card-builder/block.js';
+import { marketRoot } from '../../utils/locale.js';
 import {
   insertHtml, versionHtml, sectionFromDa, onBase,
 } from './version.js';
@@ -90,7 +91,7 @@ async function daList(folder) {
 
 async function sheetPages() {
   const { org, repo } = state.context;
-  const resp = await fetch(`https://admin.da.live/source/${org}/${repo}/pzn-config.json`, {
+  const resp = await fetch(`https://admin.da.live/source/${org}/${repo}${marketRoot(state.context.path)}/pzn-config.json`, {
     headers: { Authorization: `Bearer ${state.token}` },
   }).catch(() => null);
   const sheet = resp?.ok ? await resp.json().catch(() => ({})) : {};
@@ -106,7 +107,7 @@ async function isBase(path) {
 }
 
 /**
- * The heroes the worker can show: what the slots of the pages in /pzn-config name, and what's in
+ * The heroes the worker can show: what the slots of the pages in /ca/pzn-config name, and what's in
  * their slot folders. Each remembers its page, so the preview numbers legal from that page's list.
  */
 async function listBases() {
@@ -139,7 +140,7 @@ async function listBases() {
     { section },
     ...paths.map((p) => ({ label: p.split('/').pop(), value: p })),
   ]);
-  picker.placeholder = bases.length ? 'Choose the base hero...' : 'No heroes on the pages in /pzn-config';
+  picker.placeholder = bases.length ? 'Choose the base hero...' : 'No heroes on the pages in /ca/pzn-config';
   const folder = path.slice(0, path.lastIndexOf('/'));
   const near = bases.filter((p) => p.startsWith(`${folder}/`));
   picker.value = near.find((p) => p.endsWith('/prospect-pba')) || near[0]

@@ -159,7 +159,7 @@ test('shows whether the visitor consented and how each call went, only once prev
   // an old decision would no longer match the form, so reopening the panel doesn't redraw it
   sessionStorage.setItem('pzn-preview-state', JSON.stringify({ trace }));
   const originalFetch = global.fetch;
-  global.fetch = jest.fn(async (url) => (url.startsWith('/pzn-config.json')
+  global.fetch = jest.fn(async (url) => (url.startsWith('/ca/pzn-config.json')
     ? { ok: true, json: async () => config }
     : { status: 200, headers: { get: () => JSON.stringify(trace) } }));
   try {
@@ -190,7 +190,7 @@ test('asks the worker with a string URL, since RBC wraps fetch and splits its fi
   const originalFetch = global.fetch;
   global.fetch = jest.fn(async (url) => {
     const [path] = url.split('?');
-    return path === '/pzn-config.json'
+    return path === '/ca/pzn-config.json'
       ? { ok: true, json: async () => config }
       : { status: 200, headers: { get: () => '{"profile":"client:student","profileSource":"forced"}' } };
   });
@@ -289,7 +289,7 @@ test('lists the page\'s slots, then what the decision put in each', async () => 
     at: { page: 29 },
   };
   const originalFetch = global.fetch;
-  global.fetch = jest.fn(async (url) => (url.startsWith('/pzn-config.json')
+  global.fetch = jest.fn(async (url) => (url.startsWith('/ca/pzn-config.json')
     ? { ok: true, json: async () => config }
     : { status: 200, headers: { get: () => JSON.stringify(trace) } }));
   Object.assign(navigator, { clipboard: { writeText: jest.fn() } });
