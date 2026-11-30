@@ -145,7 +145,7 @@ main > .section.hero-container:has(
 
 .dark-background .hero .hero-note,
 .hero.dark:not(.hero-backdrop) :is(.hero-note, p > sub:only-child) {
-  color: var(--rbc-grey-200);
+  color: var(--color-white);
 }
 
 .dark-background .hero .hero-eyebrow,
