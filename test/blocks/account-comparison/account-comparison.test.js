@@ -479,23 +479,28 @@ describe('account-comparison decorate — smoke test', () => {
       .toBe('12 debits per month');
     const offerLinks = [...block.querySelectorAll('.account-comparison-option-offer a')];
     expect(offerLinks.slice(0, 2).map((link) => link.textContent)).toEqual([
-      'Online Only Offer: No Monthly Fee for a Year +',
-      'Special Offer',
+      'Online Only Offer: No Monthly Fee for a Year',
+      '+\u00a0Special Offer',
     ]);
     expect(offerLinks.slice(0, 2).every((link) => link.getAttribute('href') === '/offers/a')).toBe(true);
     expect(offerLinks.every((link) => link.querySelector('em'))).toBe(true);
+    expect(offerLinks[0].nextElementSibling.tagName).toBe('BR');
+    expect(offerLinks[0].nextElementSibling.nextElementSibling).toBe(offerLinks[1]);
     const tableOffers = [...block.querySelectorAll('.account-comparison-scroll .account-comparison-offers td[data-col]')];
     expect(tableOffers).toHaveLength(4);
     tableOffers.forEach((cell, index) => {
       expect([...cell.querySelectorAll('a')].map((link) => link.textContent)).toEqual(
         index === 0
-          ? ['Online Only Offer: No Monthly Fee for a Year +', 'Special Offer']
+          ? ['Online Only Offer: No Monthly Fee for a Year', '+\u00a0Special Offer']
           : ['Special Offer'],
       );
       expect([...cell.querySelectorAll('a')].every((link) => (
         link.getAttribute('href') === `/offers/${['a', 'b', 'c', 'd'][index]}`
       ))).toBe(true);
     });
+    const firstTableLinks = tableOffers[0].querySelectorAll('a');
+    expect(firstTableLinks[0].nextElementSibling.tagName).toBe('BR');
+    expect(firstTableLinks[0].nextElementSibling.nextElementSibling).toBe(firstTableLinks[1]);
     inputs.forEach(selectCheckbox);
     block.querySelector('.account-comparison-submit').click();
 

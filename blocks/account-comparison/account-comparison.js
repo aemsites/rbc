@@ -31,7 +31,7 @@ function buildOptionOffer(product) {
     rel: 'noopener',
   }, createElement('em', {}, text));
   const copy = context
-    ? createElement('span', {}, [link(`${context} +`), createElement('br'), link(badge)])
+    ? createElement('span', {}, [link(context), createElement('br'), link(`+\u00a0${badge}`)])
     : link(badge);
   return createElement('p', { class: 'account-comparison-option-offer' }, [
     copy,
