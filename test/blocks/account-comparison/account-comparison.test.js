@@ -437,10 +437,10 @@ describe('account-comparison decorate — smoke test', () => {
       productPage: `/accounts/${name.toLowerCase()}`,
       applyUrl: `/apply/${name.toLowerCase()}`,
       fees: [{ displayValue: '$4' }],
-      offerBadge: 'Special Offer',
+      offerBadge: ['A', 'C'].includes(name) ? '+ Get $150' : 'Special Offer',
       offerDetailsUrl: `/offers/${name.toLowerCase()}`,
       offerCaption: name === 'A' ? 'Online Only Offer' : '',
-      note: name === 'A' ? 'No Monthly Fee for a Year' : '',
+      note: { A: 'No Monthly Fee for a Year', B: 'Another offer' }[name] || '',
       highlights: name === 'A' ? [{ text: '12 debits per month' }] : [],
     }));
     products.forEach((product) => getProduct.mockResolvedValueOnce(product));
@@ -480,20 +480,29 @@ describe('account-comparison decorate — smoke test', () => {
     const offerLinks = [...block.querySelectorAll('.account-comparison-option-offer a')];
     expect(offerLinks.slice(0, 2).map((link) => link.textContent)).toEqual([
       'Online Only Offer: No Monthly Fee for a Year',
-      '+\u00a0Special Offer',
+      '+ Get $150',
     ]);
     expect(offerLinks.slice(0, 2).every((link) => link.getAttribute('href') === '/offers/a')).toBe(true);
     expect(offerLinks.every((link) => link.querySelector('em'))).toBe(true);
     expect(offerLinks[0].nextElementSibling.tagName).toBe('BR');
     expect(offerLinks[0].nextElementSibling.nextElementSibling).toBe(offerLinks[1]);
+    expect([...block.querySelectorAll('.account-comparison-picker .account-comparison-option-offer')].map((offer) => (
+      [...offer.querySelectorAll('a')].map((link) => link.textContent)
+    ))).toEqual([
+      ['Online Only Offer: No Monthly Fee for a Year', '+ Get $150'],
+      ['Another offer', 'Special Offer'],
+      ['+ Get $150'],
+      ['Special Offer'],
+    ]);
     const tableOffers = [...block.querySelectorAll('.account-comparison-scroll .account-comparison-offers td[data-col]')];
     expect(tableOffers).toHaveLength(4);
     tableOffers.forEach((cell, index) => {
-      expect([...cell.querySelectorAll('a')].map((link) => link.textContent)).toEqual(
-        index === 0
-          ? ['Online Only Offer: No Monthly Fee for a Year', '+\u00a0Special Offer']
-          : ['Special Offer'],
-      );
+      expect([...cell.querySelectorAll('a')].map((link) => link.textContent)).toEqual([
+        ['Online Only Offer: No Monthly Fee for a Year', '+ Get $150'],
+        ['Another offer', 'Special Offer'],
+        ['+ Get $150'],
+        ['Special Offer'],
+      ][index]);
       expect([...cell.querySelectorAll('a')].every((link) => (
         link.getAttribute('href') === `/offers/${['a', 'b', 'c', 'd'][index]}`
       ))).toBe(true);
