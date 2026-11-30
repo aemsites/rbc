@@ -22,7 +22,7 @@ function isChequingComparisonPage() {
 function buildOptionOffer(product) {
   if (!product?.offerBadge) return null;
   const context = [product.offerCaption, product.note].filter(Boolean).join(': ');
-  const badge = stripRefs(product.offerBadge).replace(/^\+\s*/, '');
+  const badge = stripRefs(product.offerBadge);
   const href = product.offerDetailsUrl || product.productPage;
   const refs = refIds([product.note, product.offerBadge].join(' '));
   const link = (text) => createElement('a', {
@@ -31,7 +31,7 @@ function buildOptionOffer(product) {
     rel: 'noopener',
   }, createElement('em', {}, text));
   const copy = context
-    ? createElement('span', {}, [link(`${context} +`), createElement('br'), link(badge)])
+    ? createElement('span', {}, [link(context), createElement('br'), link(badge)])
     : link(badge);
   return createElement('p', { class: 'account-comparison-option-offer' }, [
     copy,
