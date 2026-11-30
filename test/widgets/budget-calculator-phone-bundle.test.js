@@ -6,6 +6,24 @@ const component = bundle.match(/function RBCPhoneLink\(\{label:e\}\)\{.*?\}var R
   .replace(/var Ry,i8,Ky,A8,s8,sg=\{exports:\{\}\}$/, '');
 
 describe('budget calculator bundled phone link', () => {
+  test('styles only the mobile phone link as a content link', () => {
+    const html = readFileSync('widgets/budget-calculator/app/index.html', 'utf8');
+    const styles = new DOMParser().parseFromString(html, 'text/html').querySelector('style').textContent;
+    const style = document.createElement('style');
+    style.textContent = styles;
+    document.head.append(style);
+    document.body.innerHTML = '<div id="dvl-wpr"><a class="tel-number" href="tel:18007692511">Phone</a><span class="tel-number">Phone</span><a href="/other">Other</a></div>';
+
+    const [link, span, other] = document.querySelector('#dvl-wpr').children;
+    expect(getComputedStyle(link).color).toBe('rgb(0, 106, 195)');
+    expect(getComputedStyle(link).textDecoration).toBe('underline');
+    expect(getComputedStyle(link).fontWeight).toBe('300');
+    expect(getComputedStyle(span).textDecoration).not.toBe('underline');
+    expect(getComputedStyle(other).color).not.toBe('rgb(0, 106, 195)');
+    style.remove();
+    document.body.innerHTML = '';
+  });
+
   test.each([
     ['1-800-769-2511', false],
     ['1 800 769\u20112511', true],
