@@ -428,6 +428,37 @@ describe('decorate – expandable', () => {
     expect(open.getAttribute('aria-label')).toBe('Learn More: Title');
   });
 
+  test('list cards flip between accessible faces and return focus on Escape', async () => {
+    const block = buildExpandableBlock(
+      '<p><span class="icon icon-star-circle"></span></p>',
+      '<h3>Title</h3><p><a href="/front">Front link</a></p>',
+      '<p>Detail <a href="/back">Back link</a></p>',
+    );
+    block.classList.add('list');
+    document.body.append(block);
+    await decorate(block);
+    const card = block.querySelector('li');
+    const front = card.querySelector('.cards-card-front');
+    const detail = card.querySelector('.cards-card-detail');
+    const open = card.querySelector('.cards-card-open');
+    const close = card.querySelector('.cards-card-close');
+    expect(front.inert).toBeFalsy();
+    expect(detail.inert).toBe(true);
+    open.click();
+    expect(card.classList.contains('flipped')).toBe(true);
+    expect(front.inert).toBe(true);
+    expect(detail.inert).toBe(false);
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(close);
+    detail.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(card.classList.contains('flipped')).toBe(false);
+    expect(front.inert).toBe(false);
+    expect(detail.inert).toBe(true);
+    expect(open.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(open);
+    block.remove();
+  });
+
   test('uses the standalone authored details link as a button label', async () => {
     const block = buildExpandableBlock(
       '<span class="icon icon-faqs"></span>',

@@ -1299,27 +1299,56 @@ main > .section.left .cards.product > ul {
   height: 40px;
 }
 
-.cards.expandable > ul > li:has(> .cards-card-open) .cards-card-body .cards-card-title {
+.cards.expandable > ul > li:has(> .cards-card-open, > .cards-card-front) .cards-card-body .cards-card-title {
   margin-bottom: var(--space-xs);
   font-size: var(--body-font-size-l);
   font-weight: 700;
 }
 
-.cards.expandable > ul > li:has(> .cards-card-open) .cards-card-body p {
+.cards.expandable > ul > li:has(> .cards-card-open, > .cards-card-front) .cards-card-body p {
   font-size: var(--body-font-size-s);
 }
 
 /* in a list, an expandable item is a card of its own and opens over just itself */
-.cards.list.expandable > ul > li:has(> .cards-card-open) {
+.cards.list.expandable > ul > li:has(> .cards-card-front) {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 250px;
   margin-top: var(--space-s);
-  background-color: var(--rbc-white);
+  overflow: visible;
+  border: 0;
+  padding: 0;
+  background-color: transparent;
+  box-shadow: none;
+  perspective: 1000px;
 }
 
-.cards.list.expandable > ul > li:has(> .cards-card-open) > .cards-card-image {
+.cards.list.expandable .cards-card-front,
+.cards.list.expandable .cards-card-detail {
+  grid-area: 1 / 1;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  padding: var(--space-l);
+  background-color: var(--rbc-white);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 10%);
+  backface-visibility: hidden;
+  transition: transform 0.7s cubic-bezier(0.39, 0.575, 0.565, 1);
+}
+
+.cards.list.expandable .cards-card-front {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cards.list.expandable li:not(.flipped) > .cards-card-detail,
+.cards.list.expandable li.flipped > .cards-card-front {
+  position: absolute;
+  inset: 0;
+}
+
+.cards.list.expandable .cards-card-front > .cards-card-image {
   position: absolute;
   right: -55px;
   bottom: -55px;
@@ -1332,17 +1361,17 @@ main > .section.left .cards.product > ul {
   background-color: #c3e2fa;
 }
 
-.cards.list.expandable > ul > li:has(> .cards-card-open) > .cards-card-image :is(.icon, img) {
+.cards.list.expandable .cards-card-front > .cards-card-image :is(.icon, img) {
   width: 48px;
   height: 48px;
   object-fit: contain;
 }
 
-.cards.list.expandable > ul > li:has(> .cards-card-open) > .cards-card-body {
+.cards.list.expandable .cards-card-front > .cards-card-body {
   z-index: 1;
 }
 
-.cards.list.expandable > ul > li > .cards-card-open {
+.cards.list.expandable .cards-card-front > .cards-card-open {
   z-index: 1;
   justify-self: start;
   max-width: calc(100% - 115px);
@@ -1350,23 +1379,27 @@ main > .section.left .cards.product > ul {
   text-align: left;
 }
 
-/* hidden, not display: none, so the detail's copy of the icon can still use the original's svg masks */
-.cards.list.expandable > ul > li:has(> .cards-card-detail:not([hidden])) > :not(.cards-card-detail) {
-  position: absolute;
-  visibility: hidden;
+.cards.list.expandable li.flipped > .cards-card-front {
+  transform: rotateX(180deg);
 }
 
 .cards.list.expandable .cards-card-detail {
-  position: static;
-  grid-column: 1 / -1;
   flex: 1;
   min-height: 202px;
   justify-content: flex-start;
   align-items: flex-start;
-  overflow: visible;
-  padding: 0;
-  box-shadow: none;
   text-align: left;
+  transform: rotateX(-180deg);
+}
+
+.cards.list.expandable li.flipped > .cards-card-detail {
+  transform: rotateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cards.list.expandable :is(.cards-card-front, .cards-card-detail) {
+    transition: none;
+  }
 }
 
 .cards.list.expandable .cards-card-detail > .cards-card-image {

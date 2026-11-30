@@ -303,7 +303,7 @@ function linkCalculator(li, product) {
 // a third cell holding only a colour paints the image cell with it
 let detailCount = 0;
 
-function decorateDetail(li, detail, ph, front) {
+function decorateDetail(li, detail, ph, front, flip) {
   detailCount += 1;
   detail.className = 'cards-card-detail';
   detail.id = `cards-card-detail-${detailCount}`;
@@ -338,15 +338,26 @@ function decorateDetail(li, detail, ph, front) {
   open.setAttribute('aria-expanded', 'false');
   open.setAttribute('aria-controls', detail.id);
   detail.prepend(...[close, icon, title].filter(Boolean));
+  li.append(open);
+  const frontFace = flip ? createElement('div', { class: 'cards-card-front' }, [...li.childNodes]) : null;
+  if (frontFace) {
+    li.append(frontFace);
+    detail.hidden = false;
+    detail.inert = true;
+  }
   const toggle = (show) => {
-    detail.hidden = !show;
+    if (frontFace) {
+      li.classList.toggle('flipped', show);
+      frontFace.inert = show;
+      detail.inert = !show;
+    } else detail.hidden = !show;
     open.setAttribute('aria-expanded', show);
     (show ? close : open).focus();
   };
   open.addEventListener('click', () => toggle(true));
   close.addEventListener('click', () => toggle(false));
   detail.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
-  li.append(open, detail);
+  li.append(detail);
 }
 
 /**
@@ -416,7 +427,7 @@ export default async function decorate(block) {
       if (badge) div.className = 'cards-card-image cards-card-badge';
       else div.className = only ? 'cards-card-image' : 'cards-card-body';
     });
-    if (detail) decorateDetail(li, detail, ph, front);
+    if (detail) decorateDetail(li, detail, ph, front, block.classList.contains('list'));
     ul.append(li);
   });
   ul.querySelectorAll('.cards-card-image img').forEach((img) => {
