@@ -488,7 +488,7 @@ body.article main > .section > .default-content-wrapper p.article-image {
 }
 
 /* inline links in the copy are underlined and keep the text's weight */
-.article main > .section.article-body:not(.article-end) a:any-link:not(.button) {
+.article main > .section.article-body:not(.article-end) a:any-link:not(.button, .footnote, sup a, :has(> sup:only-child)) {
   font-weight: inherit;
   text-decoration: underline;
 }
