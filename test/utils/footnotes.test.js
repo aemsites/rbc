@@ -162,6 +162,57 @@ describe('resolveRefLinks', () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
+  test('resolves a detached fragment ref against the page when the fragment has no legal list', async () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <div><div><p>38</p></div><div><p>App rating</p></div><div><p>mobile-app-rating</p></div></div>
+      </div>
+    `;
+    const main = document.createElement('main');
+    main.innerHTML = `<div id="root">${footnoteSup('mobile-app-rating')}</div>`;
+    global.fetch = jest.fn();
+    await resolveRefLinks(main.querySelector('#root'));
+    const link = main.querySelector('#root a');
+    expect(link.textContent).toBe('38');
+    expect(link.getAttribute('href')).toBe('#legal-38');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  test("prefers a detached fragment's own legal list over the page's", async () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <div><div><p>9</p></div><div><p>Page note</p></div><div><p>monthly-fee-charged</p></div></div>
+      </div>
+    `;
+    const main = document.createElement('main');
+    main.innerHTML = `
+      <div id="root">${footnoteSup('monthly-fee-charged')}</div>
+      <div class="disclaimers">
+        <div><div><p>2</p></div><div><p>Popup note</p></div><div><p>monthly-fee-charged</p></div></div>
+      </div>
+    `;
+    await resolveRefLinks(main.querySelector('#root'));
+    expect(main.querySelector('#root a').textContent).toBe('2');
+  });
+
+  test('does not fall back to the page when a detached fragment has its own legal list', async () => {
+    document.body.innerHTML = `
+      <div class="disclaimers">
+        <div><div><p>17</p></div><div><p>Page note</p></div><div><p>low-cost-commitment</p></div></div>
+      </div>
+    `;
+    const main = document.createElement('main');
+    main.innerHTML = `
+      <div id="root">${footnoteSup('monthly-fee-charged, low-cost-commitment')}</div>
+      <div class="disclaimers">
+        <div><div><p>2</p></div><div><p>Popup note</p></div><div><p>monthly-fee-charged</p></div></div>
+      </div>
+    `;
+    global.fetch = jest.fn();
+    await resolveRefLinks(main.querySelector('#root'));
+    expect([...main.querySelectorAll('#root a')].map((a) => a.textContent)).toEqual(['2']);
+  });
+
   test('removes the sup when all refs cannot be resolved', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
