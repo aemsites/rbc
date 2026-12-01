@@ -90,7 +90,9 @@ export async function resolveRefLinks(root) {
   const scope = root.closest('main') || document;
   await Promise.all(pending.map(async (a) => {
     const { ref: id, page } = a.dataset;
-    const local = localLabel(id, tabsOf(a), scope);
+    const tabs = tabsOf(a);
+    const local = localLabel(id, tabs, scope)
+      || (scope !== document ? localLabel(id, tabs) : '');
     if (local) {
       a.className = 'footnote';
       a.dataset.label = local;

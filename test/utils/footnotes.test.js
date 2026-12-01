@@ -147,6 +147,11 @@ describe('resolveRefLinks', () => {
   });
 
   test('resolves a local ref in a detached fragment main', async () => {
+    document.body.innerHTML = `
+      <main><div class="disclaimers"><ul>
+        <li data-id="monthly-fee-charged" data-label="9">Host page fee timing</li>
+      </ul></div></main>
+    `;
     const main = document.createElement('main');
     main.innerHTML = `
       <div id="root">${footnoteSup('monthly-fee-charged', '/products/dtd')}</div>
