@@ -72,6 +72,10 @@
   margin-top: 0;
 }
 
+.tabs .tabs-panel p > .icon:first-child {
+  margin-inline-end: var(--space-2xs);
+}
+
 /* pills: outlined chips, solid when selected */
 .tabs.pills .tabs-list {
   gap: var(--space-s);
