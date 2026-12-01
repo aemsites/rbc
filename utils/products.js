@@ -81,7 +81,7 @@ export function pickHighlights(product, keys = []) {
 // product fields that open a modal must point at a /modals/ fragment
 export const modalUrl = (path) => {
   const value = path?.trim() || '';
-  return /^\/(?:fr\/|sc\/|tc\/)?modals\/[^\s?#]+$/.test(value) ? value : '';
+  return /^(?:\/[a-z]+\/[a-z]+(?:-[a-z]+)?)?\/modals\/[^\s?#]+$/.test(value) ? value : '';
 };
 
 // the Value Program calculator modal linked beside a product's rebate fee

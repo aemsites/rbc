@@ -1,7 +1,36 @@
 import {
   isPrice, keyList, pickHighlights, monthlyFees, isCreditCard, offerLegalPage,
   fetchProducts, getProduct, getProducts, zeroPrice, offerCells, cardStats, priceFootnotes,
+  modalUrl, calculatorLink,
 } from '../../utils/products.js';
+
+describe('modalUrl', () => {
+  test.each([
+    '/ca/en/modals/adv',
+    '/ca/fr/modals/vip',
+    '/ca/zh-hans/modals/sig',
+    '/modals/d2d',
+  ])('accepts %s', (path) => expect(modalUrl(` ${path} `)).toBe(path));
+
+  test.each([
+    '/ca/en/fragments/adv',
+    '/ca/en/personal/modals/adv',
+    'https://example.com/modals/adv',
+    '/ca/en/modals/adv?x=1',
+    '/ca/en/modals/',
+    '',
+    undefined,
+  ])('rejects %s', (path) => expect(modalUrl(path)).toBe(''));
+});
+
+describe('calculatorLink', () => {
+  test('links a market-folder calculator modal', () => {
+    const a = calculatorLink({ calculatorUrl: '/ca/en/modals/adv' }, 'with the Value Program');
+    expect(a.getAttribute('href')).toBe('/ca/en/modals/adv');
+    expect(a.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(a.textContent).toBe('with the Value Program');
+  });
+});
 
 describe('priceFootnotes', () => {
   const fee = { footnotes: 'monthly-fee-charged, low-cost-commitment' };
