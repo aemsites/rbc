@@ -345,12 +345,51 @@ export function decorateExternalLinks(element) {
   });
 }
 
+function getHashScrollTarget(doc, hash) {
+  const target = doc.getElementById(hash.substring(1))
+    || [...doc.querySelectorAll('.tabs.sections [role="tab"]')].find((tab) => tab.hash === hash);
+  if (!target) return null;
+
+  const stickyTitle = doc.querySelector('main > .section.sticky-title');
+  const section = stickyTitle && target.closest('main > .section:not(.sticky-title)');
+  return { scrollTarget: section || target, stickyTitle };
+}
+
+function scrollToHashTarget(doc, hash, options) {
+  const result = getHashScrollTarget(doc, hash);
+  if (!result) return null;
+  const { scrollTarget, stickyTitle } = result;
+  if (stickyTitle && options === undefined) scrollTarget.scrollIntoView({ block: 'start' });
+  else if (options) scrollTarget.scrollIntoView(options);
+  else scrollTarget.scrollIntoView();
+
+  if (stickyTitle) {
+    window.requestAnimationFrame(() => {
+      if (!stickyTitle.classList.contains('is-stuck')) return;
+      doc.documentElement.style.setProperty(
+        '--sticky-title-height',
+        `${stickyTitle.getBoundingClientRect().height}px`,
+      );
+      scrollTarget.scrollIntoView({ block: 'start' });
+    });
+  }
+  return result;
+}
+
 function decorateStickyTitle(main) {
   const section = main.querySelector('.section:has(h1)');
   if (!section || !getMetadata('sticky-title')) return;
+  let currentHeight = 0;
   const updateScrollOffset = () => {
     const height = section.classList.contains('is-stuck') ? section.getBoundingClientRect().height : 0;
+    const previousHeight = currentHeight;
+    currentHeight = height;
     document.documentElement.style.setProperty('--sticky-title-height', `${height}px`);
+    const target = getHashScrollTarget(document, window.location.hash);
+    if (height && target
+      && Math.abs(target.scrollTarget.getBoundingClientRect().top - previousHeight) <= 2) {
+      target.scrollTarget.scrollIntoView({ block: 'start' });
+    }
   };
   section.classList.add('sticky-title');
   new ResizeObserver(updateScrollOffset).observe(section);
@@ -362,9 +401,11 @@ function decorateStickyTitle(main) {
     window.requestAnimationFrame(() => {
       const { hash } = window.location;
       const target = hash ? document.getElementById(hash.substring(1)) : null;
-      if (!target || !section.classList.contains('is-stuck')) return;
+      const tab = [...document.querySelectorAll('.tabs.sections [role="tab"]')]
+        .find((link) => link.hash === hash);
+      if ((!target && !tab) || !section.classList.contains('is-stuck')) return;
       updateScrollOffset();
-      target.scrollIntoView({ block: 'start' });
+      scrollToHashTarget(document, hash);
     });
   });
 }
@@ -590,21 +631,19 @@ async function loadLazy(doc, initialHash) {
   const { hash } = window.location;
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
   if (hash && element) {
-    element.scrollIntoView();
-    window.requestAnimationFrame(() => {
-      const stickyTitle = doc.querySelector('main > .section.sticky-title');
-      if (!stickyTitle?.classList.contains('is-stuck')) return;
-      document.documentElement.style.setProperty(
-        '--sticky-title-height',
-        `${stickyTitle.getBoundingClientRect().height}px`,
-      );
-      element.scrollIntoView({ block: 'start' });
-    });
+    scrollToHashTarget(doc, hash);
   } else if (hash && hash === initialHash
     && window.performance.getEntriesByType?.('navigation')[0]?.type !== 'back_forward') {
     const tab = [...doc.querySelectorAll('.tabs.sections [role="tab"][aria-selected="true"]')]
       .find((link) => link.hash === hash);
-    tab?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+    if (tab) {
+      const stickyTitle = doc.querySelector('main > .section.sticky-title');
+      scrollToHashTarget(
+        doc,
+        hash,
+        stickyTitle ? undefined : { behavior: 'smooth', block: 'start', inline: 'nearest' },
+      );
+    }
   }
   revealLegalHash();
 

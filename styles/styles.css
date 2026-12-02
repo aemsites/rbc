@@ -1177,6 +1177,7 @@ main > .section.sticky-title {
   transition: box-shadow 0.2s;
 }
 
+:where(html:has(main > .section.sticky-title) main > .section:not(.sticky-title)),
 html:has(main > .section.sticky-title) :target {
   scroll-margin-top: var(--sticky-title-height, 0);
 }
