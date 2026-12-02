@@ -1347,7 +1347,27 @@ header .nav-drawer a.nav-action:focus-visible {
 
   header .nav-drawer .nav-mobile-list li {
     display: block;
-    border-bottom: 1px solid var(--drawer-rule);
+    position: relative;
+  }
+
+  header .nav-drawer .nav-mobile-list li::after,
+  header .nav-drawer .nav-mobile-panel > .nav-mobile-list > li:first-child::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    right: 12px;
+    left: 12px;
+    height: 1px;
+    background-color: var(--drawer-rule);
+    pointer-events: none;
+  }
+
+  header .nav-drawer .nav-mobile-list li::after {
+    bottom: 0;
+  }
+
+  header .nav-drawer .nav-mobile-panel > .nav-mobile-list > li:first-child::before {
+    top: 0;
   }
 
   header .nav-drawer .nav-mobile .nav-mobile-list .nav-mobile-link a,
@@ -1390,8 +1410,8 @@ header .nav-drawer a.nav-action:focus-visible {
     display: block;
   }
 
-  header .nav-drawer .nav-mobile-panel li:last-child {
-    border-bottom: 0;
+  header .nav-drawer .nav-mobile-panel > .nav-mobile-list > li:last-child::after {
+    display: none;
   }
 
   header .nav-tabs {
