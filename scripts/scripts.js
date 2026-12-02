@@ -371,7 +371,7 @@ function decorateStickyTitle(main) {
   window.addEventListener('hashchange', () => {
     window.requestAnimationFrame(() => {
       if (!section.classList.contains('is-stuck')) return;
-      scrollToHashTarget(document, window.location.hash, { block: 'start' });
+      scrollToHashTarget(document, window.location.hash, { behavior: 'smooth', block: 'start' });
     });
   });
 }
