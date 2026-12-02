@@ -17,8 +17,9 @@
   <!-- the homepage's header (section menu, Advice, more services) and blue footer, in the page's language;
        a 404 has no translation, so the language selector offers the other language's homepage -->
   <script nonce="aem" type="module">
-    const fr = window.location.pathname.startsWith('/fr/');
-    const home = fr ? '/fr/personal' : '/personal';
+    const fr = /^\/(ca\/)?fr\//.test(window.location.pathname);
+    const root = fr ? '/ca/fr' : '/ca/en';
+    const home = `${root}/personal`;
     const metadata = {
       header: 'no-main-menu',
       'section-nav': `${home}/nav`,
@@ -29,12 +30,12 @@
     const alternate = document.createElement('link');
     alternate.rel = 'alternate';
     alternate.hreflang = fr ? 'en-CA' : 'fr-CA';
-    alternate.href = `https://www.rbcroyalbank.com${fr ? '/personal' : '/fr/personal'}`;
+    alternate.href = `https://www.rbcroyalbank.com${fr ? '/ca/en' : '/ca/fr'}/personal`;
     document.head.append(alternate);
     if (fr) {
       document.title = 'RBC Banque Royale - The requested document could not be found on our website';
-      Object.assign(metadata, { lang: 'fr-CA', nav: '/fr/nav' });
-      document.querySelector('main .fragment a').href = '/fr/fragments/404';
+      metadata.lang = 'fr-CA';
+      document.querySelector('main .fragment a').href = '/ca/fr/fragments/404';
     }
     Object.entries(metadata).forEach(([name, content]) => {
       const meta = document.createElement('meta');
@@ -58,7 +59,7 @@
     <div>
       <div class="fragment">
         <div>
-          <div><a href="/fragments/404">/fragments/404</a></div>
+          <div><a href="/ca/en/fragments/404">/ca/en/fragments/404</a></div>
         </div>
       </div>
     </div>

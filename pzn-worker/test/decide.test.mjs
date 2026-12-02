@@ -86,6 +86,7 @@ test('rules null runs the prospect chain: pure-prospect A, gate B, engine, then 
   assert.deepEqual(calls[4].body.traits, [
     'ct-visitorsegment:newcomer-p', 'ct-segmentsource:prospect', 'ct-xvdyzsdaiclq:feature', 'ct-wgnedcqtaozb:fee',
     'xieyqfbtfmaz:newcomer', 'xvdyzsdaiclq:feature', 'wgnedcqtaozb:fee', 'newfield:later',
+    'ct-pba-prospect-test:A',
   ]);
   // remembered with the profile, so the next page still sends them
   assert.equal(decision.profiles.pba.pe.nEwFieLd, 'Later');
@@ -127,7 +128,10 @@ test('a potential prospect gets the tiles agent, a confirmed one the tab agent',
     jar: traits('ct-visitorsegment:student-p'),
     handlers: { conductrics: conductricsAnswer({ 'a-tiles-student': 'C' }) },
   });
-  assert.deepEqual(potential.calls[0].body.commands, [{ a: 'a-tiles-student' }]);
+  // potential prospects are still in the pure-prospect test, then get their segment's agents
+  assert.deepEqual(potential.calls.map((c) => c.body.commands), [
+    [{ a: 'a-pure' }], [{ a: 'a-tiles-student' }, { a: 'a-banner-student' }],
+  ]);
   like(potential.decision.profile, { audience: 'potential_student' });
   assert.deepEqual(potential.decision.slots, { tiles: 'student-offer-driven' });
 
@@ -137,6 +141,43 @@ test('a potential prospect gets the tiles agent, a confirmed one the tab agent',
   });
   assert.deepEqual(confirmed.calls[0].body.commands, [{ a: 'a-p-student' }]);
   like(confirmed.decision.profile, { audience: 'prospect_student' });
+});
+
+test('arm C goes on to the gate and engine; the segment\'s banner agent picks the hero version', async () => {
+  const { decision, calls } = await run('/bank-accounts', {
+    handlers: {
+      pe: () => ({ xieyqfbtfmAZ: 'student', xVDyzSDAiclQ: 'feature' }),
+      conductrics: conductricsAnswer({
+        'a-pure': 'C', 'a-gate': 'B', 'a-banner-student': 'D', 'a-tiles-student': 'B',
+      }),
+    },
+  });
+  assert.deepEqual(names(calls), ['conductrics', 'conductrics', 'pe', 'conductrics']);
+  assert.deepEqual(decision.strategy.map((s) => s.action), ['prospect-pba', 'engine']);
+  assert.ok(calls[3].body.traits.includes('ct-pba-prospect-test:C'));
+  like(decision.profile, { audience: 'potential_student', banner: 'prospect-pba' });
+  assert.deepEqual(decision.slots, {
+    '*': 'prospect-pba', tiles: 'student', hero: 'prospect-pba-student-feature-driven',
+  });
+});
+
+test('arm C without a segment, or with the gate closed, shows the base banner', async () => {
+  const { decision, calls } = await run('/bank-accounts', {
+    handlers: { conductrics: conductricsAnswer({ 'a-pure': 'C', 'a-gate': 'A' }) },
+  });
+  assert.deepEqual(names(calls), ['conductrics', 'conductrics']);
+  like(decision.profile, { audience: null, banner: 'prospect-pba' });
+  assert.deepEqual(decision.slots, { '*': 'prospect-pba' });
+});
+
+test('a returning potential prospect in arm C gets their version without an engine call', async () => {
+  const { decision, calls } = await run('/bank-accounts', {
+    jar: traits('ct-visitorsegment:student-p'),
+    handlers: { conductrics: conductricsAnswer({ 'a-pure': 'C', 'a-banner-student': 'B' }) },
+  });
+  assert.deepEqual(names(calls), ['conductrics', 'conductrics']);
+  assert.ok(calls[1].body.traits.includes('ct-pba-prospect-test:C'));
+  assert.deepEqual(decision.slots, { '*': 'prospect-pba', hero: 'prospect-pba-student' });
 });
 
 test('a past client browsing as a prospect gets the prospect agent and keeps cltSeg', async () => {
@@ -220,7 +261,7 @@ test('a 403 from the engines host is a failure, not an answer', async () => {
 });
 
 test('homepage nba_cards picks the card variant from the model output', async () => {
-  const { decision } = await run('/personal', {
+  const { decision } = await run('/ca/en/personal', {
     jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
     slots: ['hero'],
     handlers: {
@@ -278,7 +319,7 @@ test('pzn- overrides and the older names RBC\'s testing plan uses mean the same'
 });
 
 test('a model override stands in for the Rules Engine on preview deployments', async () => {
-  const { decision, calls } = await run('/personal', {
+  const { decision, calls } = await run('/ca/en/personal', {
     slots: ['hero'],
     query: '?model=HqHFUELLCdXm:nba_cards,nba_cards:MC4-IAV',
     handlers: { conductrics: conductricsAnswer({ 'a-cards': 'B' }) },
@@ -316,7 +357,7 @@ test('an arm named after its fragment is its own variant; a control name is the 
 });
 
 test('the Rules Engine answer goes to Conductrics as traits', async () => {
-  const { calls } = await run('/personal', {
+  const { calls } = await run('/ca/en/personal', {
     jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
     slots: ['hero'],
     handlers: {
@@ -328,7 +369,7 @@ test('the Rules Engine answer goes to Conductrics as traits', async () => {
 });
 
 test('a variant needing a model value the visitor lacks shows the default', async () => {
-  const { decision } = await run('/personal', {
+  const { decision } = await run('/ca/en/personal', {
     slots: ['hero'],
     query: '?model=HqHFUELLCdXm:nba_cards',
     handlers: { conductrics: conductricsAnswer({ 'a-cards': 'B' }) },
@@ -337,7 +378,7 @@ test('a variant needing a model value the visitor lacks shows the default', asyn
 });
 
 test('the session keeps the model keys the page asked for and the detail its answer names', async () => {
-  const { decision } = await run('/personal', {
+  const { decision } = await run('/ca/en/personal', {
     jar: { ...CONSENTED, _ga: 'GA1.1.123.456' },
     slots: ['hero'],
     handlers: {

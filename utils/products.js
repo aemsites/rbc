@@ -2,14 +2,12 @@ import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
 import {
   expandRefs, footnoteSup, pageLists, refIds, stripRefs,
 } from './footnotes.js';
-import offerExpired, { offerPending } from './offers.js';
+import offerExpired, { offerPending, longDate } from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
+import { localeRoot, marketRoot } from './locale.js';
 
-const INDEX = '/products/query-index.json';
-// one index holds every language; records live under the language root, e.g. /fr/products/
-const ROOTS = { 'fr-CA': '/fr/', 'zh-Hans': '/sc/', 'zh-Hant': '/tc/' };
 let cache;
 
 export const keyList = (cell) => (cell?.textContent || '').split(',').map((k) => k.trim()).filter(Boolean);
@@ -49,15 +47,12 @@ function normalize(row) {
   return product;
 }
 
-function inPageLanguage(path) {
-  const root = ROOTS[getMetadata('lang')];
-  return root ? path.startsWith(root) : !Object.values(ROOTS).some((r) => path.startsWith(r));
-}
-
 export async function fetchProducts() {
-  cache = cache || fetch(INDEX)
+  // one index per market holds every language; records live under /ca/fr/products/ and so on
+  const root = `${localeRoot()}/`;
+  cache = cache || fetch(`${marketRoot()}/products/query-index.json`)
     .then((resp) => (resp.ok ? resp.json() : { data: [] }))
-    .then(({ data }) => data.filter((row) => inPageLanguage(row.path)).map(normalize)
+    .then(({ data }) => data.filter((row) => row.path.startsWith(root)).map(normalize)
       .sort((a, b) => a.sortOrder - b.sortOrder))
     .catch(() => []);
   return cache;
@@ -86,7 +81,7 @@ export function pickHighlights(product, keys = []) {
 // product fields that open a modal must point at a /modals/ fragment
 export const modalUrl = (path) => {
   const value = path?.trim() || '';
-  return /^\/(?:fr\/|sc\/|tc\/)?modals\/[^\s?#]+$/.test(value) ? value : '';
+  return /^(?:\/[a-z]+\/[a-z]+(?:-[a-z]+)?)?\/modals\/[^\s?#]+$/.test(value) ? value : '';
 };
 
 // the Value Program calculator modal linked beside a product's rebate fee
@@ -98,11 +93,6 @@ export function calculatorLink(product, text) {
 // offer footnotes a page lacks link to the offer's page, or the product page if it's off-site
 export const offerLegalPage = (product) => (product.offerDetailsUrl?.startsWith('/')
   ? product.offerDetailsUrl : product.productPage);
-
-function longDate(iso) {
-  return new Intl.DateTimeFormat(document.documentElement.lang || 'en-CA', { dateStyle: 'long' })
-    .format(new Date(`${iso}T12:00:00`));
-}
 
 // label and body cells of a product's current offer, as the rail and featured cards show it
 export function offerCells(product, ph, { disclose = false, inlineLearnMore = false } = {}) {

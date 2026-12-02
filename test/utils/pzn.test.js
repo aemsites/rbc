@@ -38,12 +38,29 @@ describe('pzn slots', () => {
     loadFragment.mockReset();
   });
 
+  test('an overlay event hands its detail to the overlay', async () => {
+    const show = jest.fn();
+    jest.doMock('../../utils/pzn-overlay.js', () => ({ __esModule: true, default: show }));
+    fire('pzn:overlay', { type: 'slider', variant: 'mass' });
+    await flush();
+    expect(show).toHaveBeenCalledWith({ type: 'slider', variant: 'mass' });
+  });
+
   test('a decision while held swaps in the variant and reveals it', async () => {
     loadFragment.mockResolvedValue(variantFragment('hisa'));
     fire('pzn:fragment', { slot: 'hero', variant: 'hisa' });
     await flush();
     expect(slot.textContent).toBe('hisa');
     expect(slot.classList.contains('pzn-loading')).toBe(false);
+  });
+
+  test('a decision without its own row comes from the slot\'s folder', async () => {
+    slot.dataset.pznFragments = '/fragments/pzn/savings-hero';
+    loadFragment.mockResolvedValue(variantFragment('d2d'));
+    fire('pzn:fragment', { slot: 'hero', variant: 'd2d' });
+    await flush();
+    expect(loadFragment).toHaveBeenCalledWith('/fragments/pzn/savings-hero/d2d');
+    expect(slot.textContent).toBe('d2d');
   });
 
   test('a decision after the timeout keeps the default', async () => {

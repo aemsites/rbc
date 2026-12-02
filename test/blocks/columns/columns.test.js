@@ -2,7 +2,25 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import decorate from '../../../blocks/columns/columns.js';
 
-describe('checklist inline-link styles', () => {
+/**
+ * Build a columns block with n columns.
+ * @param {string[]} cellsHtml  innerHTML for each cell in the first row
+ * @param {string[]} extraClasses  extra classes to add to the block
+ */
+function makeBlock(cellsHtml, extraClasses = []) {
+  const block = document.createElement('div');
+  block.classList.add('columns', ...extraClasses);
+  const row = document.createElement('div');
+  cellsHtml.forEach((html) => {
+    const col = document.createElement('div');
+    col.innerHTML = html;
+    row.append(col);
+  });
+  block.append(row);
+  return block;
+}
+
+describe('columns inline-link styles', () => {
   const css = readFileSync(resolve(__dirname, '../../../blocks/columns/columns.css'), 'utf8');
 
   test.each([
@@ -24,6 +42,106 @@ describe('checklist inline-link styles', () => {
     expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
     block.className = 'cards checklist';
     expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
+  });
+
+  test.each([
+    ['<p>Questions? See our <a href="#multiproduct-rebate">FAQs</a>.</p>', true],
+    ['<p>Consultez notre <a href="#multiproduct-rebate" title="FAQ">FAQ</a>.</p>', true],
+    ['<p><strong>See our <a href="/details">details</a>.</strong></p>', true],
+    ['<p><a href="/apply" class="button">Apply</a></p>', false],
+    ['<p class="button-wrapper"><a href="/apply">Apply</a></p>', false],
+    ['<p>Terms<sup><a href="#legal-1" class="footnote">1</a></sup></p>', false],
+    ['<p><a href="/more" class="link">Learn more</a></p>', false],
+    ['<h2>Read <a href="/more">more</a></h2>', false],
+    ['<p>Not a link</p>', false],
+  ])('underlines paragraph copy without changing controls: %s', (html, underlined) => {
+    const rule = css.match(/([^{}]+)\{\s*text-decoration:\s*underline;\s*\}/);
+    expect(rule).not.toBeNull();
+    const block = document.createElement('div');
+    block.className = 'columns shadow';
+    block.innerHTML = html;
+    expect(block.querySelectorAll(rule[1].trim()).length > 0).toBe(underlined);
+    block.className = 'cards shadow';
+    expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
+  });
+});
+
+describe('checklist item titles', () => {
+  test.each(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])('turns an authored %s into a non-heading title with the same size class', (tag) => {
+    const block = makeBlock([`
+      <h2>Column heading</h2>
+      <ul><li>
+        <${tag} id="feature-anchor" role="heading" aria-level="${tag.slice(1)}">Feature <em>title</em><sup><a href="#legal-8">8</a></sup></${tag}>
+        <p>Description</p><div><h4>Nested heading</h4></div>
+      </li></ul>
+    `], ['checklist']);
+    const heading = block.querySelector(`li > ${tag}`);
+    const children = [...heading.childNodes];
+    const intro = block.querySelector('h2');
+    const nested = block.querySelector('li > div > h4');
+    const legal = heading.querySelector('sup a');
+
+    decorate(block);
+
+    const title = block.querySelector('li > .columns-checklist-title');
+    expect(title.tagName).toBe('SPAN');
+    expect(title.classList.contains(tag)).toBe(true);
+    expect(title.id).toBe('feature-anchor');
+    expect([...title.childNodes]).toEqual(children);
+    expect(title.querySelector('sup a')).toBe(legal);
+    expect(legal.getAttribute('href')).toBe('#legal-8');
+    expect(title.hasAttribute('role')).toBe(false);
+    expect(title.hasAttribute('aria-level')).toBe(false);
+    expect(block.querySelector(`li > ${tag}`)).toBeNull();
+    expect(block.contains(intro)).toBe(true);
+    expect(block.contains(nested)).toBe(true);
+    expect(block.querySelector('li > p').textContent).toBe('Description');
+  });
+
+  test.each([
+    ['default', []],
+    ['shadow', ['shadow']],
+    ['list-row', ['list-row']],
+    ['numbered', ['numbered']],
+  ])('leaves headings in non-checklist Columns unchanged: %s', (_, variants) => {
+    const block = makeBlock(['<ul><li><h5>Feature</h5></li></ul>'], variants);
+    const heading = block.querySelector('h5');
+    decorate(block);
+    expect(block.querySelector('h5')).toBe(heading);
+    expect(block.querySelector('.columns-checklist-title')).toBeNull();
+  });
+
+  test('supports combined checklist variants without duplicating decorated titles', () => {
+    const block = makeBlock(['<ul><li><h5>Feature</h5></li></ul>', '<p>Copy</p>'], ['checklist', 'shadow', '70-30']);
+    decorate(block);
+    const title = block.querySelector('.columns-checklist-title');
+    decorate(block);
+    expect(block.querySelectorAll('.columns-checklist-title')).toHaveLength(1);
+    expect(block.querySelector('.columns-checklist-title')).toBe(title);
+    expect(block.style.getPropertyValue('--columns-ratio')).toBe('70fr 30fr');
+  });
+
+  test('does not convert titles belonging to nested blocks', () => {
+    const block = makeBlock([`
+      <ul><li><h5>Own feature</h5></li></ul>
+      <div class="cards block"><ul><li><h3>Card title</h3></li></ul></div>
+      <div class="columns block"><div><div><ul><li><h4>Other columns title</h4></li></ul></div></div></div>
+    `], ['checklist']);
+    const cardsHeading = block.querySelector('.cards h3');
+    const columnsHeading = block.querySelector('.columns h4');
+    decorate(block);
+    expect(block.querySelectorAll('.columns-checklist-title')).toHaveLength(1);
+    expect(block.querySelector('.cards h3')).toBe(cardsHeading);
+    expect(block.querySelector('.columns h4')).toBe(columnsHeading);
+  });
+
+  test('handles plain items, empty titles and missing titles without adding copy', () => {
+    const block = makeBlock(['<ul><li>Plain item</li><li><h5></h5></li><li><p>Description only</p></li></ul>'], ['checklist']);
+    const text = block.textContent;
+    decorate(block);
+    expect(block.querySelectorAll('.columns-checklist-title')).toHaveLength(1);
+    expect(block.querySelector('.columns-checklist-title').textContent).toBe('');
+    expect(block.textContent).toBe(text);
   });
 });
 
@@ -48,24 +166,6 @@ afterEach(() => {
 });
 
 // ── helpers ────────────────────────────────────────────────────────────────
-
-/**
- * Build a columns block with n columns.
- * @param {string[]} cellsHtml  innerHTML for each cell in the first row
- * @param {string[]} extraClasses  extra classes to add to the block
- */
-function makeBlock(cellsHtml, extraClasses = []) {
-  const block = document.createElement('div');
-  block.classList.add('columns', ...extraClasses);
-  const row = document.createElement('div');
-  cellsHtml.forEach((html) => {
-    const col = document.createElement('div');
-    col.innerHTML = html;
-    row.append(col);
-  });
-  block.append(row);
-  return block;
-}
 
 /**
  * Add more rows to an existing block.
@@ -105,6 +205,23 @@ describe('mobile-app', () => {
     expect(block.querySelector('p:has(a[href="/apple"])').querySelectorAll('a')).toHaveLength(2);
     expect(block.querySelector(':scope > div > div:last-child > p:last-child').textContent)
       .toBe('Text RBC');
+    block.remove();
+  });
+
+  test.each([
+    ['4.7/5', '<sup><a href="#rating">25</a></sup>'],
+    ['4,7/5', ' <sup><a href="#rating">25</a></sup>'],
+  ])('keeps an unbolded marker after the score %s with the score', (score, sup) => {
+    const block = makeBlock(['', `
+      <h2>Mobile app</h2>
+      <p><picture><img src="/stars.png" alt=""></picture><strong>${score}</strong>${sup}<br>207.6K Ratings</p>
+    `], ['mobile-app']);
+    const marker = block.querySelector('sup');
+    decorate(block);
+    expect(block.querySelector('.columns-app-rating-score > sup')).toBe(marker);
+    expect(block.querySelector('strong sup')).toBeNull();
+    expect(block.querySelector('.columns-app-rating-detail sup')).toBeNull();
+    expect(block.querySelector('.columns-app-rating-detail').textContent).toContain('207.6K Ratings');
     block.remove();
   });
 

@@ -1,7 +1,36 @@
 import {
   isPrice, keyList, pickHighlights, monthlyFees, isCreditCard, offerLegalPage,
   fetchProducts, getProduct, getProducts, zeroPrice, offerCells, cardStats, priceFootnotes,
+  modalUrl, calculatorLink,
 } from '../../utils/products.js';
+
+describe('modalUrl', () => {
+  test.each([
+    '/ca/en/modals/adv',
+    '/ca/fr/modals/vip',
+    '/ca/zh-hans/modals/sig',
+    '/modals/d2d',
+  ])('accepts %s', (path) => expect(modalUrl(` ${path} `)).toBe(path));
+
+  test.each([
+    '/ca/en/fragments/adv',
+    '/ca/en/personal/modals/adv',
+    'https://example.com/modals/adv',
+    '/ca/en/modals/adv?x=1',
+    '/ca/en/modals/',
+    '',
+    undefined,
+  ])('rejects %s', (path) => expect(modalUrl(path)).toBe(''));
+});
+
+describe('calculatorLink', () => {
+  test('links a market-folder calculator modal', () => {
+    const a = calculatorLink({ calculatorUrl: '/ca/en/modals/adv' }, 'with the Value Program');
+    expect(a.getAttribute('href')).toBe('/ca/en/modals/adv');
+    expect(a.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(a.textContent).toBe('with the Value Program');
+  });
+});
 
 describe('priceFootnotes', () => {
   const fee = { footnotes: 'monthly-fee-charged, low-cost-commitment' };
@@ -146,10 +175,10 @@ describe('offerLegalPage', () => {
 describe('fetchProducts / getProduct / getProducts', () => {
   const mockData = [
     {
-      path: '/products/visa-gold', sortOrder: '2', highlights: [], fees: [], category: 'credit-card', persona: 'rewards', productCode: 'VG001', offerHeadline: 'Old deal', offerBadge: 'Old', offerEndDate: '2026-10-27',
+      path: '/ca/en/products/visa-gold', sortOrder: '2', highlights: [], fees: [], category: 'credit-card', persona: 'rewards', productCode: 'VG001', offerHeadline: 'Old deal', offerBadge: 'Old', offerEndDate: '2026-10-27',
     },
     {
-      path: '/products/smart-savings',
+      path: '/ca/en/products/smart-savings',
       sortOrder: '1',
       highlights: [],
       fees: [
@@ -165,7 +194,7 @@ describe('fetchProducts / getProduct / getProducts', () => {
       offerEndDate: '2026-10-28',
     },
     {
-      path: '/products/visa-avion', sortOrder: '3', highlights: [], fees: [], offerHeadline: 'Soon', offerStartDate: '2026-10-29',
+      path: '/ca/en/products/visa-avion', sortOrder: '3', highlights: [], fees: [], offerHeadline: 'Soon', offerStartDate: '2026-10-29',
     },
   ];
 
@@ -194,7 +223,7 @@ describe('fetchProducts / getProduct / getProducts', () => {
   test('fetchProducts drops offers whose start date is still ahead in Toronto', async () => {
     const [current, , pending] = await fetchProducts();
     expect(current.offerStartDate).toBe('2026-10-28');
-    expect(pending.path).toBe('/products/visa-avion');
+    expect(pending.path).toBe('/ca/en/products/visa-avion');
     expect(pending).not.toHaveProperty('offerHeadline');
     expect(pending).not.toHaveProperty('offerStartDate');
   });

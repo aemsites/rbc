@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import decorate, { numbers } from '../../../blocks/value-calculator/value-calculator.js';
 import applyConfig from '../../../scripts/config.js';
 import { getProduct } from '../../../utils/products.js';
 import fetchLocalPlaceholders from '../../../utils/placeholders.js';
+import { footnoteSup } from '../../../utils/footnotes.js';
 
 const originalMatchMedia = window.matchMedia;
 
@@ -158,6 +160,22 @@ describe('decorate', () => {
     expect(block.querySelector('.value-calculator-name').textContent).toBe('Day to Day');
   });
 
+  test('single product fee keeps its authored refs for local resolution', async () => {
+    getProduct.mockResolvedValue({
+      ...mockProduct,
+      fees: [{
+        ...mockProduct.fees[0],
+        footnotes: 'monthly-fee-charged, low-cost-commitment',
+      }],
+    });
+    const block = makeBlock('/products/dtd');
+    await decorate(block);
+    expect(footnoteSup).toHaveBeenCalledWith(
+      'monthly-fee-charged, low-cost-commitment',
+      '/products/dtd',
+    );
+  });
+
   test('single product: fee value is displayed after update()', async () => {
     const block = makeBlock('/products/dtd');
     await decorate(block);
@@ -170,6 +188,85 @@ describe('decorate', () => {
     const block = makeBlock('/products/dtd', '/products/other');
     await decorate(block);
     expect(block.classList.contains('single')).toBe(false);
+  });
+
+  test('pristine styling dims icons without reducing any result text opacity', async () => {
+    const css = readFileSync(`${__dirname}/../../../blocks/value-calculator/value-calculator.css`, 'utf8');
+    const style = document.createElement('style');
+    style.textContent = [...css.matchAll(/\.value-calculator\.pristine[^{]+\{[^}]+\}/g)]
+      .map(([rule]) => rule).join('\n');
+    document.head.append(style);
+    try {
+      const block = makeBlock('/products/dtd', '/products/other');
+      block.classList.add('value-calculator');
+      document.body.append(block);
+      await decorate(block);
+
+      expect(block.classList.contains('pristine')).toBe(true);
+      const results = block.querySelector('.value-calculator-results');
+      results.querySelectorAll('p, strong, span:not(.icon)').forEach((element) => {
+        let opacity = 1;
+        for (let parent = element; parent; parent = parent.parentElement) {
+          opacity *= Number(getComputedStyle(parent).opacity || 1);
+        }
+        expect(opacity).toBe(1);
+      });
+      expect(getComputedStyle(results.querySelector('.icon')).opacity).toBe('0.5');
+    } finally {
+      style.remove();
+    }
+  });
+
+  test('pristine results retain the unselected controls and recover after clearing an account', async () => {
+    const block = makeBlock('/products/dtd', '/products/other');
+    await decorate(block);
+    const select = block.querySelector('select');
+    const boxes = [...block.querySelectorAll('.value-calculator-categories input')];
+    const next = block.querySelector('.value-calculator-mobile-next');
+    const cta = block.querySelector('.value-calculator-account .button-wrapper');
+    const results = block.querySelector('.value-calculator-results');
+
+    expect(block.classList.contains('pristine')).toBe(true);
+    expect(boxes.every((box) => box.disabled)).toBe(true);
+    expect(next.disabled).toBe(true);
+    expect(cta.hidden).toBe(true);
+    expect(results.getAttribute('aria-live')).toBe('polite');
+    expect(block.querySelector('.value-calculator-fee-value').textContent).toBe('$0');
+
+    select.value = '0';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(block.classList.contains('pristine')).toBe(false);
+    expect(boxes.every((box) => !box.disabled)).toBe(true);
+    expect(next.disabled).toBe(false);
+    expect(cta.hidden).toBe(false);
+    expect(block.querySelector('.value-calculator-fee-value').textContent).toBe('$11.95');
+
+    select.value = '';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(block.classList.contains('pristine')).toBe(true);
+    expect(boxes.every((box) => box.disabled)).toBe(true);
+    expect(next.disabled).toBe(true);
+    expect(cta.hidden).toBe(true);
+    expect(block.querySelector('.value-calculator-fee-value').textContent).toBe('$0');
+    expect(block.querySelector('.value-calculator-rebate').textContent).toBe('$0');
+    expect(block.querySelector('.value-calculator-spend').textContent).toBe('$0');
+  });
+
+  test.each(['standalone', 'modal'])('single product remains active in %s presentation', async (presentation) => {
+    const container = document.createElement('div');
+    container.className = presentation;
+    const block = makeBlock('/products/dtd');
+    container.append(block);
+    document.body.append(container);
+    await decorate(block);
+
+    expect(block.classList.contains('single')).toBe(true);
+    expect(block.classList.contains('pristine')).toBe(false);
+    expect([...block.querySelectorAll('.value-calculator-categories input')]
+      .every((box) => !box.disabled)).toBe(true);
+    expect(block.querySelector('.value-calculator-mobile-next')).toBeNull();
+    expect(block.querySelector('.value-calculator-account .button-wrapper').hidden).toBe(false);
+    expect(block.querySelector('.value-calculator-fee-value').textContent).toBe('$11.95');
   });
 
   test('multiple products: select has default + one option per product', async () => {

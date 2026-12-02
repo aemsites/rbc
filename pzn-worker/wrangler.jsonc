@@ -3,6 +3,8 @@
   "main": "src/index.js",
   "compatibility_date": "2025-08-23",
   "observability": { "enabled": true },
+  // settings made in the dashboard (e.g. PZN_BUDGET_MS) survive deploys
+  "keep_vars": true,
 
   // CONDUCTRICS_URL, RULES_KEY, PE_KEY and PZN_SECRET are secrets: `wrangler secret put`, never here
   "vars": {

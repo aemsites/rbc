@@ -3,6 +3,7 @@ import { decorateIcons } from '../../scripts/scripts.js';
 import { loadFragment } from '../fragment/fragment.js';
 import { createElement as el } from '../../utils/dom.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
+import { chromeRoot } from '../../utils/locale.js';
 import wireSuggest from '../../utils/search-suggest.js';
 
 const ph = {
@@ -672,7 +673,8 @@ export default async function decorate(block) {
   const placeholders = fetchLocalPlaceholders();
 
   const navMeta = getMetadata('nav');
-  const fragment = await loadNavFragment(navMeta ? new URL(navMeta, window.location).pathname : '/nav');
+  const fragment = await loadNavFragment(navMeta
+    ? new URL(navMeta, window.location).pathname : `${chromeRoot()}/nav`);
   if (!fragment) return;
 
   Object.assign(ph, await placeholders);

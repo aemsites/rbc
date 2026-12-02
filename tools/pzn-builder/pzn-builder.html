@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personalized hero version</title>
+  <link rel="icon" href="data:,">
+  <script type="importmap">
+    { "imports": { "da-lit": "https://da.live/nx2/deps/lit/dist/index.js" } }
+  </script>
+  <link rel="stylesheet" href="https://da.live/nx2/styles/styles.css">
+  <link rel="stylesheet" href="https://da.live/nx2/styles/buttons.css">
+  <link rel="stylesheet" href="https://da.live/nx2/styles/form.css">
+  <link rel="stylesheet" href="./pzn-builder.css">
+  <script type="module" src="./pzn-builder.js"></script>
+</head>
+<body class="pb">
+  <header class="pb-bar">
+    <h1>Personalized hero version</h1>
+    <p class="pb-status" role="status" aria-live="polite">Connecting to the editor...</p>
+    <button class="pb-document nx-action-btn nx-btn-sm" type="button" disabled>Preview this document</button>
+    <button class="pb-insert nx-btn-accent" type="button" disabled>Insert</button>
+  </header>
+  <div class="pb-error" role="alert" hidden></div>
+  <main class="pb-layout">
+    <section class="pb-settings" aria-label="Version settings">
+      <section class="pb-group" aria-labelledby="pb-base-title">
+        <h2 id="pb-base-title">Base</h2>
+        <div class="nx-form-field">
+          <span id="pb-base-label">Builds on</span>
+          <nx-picker class="pb-base" variant="field" placeholder="Loading fragments..." aria-labelledby="pb-base-label"></nx-picker>
+        </div>
+        <p class="pb-hint">The full banner this version changes. Its message, image, button and legal stay in that one fragment.</p>
+        <label class="nx-form-field">Number legal from
+          <input class="pb-page nx-input" type="text" placeholder="/bank-accounts">
+        </label>
+        <p class="pb-hint">The page that shows this hero. Its legal list numbers the preview's legal markers.</p>
+      </section>
+      <section class="pb-group" aria-labelledby="pb-version-title">
+        <h2 id="pb-version-title">Version</h2>
+        <label class="nx-form-field">Eyebrow
+          <input class="pb-eyebrow nx-input" type="text" placeholder="Leave empty to keep the base's">
+        </label>
+        <p class="pb-hint">Replaces the yellow label above the headline.</p>
+        <label class="nx-form-field">Under the headline
+          <textarea class="pb-text nx-input" rows="4"></textarea>
+        </label>
+        <label class="pb-bullets nx-checkbox"><input type="checkbox"> As checkmark bullets</label>
+        <p class="pb-hint">One line per paragraph or bullet; finish formatting in the document after inserting. Write legal as <code>[[id]]</code>. Everything else (headline, button, image, date, legal, promo) comes from the base.</p>
+      </section>
+    </section>
+    <section class="pb-output" aria-label="Preview">
+      <iframe class="pb-frame" title="Preview of the version"></iframe>
+    </section>
+  </main>
+</body>
+</html>

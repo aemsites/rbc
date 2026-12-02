@@ -1,4 +1,9 @@
-export const CONFIG_PATH = '/pzn-config.json';
+// the site's own rule, bundled in, so the page and the worker agree on who owns a slot
+// eslint-disable-next-line import/no-relative-packages
+import { ownedSlot } from '../../utils/pzn-slots.js';
+
+// only Canada personalizes; a second market needs the path from the request
+export const CONFIG_PATH = '/ca/pzn-config.json';
 // publishing the sheet purges its edge copy, so each isolate only keeps it briefly
 const CONFIG_TTL_MS = 10000;
 
@@ -11,6 +16,15 @@ export const SETTINGS = {
   pureProspectWithoutConsent: true,
 };
 
+/**
+ * The decision's time budget: the worker's `PZN_BUDGET_MS` when set, else the default. It's how
+ * long a first visit can be held, so anything past 5 s is taken as a typo.
+ */
+export function budgetMs(env) {
+  const ms = Number(env.PZN_BUDGET_MS);
+  return ms > 0 && ms <= 5000 ? ms : SETTINGS.budgetMs;
+}
+
 // first match wins: Quebec opts out, everyone else opts in (RBC's Consent.pm)
 export const CONSENT = [
   { country: '*', region: 'QC', allow: false },
@@ -22,10 +36,12 @@ const FAMILIES = {
   homepage: { mapper: 'homepage', decisionLogic: 'HqHFUELLCdXm|AGrQuIjdEunH|BeIHCgQcdhxs' },
   pba: { mapper: 'pba', decisionLogic: 'AGrQuIjdEunH|pIXOKGSsEcqf' },
 };
-const familyOf = (path) => (/^(\/fr)?\/personal$/.test(path) ? FAMILIES.homepage : FAMILIES.pba);
+const familyOf = (path) => (/^\/ca\/(?:en|fr)\/personal$/.test(path) ? FAMILIES.homepage : FAMILIES.pba);
 
 // rows on these slots run RBC's prospect chain instead of filling a section
 export const PROSPECT_TEST = 'prospect-test';
+// the visitor's prospect-test arm as a trait, which RBC's per-segment banner agents target
+export const PROSPECT_TEST_TRAIT = 'ct-pba-prospect-test';
 export const PROSPECT_ENGINE = 'prospect-engine';
 
 export const canonicalPath = (pathname) => pathname.replace(/(.)\/$/, '$1');
@@ -87,11 +103,17 @@ export function parseConfig(json, env = {}) {
     list(row.page).map(canonicalPath).forEach((path) => {
       if (!pages.has(path)) {
         pages.set(path, {
-          path, family: familyOf(path), rows: [], prospectTest: null, prospectEngine: null,
+          path,
+          family: familyOf(path),
+          rows: [],
+          prospectTest: null,
+          prospectEngine: null,
+          owned: new Set(),
         });
       }
       const page = pages.get(path);
       keys.forEach((key) => extraKeys.get(page.family.mapper).add(key));
+      page.owned.add(ownedSlot(test.slot));
       if (test.slot === PROSPECT_TEST) page.prospectTest = test;
       else if (test.slot === PROSPECT_ENGINE) page.prospectEngine = test;
       else page.rows.push(test);

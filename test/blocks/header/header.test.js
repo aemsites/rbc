@@ -1097,6 +1097,49 @@ describe('buildSectionNav – sectionPanel – megaItem', () => {
 // ── buildMobileNav / mobileList / wireAccordion ───────────────────────────────
 
 describe('buildMobileNav – mobileList – wireAccordion', () => {
+  test('mobile separators mark the start of each panel and inset sibling boundaries', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+    const fragment = buildSectionFragment();
+    const children = fragment.querySelector('.mobile > ul > li > ul');
+    const nested = document.createElement('li');
+    const nestedList = makeUl(makeLink('/nested', 'Nested'));
+    nested.append(document.createTextNode('Nested branch'), nestedList);
+    children.append(nested);
+    loadFragment.mockResolvedValueOnce(buildNavFragment()).mockResolvedValueOnce(fragment);
+
+    const header = document.createElement('header');
+    const block = document.createElement('div');
+    header.append(block);
+    await decorate(block);
+
+    const css = readFileSync(resolve(__dirname, '../../../blocks/header/header.css'), 'utf8');
+    const mobile = css.slice(css.indexOf('@media (width < 769px)'), css.indexOf('@media (width >=769px)'));
+    const rules = [...mobile.matchAll(/([^{}]+)\{([^{}]+)\}/g)];
+    const rule = rules.find(([, , body]) => body.includes('background-color: var(--drawer-rule)'));
+    const selectors = rule[1].split(',').map((selector) => selector.trim());
+    const matches = (item, pseudo) => selectors.some((selector) => (
+      selector.endsWith(pseudo) && item.matches(selector.slice(0, -pseudo.length))
+    ));
+    const [branch, sibling] = block.querySelectorAll('.nav-mobile > .nav-mobile-list > li');
+    const [first, nestedBranch] = branch.querySelectorAll(':scope > .nav-mobile-panel > ul > li');
+    const nestedFirst = nestedBranch.querySelector(':scope > .nav-mobile-panel > ul > li');
+
+    expect(matches(branch, '::before')).toBe(false);
+    expect(matches(first, '::before')).toBe(true);
+    expect(matches(nestedBranch, '::before')).toBe(false);
+    expect(matches(nestedFirst, '::before')).toBe(true);
+    expect(matches(branch, '::after')).toBe(true);
+    expect(matches(sibling, '::after')).toBe(true);
+    expect(rule[2]).toMatch(/left:\s*12px/);
+    expect(rule[2]).toMatch(/right:\s*12px/);
+    const hidden = rules.find(([, selector, body]) => selector.includes('li:last-child::after')
+      && body.includes('display: none'));
+    const hiddenSelector = hidden[1].trim().replace('::after', '');
+    expect(nestedBranch.matches(hiddenSelector)).toBe(true);
+    expect(first.matches(hiddenSelector)).toBe(false);
+    expect(sibling.matches(hiddenSelector)).toBe(false);
+  });
+
   test('builds mobile nav from section fragment mobile section', async () => {
     getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
     loadFragment
@@ -1367,7 +1410,7 @@ async function renderMore({ nav = navWithAdvice(), more = buildMoreFragment(), m
   };
   getMetadata.mockImplementation((k) => metadata[k] ?? null);
   loadFragment.mockImplementation(async (path) => ({
-    '/nav': nav, '/section-nav': buildSectionFragment(), '/more': more,
+    '/ca/en/nav': nav, '/section-nav': buildSectionFragment(), '/more': more,
   }[path] ?? null));
   const block = document.createElement('div');
   document.body.append(block);
@@ -1468,7 +1511,7 @@ describe('more services menu', () => {
   test('ordinary pages without more-nav keep their section and mobile menus unchanged', async () => {
     getMetadata.mockImplementation((k) => ({ header: 'no-main-menu', 'section-nav': '/section-nav' }[k] ?? null));
     loadFragment.mockImplementation(async (path) => ({
-      '/nav': navWithAdvice(), '/section-nav': buildSectionFragment(),
+      '/ca/en/nav': navWithAdvice(), '/section-nav': buildSectionFragment(),
     }[path] ?? null));
     const block = document.createElement('div');
     await decorate(block);

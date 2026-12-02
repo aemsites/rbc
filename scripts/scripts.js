@@ -4,9 +4,11 @@ import linkFootnotes, { revealLegalHash } from '../utils/footnotes.js';
 import decorateTooltips from '../utils/tooltips.js';
 import decorateDisclosures from '../utils/disclosures.js';
 import fetchLocalPlaceholders, { SHEETS } from '../utils/placeholders.js';
+import { marketRoot } from '../utils/locale.js';
 import decorateTelephoneLinks from '../utils/telephone-links.js';
 // eslint-disable-next-line import/no-cycle
 import decorateAlertBanner from '../utils/alert-banner.js';
+import decorateDismissible from '../utils/dismissible.js';
 import {
   getMetadata,
   loadHeader,
@@ -380,6 +382,7 @@ export function decorateMain(main) {
   decorateSections(main);
   decorateStickyTitle(main);
   decorateSectionBackgrounds(main);
+  decorateDismissible(main);
   decorateFocalPoints(main);
   decorateBlocks(main);
   decorateLabels(main);
@@ -416,7 +419,7 @@ async function loadTemplate(main) {
 }
 
 // Manually maintained DataLayer change date (YYYYMMDD); see AGENTS.md.
-const LAST_UPDATED = '20261119';
+const LAST_UPDATED = '20261124';
 let dataLayerInitialized = false;
 
 export function initDataLayer() {
@@ -472,6 +475,29 @@ const PZN_PREVIEW_HOST = /\.aem\.page$|^localhost$/.test(window.location.hostnam
 const PZN_HOLD = !MARTECH_OFF && (/(?:^|;\s*)(?:_ga|design_test_vid)=/.test(document.cookie)
   || ['visitor-segment', 'visitorsegment', 'visitorSegment'].some((p) => PAGE_PARAMS.has(p)));
 
+const PZN_SHEET_WAIT_MS = 300;
+
+/**
+ * The slots that wait for an Express decision. The edge worker marks the slots it settled;
+ * without it (.page, .live), the slots the `/ca/pzn-config` sheet gives it can't get an Express
+ * decision either, so they show their default right away.
+ * @param {Element} main
+ * @returns {Promise<Element[]>}
+ */
+async function expressSlots(main) {
+  const slots = [...main.querySelectorAll('.section[data-pzn-slot]:not([data-pzn-decided])')];
+  if (!slots.length || main.querySelector('[data-pzn-decided]')) return slots;
+  const { ownedSlots } = await import('../utils/pzn-slots.js');
+  const sheet = Promise.resolve().then(() => fetch(`${marketRoot()}/pzn-config.json`))
+    .then((resp) => (resp.ok ? resp.json() : null))
+    .then((rows) => ownedSlots(rows, window.location.pathname));
+  const timeout = new Promise((resolve) => {
+    setTimeout(() => resolve(new Set()), PZN_SHEET_WAIT_MS);
+  });
+  const owned = await Promise.race([sheet, timeout]).catch(() => new Set());
+  return slots.filter((s) => !owned.has(s.dataset.pznSlot));
+}
+
 /**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
@@ -490,8 +516,7 @@ async function loadEager(doc) {
     decorateTelephoneLinks(main);
     // slots wait behind a spinner for their Conductrics decision, so the default never flashes
     if (PZN_HOLD) {
-      // the edge worker marks the slots it already settled; only the rest wait for Conductrics
-      const slots = main.querySelectorAll('.section[data-pzn-slot]:not([data-pzn-decided])');
+      const slots = await expressSlots(main);
       slots.forEach((s) => s.classList.add('pzn-loading'));
       // the hold ends once Conductrics loads, and Conductrics waits on consent
       if (slots.length) {
@@ -547,7 +572,7 @@ function adoptBreadcrumb(doc) {
   doc.querySelector('header').classList.remove('nav-has-breadcrumb');
 }
 
-async function loadLazy(doc) {
+async function loadLazy(doc, initialHash) {
   autolinkModals(doc);
   loadHeader(doc.querySelector('body > header')).then(() => {
     adoptBreadcrumb(doc);
@@ -575,6 +600,11 @@ async function loadLazy(doc) {
       );
       element.scrollIntoView({ block: 'start' });
     });
+  } else if (hash && hash === initialHash
+    && window.performance.getEntriesByType?.('navigation')[0]?.type !== 'back_forward') {
+    const tab = [...doc.querySelectorAll('.tabs.sections [role="tab"][aria-selected="true"]')]
+      .find((link) => link.hash === hash);
+    tab?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
   }
   revealLegalHash();
 
@@ -597,8 +627,9 @@ function loadDelayed() {
 }
 
 async function loadPage() {
+  const { hash } = window.location;
   await loadEager(document);
-  await loadLazy(document);
+  await loadLazy(document, hash);
   if (!MARTECH_OFF) {
     initDataLayer();
     import('./consent-check.js');

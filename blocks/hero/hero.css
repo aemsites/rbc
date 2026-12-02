@@ -122,6 +122,10 @@ main > .section.hero-container:has(
   margin: var(--space-l) 0 0;
 }
 
+.hero .hero-note.hero-note-pending {
+  visibility: hidden;
+}
+
 .hero .hero-note {
   display: flex;
   align-items: center;
@@ -141,7 +145,7 @@ main > .section.hero-container:has(
 
 .dark-background .hero .hero-note,
 .hero.dark:not(.hero-backdrop) :is(.hero-note, p > sub:only-child) {
-  color: var(--rbc-grey-200);
+  color: var(--color-white);
 }
 
 .dark-background .hero .hero-eyebrow,
@@ -592,4 +596,13 @@ main > .section.hero-container:has(
 
 .hero .hero-copy :is(p, p > a) > .icon:first-child {
   margin-inline-end: var(--space-xs);
+}
+
+.section.checklist .hero ul > li::before {
+  background-color: currentcolor;
+}
+
+.section.checklist.dark-background .hero ul > li::before,
+.section.checklist .hero.dark:not(.hero-backdrop) ul > li::before {
+  background-color: var(--rbc-yellow);
 }

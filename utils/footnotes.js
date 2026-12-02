@@ -46,8 +46,8 @@ export const refIds = (text) => [...String(text || '').matchAll(REF)].map(([, id
 const tabsOf = (el) => (el.closest('[data-tab]')?.dataset.tab || '').split(',')
   .map((t) => t.trim()).filter(Boolean);
 
-function localLabel(id, tabs) {
-  const lists = [...document.querySelectorAll('.disclaimers')].filter((list) => {
+function localLabel(id, tabs, scope = document) {
+  const lists = [...scope.querySelectorAll('.disclaimers')].filter((list) => {
     const own = tabsOf(list);
     return !tabs.length || !own.length || own.some((t) => tabs.includes(t));
   });
@@ -87,9 +87,12 @@ export const pageLists = (value, tabs = []) => {
 export async function resolveRefLinks(root) {
   const pending = [...root.querySelectorAll('a[data-ref]')];
   const sups = new Set(pending.map((a) => a.closest('sup')).filter(Boolean));
+  const scope = root.closest('main') || document;
+  // a popup numbers only from its own legal list; an inline fragment without one uses the page's
+  const fallback = scope !== document && !scope.querySelector('.disclaimers');
   await Promise.all(pending.map(async (a) => {
     const { ref: id, page } = a.dataset;
-    const local = localLabel(id, tabsOf(a));
+    const local = localLabel(id, tabsOf(a), scope) || (fallback ? localLabel(id, tabsOf(a)) : '');
     if (local) {
       a.className = 'footnote';
       a.dataset.label = local;

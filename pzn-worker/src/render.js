@@ -2,7 +2,9 @@ import { list } from './config.js';
 import { decode } from './session.js';
 
 // section metadata a variant fragment brings along, replacing what the default slot had
-const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background'];
+const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background', 'offer-ends', 'countdown', 'product'];
+// a version's own metadata for building on a base creative, never carried to the slot
+const BUILDS_ON = ['extends', 'eyebrow'];
 
 /** Every `pzn-slot` section: its folder (`pzn-fragments`) and explicit `pzn-<variant>` rows. */
 export function slotsIn(html) {
@@ -22,6 +24,15 @@ export function slotsIn(html) {
 export function fragmentPath(slot, variant) {
   if (!slot || !variant) return null;
   return slot.variants[variant] || (slot.folder ? `${slot.folder}/${variant}` : null);
+}
+
+/**
+ * The fragments a slot can show, in order: its own variant, then the page-wide banner, so a
+ * banner version with no fragment of its own (`prospect-pba-mass-offer-driven`) shows the banner.
+ */
+export function fragmentPaths(slot, name, slots) {
+  return [...new Set([slots[name], slots['*']].map((variant) => fragmentPath(slot, variant)))]
+    .filter(Boolean);
 }
 
 // each row's link names a tab and its second cell the keys that select it, as tabs.js reads them
@@ -96,7 +107,7 @@ export function unwrapFragment(html) {
   // section `style` arrives as the wrapper's class, and belongs to the creative like the rest
   const [, classes] = /\sclass="([^"]*)"/.exec(attrs) || [];
   if (classes !== undefined) meta.class = classes;
-  CARRIED.forEach((name) => {
+  [...CARRIED, ...BUILDS_ON].forEach((name) => {
     const [, value] = new RegExp(`\\sdata-${name}="([^"]*)"`).exec(attrs) || [];
     if (value !== undefined) meta[name] = value;
   });
@@ -104,13 +115,27 @@ export function unwrapFragment(html) {
 }
 
 /**
+ * A version that names the creative it builds on (`extends`), so the shared message lives once:
+ * its `eyebrow` replaces the base's, and its content goes in under the base's headline.
+ */
+export function extendFragment(base, version) {
+  const { extends: _, eyebrow, ...meta } = version.meta;
+  let { html } = base;
+  if (eyebrow) html = html.replace(/<p>[^<]*<\/p>(\s*<h[1-6]\b)/, `<p>${eyebrow}</p>$1`);
+  html = html.replace(/<\/h[1-6]>/, (heading) => `${heading}${version.html}`);
+  const classes = [base.meta.class, meta.class].filter(Boolean).join(' ');
+  return { html, meta: { ...base.meta, ...meta, ...(classes && { class: classes }) } };
+}
+
+/**
  * Streams the page with the decision applied.
  * @param {Response} upstream the EDS page
- * @param {object} opts `inlined` maps slot name → {path, html, meta}; `decided` marks slots the
- *   worker settled (so the client hold skips them); `payload` becomes `window.pzn`
+ * @param {object} opts `inlined` maps slot name → {path, html, meta}; when `decided`, the slots
+ *   the sheet gives the worker (`owned`) and the ones it filled are marked settled, so the client
+ *   hold skips them and leaves the rest to Express; `payload` becomes `window.pzn`
  */
 export function compose(upstream, {
-  inlined, decided, payload, tab, hints, nonce,
+  inlined, decided, owned = new Set(), payload, tab, hints, nonce,
 }) {
   const attr = nonce ? ` nonce="${nonce}"` : '';
   const { rows, values } = hints;
@@ -121,8 +146,9 @@ export function compose(upstream, {
     .on('[data-pzn-slot]', {
       element(el) {
         if (!decided) return;
-        el.setAttribute('data-pzn-decided', '');
-        const hit = inlined.get((el.getAttribute('data-pzn-slot') || '').trim());
+        const slot = (el.getAttribute('data-pzn-slot') || '').trim();
+        const hit = inlined.get(slot);
+        if (hit || owned.has(slot)) el.setAttribute('data-pzn-decided', '');
         if (!hit) return;
         el.setInnerContent(hit.html, { html: true });
         el.setAttribute('data-pzn-applied', hit.path);

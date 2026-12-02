@@ -1,4 +1,5 @@
 import { getMetadata, toCamelCase } from '../scripts/aem.js';
+import { marketRoot } from './locale.js';
 
 export const SHEETS = {
   'fr-CA': 'fr',
@@ -10,7 +11,7 @@ async function fetchPlaceholders(sheet) {
   window.placeholders = window.placeholders || {};
   if (!window.placeholders[sheet]) {
     window.placeholders[sheet] = new Promise((resolve) => {
-      fetch('/placeholders.json')
+      fetch(`${marketRoot()}/placeholders.json`)
         .then((resp) => (resp.ok ? resp.json() : {}))
         .then((json) => {
           const rows = Array.isArray(json.data)

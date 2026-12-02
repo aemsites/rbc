@@ -515,7 +515,7 @@ async function init() {
     state.context = { ...context, path: context.path.replace(/\.html$/, '') };
     state.token = token;
     state.actions = actions;
-    find('language').value = state.context.path.startsWith('/fr/') ? 'fr' : 'en';
+    find('language').value = state.context.path.startsWith('/ca/fr/') ? 'fr' : 'en';
     await loadDestination();
     loadPreview();
   } catch (error) {

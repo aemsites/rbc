@@ -69,6 +69,20 @@ describe('v7 eCommerce event contract', () => {
     jest.restoreAllMocks();
   });
 
+  test('reads a section\'s promo metadata as name:id, null without it, undefined when malformed', () => {
+    const section = (data) => {
+      const el = document.createElement('div');
+      Object.assign(el.dataset, data);
+      return el;
+    };
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(analytics.sectionPromotion(section({ promo: 'FY27 Q1 Campaign:accounts_slider_1' })))
+      .toEqual({ name: 'FY27 Q1 Campaign', id: 'accounts_slider_1' });
+    expect(analytics.sectionPromotion(section({}))).toBeNull();
+    expect(analytics.sectionPromotion(section({ promo: 'no-separator' }))).toBeUndefined();
+    expect(analytics.sectionPromotion(section({ promo: 'a:1', offer: 'b:2' }))).toBeUndefined();
+  });
+
   test('emits promotion_view only after more than half is visible for a continuous second', () => {
     const element = document.querySelector('.promotion');
     analytics.trackPromotion(element, promotion, element.querySelector('a'));
