@@ -346,8 +346,25 @@ export function decorateExternalLinks(element) {
 function decorateStickyTitle(main) {
   const section = main.querySelector('.section:has(h1)');
   if (!section || !getMetadata('sticky-title')) return;
+  const updateScrollOffset = () => {
+    const height = section.classList.contains('is-stuck') ? section.getBoundingClientRect().height : 0;
+    document.documentElement.style.setProperty('--sticky-title-height', `${height}px`);
+  };
   section.classList.add('sticky-title');
-  watchStuck(section, (stuck) => section.classList.toggle('is-stuck', stuck));
+  new ResizeObserver(updateScrollOffset).observe(section);
+  watchStuck(section, (stuck) => {
+    section.classList.toggle('is-stuck', stuck);
+    updateScrollOffset();
+  });
+  window.addEventListener('hashchange', () => {
+    window.requestAnimationFrame(() => {
+      const { hash } = window.location;
+      const target = hash ? document.getElementById(hash.substring(1)) : null;
+      if (!target || !section.classList.contains('is-stuck')) return;
+      updateScrollOffset();
+      target.scrollIntoView({ block: 'start' });
+    });
+  });
 }
 
 function decorateLabels(main) {
@@ -547,7 +564,18 @@ async function loadLazy(doc) {
 
   const { hash } = window.location;
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
-  if (hash && element) element.scrollIntoView();
+  if (hash && element) {
+    element.scrollIntoView();
+    window.requestAnimationFrame(() => {
+      const stickyTitle = doc.querySelector('main > .section.sticky-title');
+      if (!stickyTitle?.classList.contains('is-stuck')) return;
+      document.documentElement.style.setProperty(
+        '--sticky-title-height',
+        `${stickyTitle.getBoundingClientRect().height}px`,
+      );
+      element.scrollIntoView({ block: 'start' });
+    });
+  }
   revealLegalHash();
 
   loadFooter(doc.querySelector('body > footer'));

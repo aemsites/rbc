@@ -1148,6 +1148,10 @@ main > .section.sticky-title {
   transition: box-shadow 0.2s;
 }
 
+html:has(main > .section.sticky-title) :target {
+  scroll-margin-top: var(--sticky-title-height, 0);
+}
+
 main > .section.sticky-title h1 {
   transition: font-size 0.2s, margin 0.2s;
 }
