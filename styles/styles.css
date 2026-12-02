@@ -1177,9 +1177,14 @@ main > .section.sticky-title {
   transition: box-shadow 0.2s;
 }
 
+/* Fixed offsets match the current sticky-title layout at each breakpoint. */
+html:has(main > .section.sticky-title) {
+  --sticky-title-scroll-offset: 6.75rem;
+}
+
 :where(html:has(main > .section.sticky-title) main > .section:not(.sticky-title)),
 html:has(main > .section.sticky-title) :target {
-  scroll-margin-top: var(--sticky-title-height, 0);
+  scroll-margin-top: var(--sticky-title-scroll-offset);
 }
 
 main > .section.sticky-title h1 {
@@ -1199,6 +1204,10 @@ main > .section.sticky-title .nav-breadcrumb {
 }
 
 @media (width < 768px) {
+  html:has(main > .section.sticky-title) {
+    --sticky-title-scroll-offset: 3.5rem;
+  }
+
   main > .section.sticky-title .nav-breadcrumb {
     --crumb-gutter: 15px;
 
