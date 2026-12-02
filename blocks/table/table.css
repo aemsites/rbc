@@ -167,6 +167,10 @@
     border: 0;
   }
 
+  .table.column-stack table.column-stack-ready td[data-account][data-section-end] {
+    border-bottom: 2px solid var(--article-rule, var(--rbc-blue));
+  }
+
   .table.column-stack table.column-stack-ready td[data-account]::before {
     content: attr(data-account);
     padding: var(--space-m) var(--space-s);

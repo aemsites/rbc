@@ -62,6 +62,7 @@ export default async function decorate(block) {
         [...row.cells].slice(1).forEach((cell, i) => {
           const sectionIndex = i;
           cell.dataset.account = account;
+          if (rowIndex === rows.length - 1) cell.dataset.sectionEnd = 'true';
           cell.style.gridRowStart = String(sectionIndex * sectionHeight + rowIndex + 2);
         });
       });

@@ -245,7 +245,11 @@ body.article main > .section.article-body :is(h2, h3) {
     align-self: stretch;
     padding: 15px;
     background-color: var(--article-stripe);
-    font-weight: 300;
+    font-weight: 500;
+  }
+
+  .article main > .section.article-body .table.column-stack table.column-stack-ready td[data-account][data-section-end] {
+    border-bottom: 2px solid var(--article-rule);
   }
 
   .article main > .section.article-body .table.column-stack table.column-stack-ready td[data-account] > * {

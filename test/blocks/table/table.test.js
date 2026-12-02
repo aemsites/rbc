@@ -107,8 +107,11 @@ describe('decorate', () => {
     expect(headers.slice(1).map((cell) => cell.style.gridRowStart)).toEqual(['1', '4', '7']);
     expect(rows[0].cells[1].dataset.account).toBe('Basic');
     expect(rows[0].cells[1].style.gridRowStart).toBe('2');
+    expect(rows[0].cells[1].dataset.sectionEnd).toBeUndefined();
     expect(rows[0].cells[2].style.gridRowStart).toBe('5');
     expect(rows[1].cells[3].style.gridRowStart).toBe('9');
+    expect([...rows[1].cells].slice(1).map((cell) => cell.dataset.sectionEnd))
+      .toEqual(['true', 'true', 'true']);
   });
 
   test('column-stack leaves tables without an empty corner in their original layout', async () => {
