@@ -216,6 +216,44 @@ body.article main > .section.article-body :is(h2, h3) {
   line-height: var(--body-line-height);
 }
 
+@media (width < 768px) {
+  .article main > .section.article-body .table.column-stack table.column-stack-ready {
+    font-size: var(--body-font-size-m);
+    line-height: var(--body-line-height);
+  }
+
+  .article main > .section.article-body .table.column-stack table.column-stack-ready :is(th, td, p) {
+    font-size: var(--body-font-size-m);
+    line-height: var(--body-line-height);
+  }
+
+  .article main > .section.article-body .table.column-stack table.column-stack-ready :is(th, td) {
+    font-weight: 300;
+  }
+
+  .article main > .section.article-body .table.column-stack table.column-stack-ready th:not(:first-child) {
+    border-bottom: 2px solid var(--article-rule);
+    padding: 15px;
+  }
+
+  .article main > .section.article-body .table.column-stack table.column-stack-ready td[data-account] {
+    padding: 0;
+    border: 0;
+  }
+
+  .article main > .section.article-body .table.column-stack table.column-stack-ready td[data-account]::before {
+    align-self: stretch;
+    padding: 15px;
+    background-color: var(--article-stripe);
+    font-weight: 300;
+  }
+
+  .article main > .section.article-body .table.column-stack table.column-stack-ready td[data-account] > * {
+    align-self: center;
+    padding: 15px;
+  }
+}
+
 .article main > .section.article-body .table.stack table tbody tr:nth-child(odd) {
   background-color: var(--article-stripe);
 }

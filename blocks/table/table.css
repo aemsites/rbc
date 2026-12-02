@@ -137,9 +137,13 @@
     display: none;
   }
 
+  .table.column-stack table.column-stack-ready tbody tr {
+    border-bottom: 0;
+  }
+
   .table.column-stack table.column-stack-ready th:not(:first-child) {
     grid-column: 1;
-    border-bottom: 2px solid var(--rbc-blue);
+    border-bottom: 2px solid var(--article-rule, var(--rbc-blue));
     padding: var(--space-m) var(--space-s);
   }
 
@@ -158,19 +162,24 @@
   .table.column-stack table.column-stack-ready td[data-account] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
     padding: 0;
-    border-bottom: 1px solid var(--border-color);
+    border: 0;
   }
 
   .table.column-stack table.column-stack-ready td[data-account]::before {
     content: attr(data-account);
     padding: var(--space-m) var(--space-s);
-    background-color: var(--rbc-light-blue);
+    background-color: var(--article-stripe, var(--rbc-light-blue));
     font-weight: 500;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
   }
 
   .table.column-stack table.column-stack-ready td[data-account] > * {
     grid-column: 2;
     padding: var(--space-m) var(--space-s);
+    align-self: center;
   }
 }
