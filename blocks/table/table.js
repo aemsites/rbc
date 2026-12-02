@@ -46,6 +46,29 @@ export default async function decorate(block) {
     }));
   }
 
+  if (header && block.classList.contains('column-stack')) {
+    const headerCells = [...(thead.rows[0]?.cells || [])];
+    const rows = [...tbody.rows];
+    const hasEmptyCorner = !headerCells[0]?.textContent.trim();
+    const hasExtraCells = rows.some((row) => row.cells.length > headerCells.length);
+
+    if (headerCells.length > 1 && hasEmptyCorner && !hasExtraCells) {
+      const sectionHeight = rows.length + 1;
+      headerCells.slice(1).forEach((cell, i) => {
+        cell.style.gridRowStart = String(i * sectionHeight + 1);
+      });
+      rows.forEach((row, rowIndex) => {
+        const account = row.cells[0]?.textContent.trim() || '';
+        [...row.cells].slice(1).forEach((cell, i) => {
+          const sectionIndex = i;
+          cell.dataset.account = account;
+          cell.style.gridRowStart = String(sectionIndex * sectionHeight + rowIndex + 2);
+        });
+      });
+      table.classList.add('column-stack-ready');
+    }
+  }
+
   if (block.classList.contains('swipe')) {
     const ph = await fetchLocalPlaceholders();
     swipeTable(table, { previous: ph.previousColumn, next: ph.nextColumn });
