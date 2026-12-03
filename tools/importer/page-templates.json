@@ -541,6 +541,277 @@
           "defaultContent": []
         }
       ]
+    },
+    {
+      "name": "emergency-fund-calculator",
+      "urls": [
+        "https://www.rbcroyalbank.com/bank-accounts/savings-accounts/emergency-fund-calculator.html",
+        "https://www.rbcroyalbank.com/fr/comptes-bancaires/comptes-depargne/calculatrice-de-fonds-durgence.html"
+      ],
+      "representativeUrl": "https://www.rbcroyalbank.com/bank-accounts/savings-accounts/emergency-fund-calculator.html",
+      "description": "Emergency fund calculator: title band, intro + calculator, legal disclaimers. Output paths: /ca/en|fr/personal/...",
+      "blocks": [
+        {
+          "name": "emergency-fund-calculator",
+          "instances": [
+            "#calc.formBox"
+          ]
+        },
+        {
+          "name": "disclaimers-legal",
+          "instances": [
+            "section.disclaimer"
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "id": "1",
+          "name": "title",
+          "selector": [
+            ".nav-bar"
+          ],
+          "style": null,
+          "blocks": [],
+          "defaultContent": [
+            "h1"
+          ]
+        },
+        {
+          "id": "2",
+          "name": "calculator",
+          "selector": [
+            "main > div > section:first-of-type"
+          ],
+          "style": null,
+          "blocks": [
+            "emergency-fund-calculator"
+          ],
+          "defaultContent": [
+            ".section-headings h2",
+            ".section-headings p"
+          ]
+        },
+        {
+          "id": "3",
+          "name": "legal",
+          "selector": [
+            "section.disclaimer"
+          ],
+          "style": null,
+          "blocks": [
+            "disclaimers-legal"
+          ],
+          "defaultContent": []
+        }
+      ]
+    },
+    {
+      "name": "offer-terms",
+      "urls": [
+        "https://www.rbcroyalbank.com/bank-accounts/students/offers/terms-and-conditions.html",
+        "https://www.rbcroyalbank.com/fr/comptes-bancaires/etudiants/offres/termes-et-conditions.html"
+      ],
+      "representativeUrl": "https://www.rbcroyalbank.com/bank-accounts/students/offers/terms-and-conditions.html",
+      "description": "Promotional offer terms and conditions: one left-aligned section (Width m, Style left), title as h1, numbered parts as h3. Output paths: /ca/en|fr/personal/...",
+      "blocks": [],
+      "sections": [
+        {
+          "id": "1",
+          "name": "terms",
+          "selector": [
+            "main > section"
+          ],
+          "style": "left",
+          "blocks": [],
+          "defaultContent": [
+            "h2",
+            "h4",
+            "p",
+            "ul",
+            "ul.numbered-list > li"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "offer-landing",
+      "urls": [
+        "https://www.rbcroyalbank.com/bank-accounts/new-bank-accounts-offers-canada.html",
+        "https://www.rbcroyalbank.com/fr/comptes-bancaires/nouvelle-offre-comptes-bancaires-canada.html",
+        "https://www.rbcroyalbank.com/bank-accounts/chequing-accounts-offers-mobile-prospect-lobby.html",
+        "https://www.rbcroyalbank.com/fr/comptes-bancaires/offres-comptes-cheques-lobby-prospects-mobile.html",
+        "https://www.rbcroyalbank.com/bank-accounts/bank-account-credit-card-offers-canada.html",
+        "https://www.rbcroyalbank.com/fr/comptes-bancaires/offres-carte-compte-bancaire-canada.html",
+        "https://www.rbcroyalbank.com/bank-accounts/day-to-day-account-offer-mobile-prospect-lobby.html"
+      ],
+      "representativeUrl": "https://www.rbcroyalbank.com/bank-accounts/new-bank-accounts-offers-canada.html",
+      "description": "PBA offer landing kit ($600 chequing, $1,000 bundle, Day to Day + $150 and mobile lobbies). Sections are classified in import-offer-landing.js and parsed by parsers/offer-kit.js into existing blocks. Existing pages are imported with --output-dir and merged (their Metadata kept, title/description/keywords refreshed). Output paths: /ca/en|fr/personal/...",
+      "blocks": [
+        {
+          "name": "hero",
+          "instances": [
+            "section.lifestyle-banner",
+            "section.banner-400"
+          ]
+        },
+        {
+          "name": "cards-icons-horizontal",
+          "instances": [
+            "#bank-accounts-banner .awards",
+            "section:has(.table-row img):not(:has(h2))"
+          ]
+        },
+        {
+          "name": "cards-product",
+          "instances": [
+            "section.dynamic-section:has(.callout h3)"
+          ]
+        },
+        {
+          "name": "columns-bundle",
+          "instances": [
+            "section:has(.custom-toggle-buttons)"
+          ]
+        },
+        {
+          "name": "columns-shadow",
+          "instances": [
+            "section.dynamic-section2"
+          ]
+        },
+        {
+          "name": "carousel-tile",
+          "instances": [
+            "#block-carousel",
+            "#partners"
+          ]
+        },
+        {
+          "name": "accordion",
+          "instances": [
+            "#frequently-asked-questions"
+          ]
+        },
+        {
+          "name": "product-picker",
+          "instances": [
+            "#elevate-banking"
+          ]
+        },
+        {
+          "name": "columns-orange",
+          "instances": [
+            "#open-an-account .callout"
+          ]
+        },
+        {
+          "name": "cards-icons-bordered",
+          "instances": [
+            ".more-benefits"
+          ]
+        },
+        {
+          "name": "disclaimers-legal",
+          "instances": [
+            "section.disclaimer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "student-offers-2027",
+      "urls": [
+        "https://www.rbcroyalbank.com/bank-accounts/students/offers/index.html",
+        "https://www.rbcroyalbank.com/fr/comptes-bancaires/etudiants/offres/index.html",
+        "https://www.rbcroyalbank.com/bank-accounts/students/offers/index-b.html",
+        "https://www.rbcroyalbank.com/fr/comptes-bancaires/etudiants/offres/index-b.html",
+        "https://www.rbcroyalbank.com/bank-accounts/students/offers/mobile-prospect-lobby.html",
+        "https://www.rbcroyalbank.com/fr/comptes-bancaires/etudiants/offres/mobile-prospect-lobby.html"
+      ],
+      "representativeUrl": "https://www.rbcroyalbank.com/bank-accounts/students/offers/index.html",
+      "description": "2026-27 $150 student offer (replaces the AirPods design of the student-offers template). index-b maps to students/offers-b. Bundle sections are kept only on index-b (the A/B tool can serve them on index). Sections classified in import-student-offers-2027.js, parsed by parsers/student-kit.js. Existing pages merged keeping their Metadata.",
+      "blocks": [
+        {
+          "name": "hero-dark-content-right",
+          "instances": [
+            "section.hero-banner"
+          ]
+        },
+        {
+          "name": "product-summary",
+          "instances": [
+            "section.reward-section"
+          ]
+        },
+        {
+          "name": "cards-icons-horizontal",
+          "instances": [
+            "#bank-accounts-banner .awards"
+          ]
+        },
+        {
+          "name": "cards-icons-bordered",
+          "instances": [
+            "section.aqn .c-2, section.aqn .c-3, section.aqn .step-container"
+          ]
+        },
+        {
+          "name": "carousel-single",
+          "instances": [
+            "#body-carousel .hero-slide-1, .hero-slide-2, .hero-slide-3, .hero-slide-4"
+          ]
+        },
+        {
+          "name": "cards-product",
+          "instances": [
+            "section.bundle-offer",
+            "section.bundle-products"
+          ]
+        },
+        {
+          "name": "cards-icons",
+          "instances": [
+            "#security-guarantee"
+          ]
+        },
+        {
+          "name": "cards-logos",
+          "instances": [
+            "section.student-offers"
+          ]
+        },
+        {
+          "name": "columns",
+          "instances": [
+            "section:has(.campus-branch)"
+          ]
+        },
+        {
+          "name": "fragment",
+          "instances": [
+            "section:has(img[src*=app_phone])"
+          ]
+        },
+        {
+          "name": "accordion-split",
+          "instances": [
+            "section.faqs"
+          ]
+        },
+        {
+          "name": "columns-rules",
+          "instances": [
+            "section.additional-support"
+          ]
+        },
+        {
+          "name": "disclaimers-legal",
+          "instances": [
+            "section.disclaimer"
+          ]
+        }
+      ]
     }
   ],
   "metadata": {

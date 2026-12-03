@@ -1,6 +1,7 @@
 import applyConfig from '../../scripts/config.js';
 import { createElement } from '../../utils/dom.js';
 import linkFootnotes from '../../utils/footnotes.js';
+import { axisTicks, readNumber } from '../../utils/calculator.js';
 
 const LIMITS = { start: 100000, amount: 5000, rate: 5 };
 const YEARS = [1, 2, 3, 5, 10];
@@ -81,13 +82,7 @@ export function project(start, amount, perYear, years, rate) {
   return totals;
 }
 
-// axis: a clean tick (1, 2, 2.5 or 5 × 10^n) giving five to eight gridlines up to the top value
-export function axisTicks(value) {
-  const raw = (value || 1) / 6;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const tick = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((t) => t >= raw);
-  return { tick, max: Math.ceil((value || 1) / tick) * tick };
-}
+export { axisTicks };
 
 // result-template: authored inline copy, e.g. {{amount}} followed by a superscript legal marker.
 function decorateResultTemplate(result) {
@@ -109,14 +104,6 @@ function decorateResultTemplate(result) {
   });
   linkFootnotes(result);
   return [...result.querySelectorAll('.savings-calculator-amount')];
-}
-
-function readNumber(value, french) {
-  const text = value.trim();
-  if (!text) return 0;
-  if (!french) return Number(text);
-  if (!/^[+-]?(?:(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(text)) return NaN;
-  return Number(text.replace(/[ \u00a0\u202f]/g, '').replace(',', '.'));
 }
 
 // Rows: `key | value`; numeric keys set defaults, text/link rows supply all visible copy.

@@ -1,0 +1,289 @@
+/* stylelint-disable no-descending-specificity */
+.emergency-fund-calculator {
+  --efc-housing: #f8c94e;
+  --efc-transport: #2a609e;
+  --efc-food: #68b6d5;
+  --efc-essential: #56817b;
+  --efc-plot-height: 320px;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-form,
+.emergency-fund-calculator .emergency-fund-calculator-result {
+  border: 1px solid var(--rbc-grey-200);
+  border-radius: var(--radius-m);
+  padding: var(--space-l);
+  background-color: var(--rbc-white);
+}
+
+.emergency-fund-calculator [hidden] {
+  display: none;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-intro :is(h2, h3) {
+  margin-top: 0;
+  font-size: var(--heading-font-size-m);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-intro p,
+.emergency-fund-calculator .emergency-fund-calculator-question p {
+  color: var(--rbc-grey-600);
+  font-size: var(--body-font-size-s);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-field {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-m) 0;
+  border-bottom: 1px solid var(--rbc-grey-200);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-question p {
+  margin: var(--space-3xs) 0 0;
+}
+
+.emergency-fund-calculator label {
+  font-weight: 500;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-input {
+  display: flex;
+  border: 1px solid var(--rbc-grey-300);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-input span {
+  display: grid;
+  place-items: center;
+  padding: 0 var(--space-s);
+  background-color: var(--rbc-cool-white);
+  border-right: 1px solid var(--rbc-grey-300);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-input input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: var(--space-xs) var(--space-s);
+  background-color: var(--rbc-white);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-input:has([aria-invalid="true"]) {
+  border-color: var(--rbc-red);
+  outline: 1px solid var(--rbc-red);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-error {
+  margin: 0;
+  color: var(--rbc-red);
+  font-size: var(--body-font-size-xs);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-error:empty {
+  display: none;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-subtotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-s);
+  margin-top: var(--space-m);
+  padding: var(--space-s) var(--space-m);
+  background-color: var(--rbc-cool-white);
+  font-weight: 500;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-subtotal p {
+  margin: 0;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-total-label {
+  text-transform: uppercase;
+  font-size: var(--body-font-size-s);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-total {
+  font-size: var(--body-font-size-l);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-form .button-wrapper {
+  justify-content: center;
+  margin: var(--space-l) 0 0;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-result:focus {
+  outline: none;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-edit {
+  margin: 0;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-edit button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--rbc-blue);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-edit button::before {
+  content: "‹ ";
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-edit button:hover {
+  text-decoration: underline;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-headline {
+  margin-top: var(--space-m);
+  text-align: center;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-headline strong {
+  display: block;
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-amount {
+  color: #1a7f3c;
+  white-space: nowrap;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-headline p {
+  max-width: 48rem;
+  margin: var(--space-xs) auto 0;
+  color: var(--rbc-grey-600);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-plot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-s);
+  margin: var(--space-xl) 0 var(--space-2xl);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-axis {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  height: var(--efc-plot-height);
+  margin: calc(-0.5 * var(--body-font-size-xs)) 0;
+  padding: 0;
+  list-style: none;
+  color: var(--rbc-grey-600);
+  font-size: var(--body-font-size-xs);
+  text-align: right;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: var(--space-s);
+  height: var(--efc-plot-height);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--rbc-grey-300);
+  background-image: repeating-linear-gradient(to top, var(--rbc-grey-200) 0 1px, transparent 1px calc(var(--efc-plot-height) / var(--ticks, 4)));
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-chart li {
+  position: relative;
+  display: flex;
+  flex: 0 1 80px;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-bar {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 100%;
+  height: var(--value);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-bar span {
+  flex: 0 1 0;
+  min-height: 0;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: 9rem;
+  transform: translateX(-50%);
+  padding-top: var(--space-xs);
+  font-size: var(--body-font-size-xs);
+  text-align: center;
+}
+
+.emergency-fund-calculator [data-series="housing"] { --efc-colour: var(--efc-housing); }
+.emergency-fund-calculator [data-series="transport"] { --efc-colour: var(--efc-transport); }
+.emergency-fund-calculator [data-series="food"] { --efc-colour: var(--efc-food); }
+.emergency-fund-calculator [data-series="essential"] { --efc-colour: var(--efc-essential); }
+
+.emergency-fund-calculator .emergency-fund-calculator-bar [data-series] {
+  background-color: var(--efc-colour);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs) var(--space-l);
+  margin: var(--space-l) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--body-font-size-xs);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-legend li::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--space-2xs);
+  vertical-align: -1px;
+  background-color: var(--efc-colour);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-callouts {
+  display: grid;
+  gap: var(--space-m);
+  margin-top: var(--space-xl);
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-callout {
+  padding: var(--space-s) var(--space-m);
+  border: 1px solid var(--rbc-grey-200);
+  border-radius: var(--radius-m);
+  background-color: #fafafa;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-callout p {
+  margin: var(--space-2xs) 0;
+}
+
+@media (width >= 768px) {
+  .emergency-fund-calculator .emergency-fund-calculator-field {
+    grid-template-columns: 1fr minmax(10rem, 14rem);
+    align-items: center;
+    column-gap: var(--space-xl);
+  }
+
+  .emergency-fund-calculator .emergency-fund-calculator-error {
+    grid-column: 2;
+  }
+
+  .emergency-fund-calculator .emergency-fund-calculator-callouts {
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  }
+}

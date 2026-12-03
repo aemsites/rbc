@@ -9,6 +9,8 @@ import decorateTelephoneLinks from '../utils/telephone-links.js';
 // eslint-disable-next-line import/no-cycle
 import decorateAlertBanner from '../utils/alert-banner.js';
 import decorateDismissible from '../utils/dismissible.js';
+import convertIconCodes from '../utils/icons.js';
+import applySectionMetadata from '../utils/section-metadata.js';
 import {
   getMetadata,
   loadHeader,
@@ -278,6 +280,7 @@ async function decorateIcon(span) {
 }
 
 export function decorateIcons(element) {
+  convertIconCodes(element);
   element.querySelectorAll('span.icon').forEach(decorateIcon);
 }
 
@@ -360,6 +363,7 @@ function decorateLabels(main) {
 }
 
 export function decorateMain(main) {
+  applySectionMetadata(main);
   decorateIcons(main);
   buildAutoBlocks(main);
   decorateSections(main);
