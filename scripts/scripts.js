@@ -363,6 +363,13 @@ function scrollToHashTarget(doc, hash, options) {
   else target.scrollIntoView();
 }
 
+function stickyTitleScrollOptions() {
+  return {
+    behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    block: 'start',
+  };
+}
+
 function decorateStickyTitle(main) {
   const section = main.querySelector('.section:has(h1)');
   if (!section || !getMetadata('sticky-title')) return;
@@ -371,7 +378,7 @@ function decorateStickyTitle(main) {
   window.addEventListener('hashchange', () => {
     window.requestAnimationFrame(() => {
       if (!section.classList.contains('is-stuck')) return;
-      scrollToHashTarget(document, window.location.hash, { behavior: 'smooth', block: 'start' });
+      scrollToHashTarget(document, window.location.hash, stickyTitleScrollOptions());
     });
   });
 }
@@ -608,7 +615,7 @@ async function loadLazy(doc, initialHash) {
         doc,
         hash,
         stickyTitle
-          ? { block: 'start' }
+          ? stickyTitleScrollOptions()
           : { behavior: 'smooth', block: 'start', inline: 'nearest' },
       );
     }
