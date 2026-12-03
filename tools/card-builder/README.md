@@ -88,6 +88,7 @@ dialog), for blocks that take a product reference in a cell:
 | `product-picker` | First cell of each product row; one product per row |
 | `account-selector` | Explicit product-reference links in the block |
 | `account-comparison` | One product per header cell after the first label cell |
+| `bundle-selector` | First cell of each account row; cell 2 holds the bundle "Open" link, cell 3 the card fee with that account |
 
 ## Shared UI
 

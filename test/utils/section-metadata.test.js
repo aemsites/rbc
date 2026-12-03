@@ -44,3 +44,9 @@ test('leaves rendered sections without a table untouched', () => {
   const html = '<div class="callout" data-background="#f5f8f9"><p>Copy</p></div>';
   expect(render(html).innerHTML).toBe(html);
 });
+
+test('sets Id as the section id, so in-page links can jump to it', () => {
+  const main = render(`<div><h2>FAQ</h2><div class="section-metadata">${row('Id', '<p>faqs</p>')}</div></div>`);
+  expect(main.firstElementChild.id).toBe('faqs');
+  expect(main.firstElementChild.dataset.id).toBeUndefined();
+});

@@ -6,7 +6,7 @@
 import disclaimersLegalParser from './parsers/disclaimers-legal.js';
 import {
   studentHero, rewardSummary, readyToOpen, bannerCarousel, security, avionLogos, onCampus, mobileApp, faqSplit, moreWays,
-  studentBundle, iconStrip, defaultContent,
+  studentBundle, bundleStrip, anchorBar, iconStrip, defaultContent,
 } from './parsers/student-kit.js';
 import { clean } from './parsers/offer-kit.js';
 import vipCleanup, { pageInfo } from './transformers/vip-cleanup.js';
@@ -23,6 +23,19 @@ const PAGE_TEMPLATE = {
   ],
   description: '2026-27 $150 student offer: hero, product summary, awards, ready-to-open steps, banner carousel, security, Avion logos, On Campus, app, FAQ, more ways, legal',
 };
+
+// add an Id row to the section's Section Metadata (or a new one), so #id links can jump to it
+function addSectionId(document, section, id) {
+  const meta = [...section.querySelectorAll(':scope > table')]
+    .find((t) => /^section metadata$/i.test(t.querySelector('tr')?.textContent.trim() || ''));
+  if (!meta) {
+    section.append(WebImporter.Blocks.createBlock(document, { name: 'Section Metadata', cells: { Id: id } }));
+    return;
+  }
+  const row = document.createElement('tr');
+  row.innerHTML = `<td>Id</td><td>${id}</td>`;
+  (meta.querySelector('tbody') || meta).append(row);
+}
 
 function classify(section) {
   const id = section.id || '';
@@ -54,6 +67,7 @@ export default {
     const isB = /index-b\.html$/.test(legacy);
     params.legalIds = {};
     params.metadata = { 'page-type': 'campaign' };
+    if (/mobile-prospect-lobby/.test(legacy)) params.metadata.header = 'none';
 
     // backgrounds are CSS; read them before the cleanup detaches anything
     document.querySelectorAll('section.hero-banner, [class*="hero-slide"]').forEach((n) => {
@@ -70,7 +84,14 @@ export default {
     const used = [];
     if (titleText) { const t = document.createElement('div'); t.innerHTML = `<h1>${titleText}</h1>`; sections.push(t); }
     const top = [...main.children].flatMap((c) => (c.tagName === 'DIV' && !c.id && !c.className && c.querySelector('section') ? [...c.children] : [c]));
-    let heroExtra = [];
+    // the in-page link bar scrolls to the page's .anchor sections in order; give those sections ids
+    const nav = top.find((n) => n.matches?.('nav.in-page-links')) || main.querySelector('nav.in-page-links');
+    // links pair with all anchors as served; version A then drops the bundle's (it has no bundle)
+    const anchors = top.filter((n) => /\banchor\b/.test(typeof n.className === 'string' ? n.className : ''));
+    const slug = (t) => clean(t).toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+    const ids = nav ? [...nav.querySelectorAll('a')].map((a) => slug(a.textContent)) : [];
+    const kept = (n) => isB || !/bundle/.test(n.className);
+    const idOf = new Map(anchors.map((n, i) => [n, kept(n) ? ids[i] : null]).filter(([, id]) => id));
     const bundles = [];
     top.forEach((section) => {
       if (!clean(section.textContent) && !section.querySelector('img')) return;
@@ -78,17 +99,16 @@ export default {
       used.push(kind);
       // index and the mobile lobby are version A; the A/B tool can serve the -b bundle there too
       if ((kind === 'hero-extra' || kind === 'bundle') && !isB) return;
-      if (kind === 'hero-extra') {
-        heroExtra = [...section.querySelectorAll('h2, h3')];
-        const copy = sections.find((s) => /hero/i.test(s.querySelector('table')?.textContent.slice(0, 30) || ''))?.querySelector('td > div');
-        heroExtra.forEach((h) => copy?.querySelector('h2:last-of-type')?.after(Object.assign(document.createElement('p'), { innerHTML: `<strong>${h.innerHTML.replace(/\s+/g, " ").trim()}</strong>` })));
-        return;
-      }
       if (kind === 'bundle') { bundles.push(section); return; }
       let out;
       switch (kind) {
-        case 'skip': case 'title': return;
-        case 'hero': out = studentHero(section, { ...ctx, extra: heroExtra }); break;
+        case 'skip':
+          if (section === nav && idOf.size) out = anchorBar(nav, { ...ctx, ids: anchors.map((a) => idOf.get(a)) });
+          else return;
+          break;
+        case 'title': return;
+        case 'hero-extra': out = bundleStrip(section, ctx); break;
+        case 'hero': out = studentHero(section, ctx); break;
         case 'reward': out = rewardSummary(section, ctx); break;
         case 'awards': out = iconStrip(section, ctx); break;
         case 'ready': out = readyToOpen(section, ctx); break;
@@ -109,12 +129,18 @@ export default {
           console.warn(`student-offers-2027: no parser for ${section.tagName}#${section.id}.${section.className}; kept as default content`);
           out = defaultContent(section, ctx);
       }
-      if (out && (clean(out.textContent) || out.querySelector('img'))) sections.push(out);
+      if (out && (clean(out.textContent) || out.querySelector('img'))) {
+        if (idOf.has(section)) addSectionId(document, out, idOf.get(section));
+        sections.push(out);
+      }
     });
     // the -b page's bundle sits after the banner carousel
     if (bundles.length) {
       const at = sections.findIndex((s) => s.querySelector('table') && /carousel/i.test(s.querySelector('table').textContent.slice(0, 40)));
-      sections.splice(at >= 0 ? at + 1 : sections.length - 1, 0, studentBundle(bundles, ctx));
+      const built = studentBundle(bundles, ctx);
+      const anchored = bundles.find((b) => idOf.has(b));
+      if (anchored && built[0]) addSectionId(document, built[0], idOf.get(anchored));
+      sections.splice(at >= 0 ? at + 1 : sections.length - 1, 0, ...built);
     }
 
     main.replaceChildren(...sections.flatMap((s, i) => (i ? [document.createElement('hr'), s] : [s])));

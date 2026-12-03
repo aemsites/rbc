@@ -1575,3 +1575,79 @@ main > .section.left .cards.product > ul {
     max-height: 160px;
   }
 }
+
+/* marquee: the cards scroll sideways in a loop (the list is repeated once by marquee.js) */
+.cards.marquee {
+  position: relative;
+}
+
+.cards.marquee .cards-marquee-viewport {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+
+/* spacing sits on each card, not as gap, so half the track is exactly one set of cards */
+.cards.marquee .cards-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: cards-marquee calc(var(--marquee-items, 6) * 4s) linear infinite;
+}
+
+.cards.marquee.cards-marquee-paused .cards-marquee-track {
+  animation-play-state: paused;
+}
+
+.cards.marquee .cards-marquee-track > li {
+  flex: 0 0 200px;
+  margin-inline-end: var(--space-m);
+}
+
+.cards.logos.marquee .cards-marquee-track > li > .cards-card-image {
+  border-radius: var(--radius-s);
+  padding: var(--space-m);
+}
+
+.cards.logos.marquee .cards-marquee-track > li > .cards-card-image img {
+  height: 72px;
+}
+
+.cards.marquee .cards-marquee-toggle {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: var(--space-s) auto 0;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cards.marquee .cards-marquee-toggle::before {
+  content: "❚❚";
+  font-size: 10px;
+  letter-spacing: -1px;
+}
+
+.cards.marquee.cards-marquee-paused .cards-marquee-toggle::before {
+  content: "▶";
+  letter-spacing: 0;
+}
+
+@keyframes cards-marquee {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cards.marquee .cards-marquee-track {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    animation: none;
+  }
+
+  .cards.marquee .cards-marquee-track > li[aria-hidden="true"],
+  .cards.marquee .cards-marquee-toggle {
+    display: none;
+  }
+}

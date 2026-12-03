@@ -41,10 +41,26 @@ export default function decorate(block) {
     if (!icon.parentElement.textContent.replace(icon.textContent, '').trim()) icon.parentElement.classList.add('columns-icon');
   });
 
+  // steps: each column is a step box; a label opening it is the step's pill, and a joiner sits
+  // between boxes (a lone line of text after a column, e.g. "+", or "+" by default)
+  if (block.classList.contains('steps')) {
+    block.style.setProperty('--columns-ratio', cols.map(() => 'minmax(0, 1fr)').join(' auto '));
+    [...block.children].forEach((row) => {
+      [...row.children].forEach((col, i) => {
+        col.classList.add('columns-step');
+        const first = col.querySelector(':scope > p');
+        const kind = first && first === col.firstElementChild && labelKind(first);
+        if (kind) first.classList.add('label', `label-${kind === 'plain' ? 'promo' : kind}`, 'columns-step-label');
+        if (i) col.before(createElement('span', { class: 'columns-step-join', 'aria-hidden': 'true' }, block.dataset.join || '+'));
+      });
+    });
+  }
+
   // a label above a heading or link line; a promotional one followed by copy heads an offer box,
   // up to the next heading, button or icon line
   const ends = 'h2, h3, h4, h5, h6, .button-wrapper, p:has(> .icon:first-child)';
   block.querySelectorAll('p').forEach((p) => {
+    if (p.classList.contains('columns-step-label')) return;
     const kind = labelKind(p);
     if (!kind) return;
     const next = p.nextElementSibling;

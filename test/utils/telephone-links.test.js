@@ -82,4 +82,8 @@ describe('telephone links', () => {
     expect(mainLink.getAttribute('href')).toBe('tel:18007692511');
     expect(footerLink.getAttribute('href')).toBe('tel:18007692512');
   });
+
+  test('does nothing for a missing root, such as a page without a header', () => {
+    expect(() => decorateTelephoneLinks(null)).not.toThrow();
+  });
 });

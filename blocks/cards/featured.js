@@ -2,9 +2,9 @@ import { createOptimizedPicture, loadCSS } from '../../scripts/aem.js';
 import { decorateIcons } from '../../scripts/scripts.js';
 import { createElement, fragment, safeUrl } from '../../utils/dom.js';
 import {
-  cardStats, isCreditCard, monthlyFees, offerCells,
+  cardStats, isCreditCard, monthlyFees, offerCells, offerLegalPage,
 } from '../../utils/products.js';
-import { footnoteSup } from '../../utils/footnotes.js';
+import { footnoteSup, refIds, stripRefs } from '../../utils/footnotes.js';
 
 loadCSS(`${window.hlx.codeBasePath}/blocks/cards/featured.css`);
 
@@ -66,9 +66,15 @@ function iconList(list) {
 
 export default function featuredBody(product, ph, highlights, {
   cta, lines = [], list, heading, ctaText, banded = false, offer: showOffer = true, button = true,
-  authoredOffer = [], tagline: showTagline = true,
+  authoredOffer = [], tagline: showTagline = true, pill: asPill = false,
 } = {}) {
-  const offer = !authoredOffer.length && showOffer && offerCells(product, ph);
+  // offer style: the record's offer badge is a pill above the name instead of an offer box
+  const pill = asPill && showOffer && !authoredOffer.length && product.offerBadge
+    ? createElement('p', { class: 'cards-featured-pill' }, [
+      stripRefs(product.offerBadge).replace(/^\+\s*/, ''),
+      fragment(footnoteSup(refIds(product.offerBadge), offerLegalPage(product), { plain: true })),
+    ]) : null;
+  const offer = !pill && !authoredOffer.length && showOffer && offerCells(product, ph);
   const recordTagline = showTagline && product.tagline ? [createElement('p', {}, product.tagline)] : [];
   const tagline = lines.length ? lines : recordTagline;
   const name = createElement('h3', {}, heading ? fragment(heading.innerHTML) : product.name);
@@ -83,6 +89,7 @@ export default function featuredBody(product, ph, highlights, {
       createElement('div', { class: 'cards-featured-tagline' }, tagline),
     ];
   const body = createElement('div', { class: 'cards-card-body' }, [
+    pill,
     ...head,
     offer ? createElement('div', { class: 'cards-featured-offer offer-box' }, fragment(offer.join(''))) : null,
     authoredOffer.length ? offerBox(authoredOffer) : null,

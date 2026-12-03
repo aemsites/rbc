@@ -91,7 +91,9 @@ export function lifestyleBanner(section, { document, promo }) {
   const snipe = section.querySelector('.snipe, .pill');
   if (snipe) copy.append(el(document, 'p', clean(snipe.textContent)));
   section.querySelectorAll('h2, h3').forEach((h) => {
-    const heading = el(document, h.tagName.toLowerCase(), inlineHtml(h).replace(/<strong>(.*?)<\/strong>/g, '<em>$1</em>'));
+    // only the amount is highlighted (the hero shows <em> in yellow); other bold words stay plain
+    const html = inlineHtml(h).replace(/<strong>(.*?)<\/strong>/g, (m, inner) => (/\$|\d/.test(inner) ? `<em>${inner}</em>` : inner));
+    const heading = el(document, h.tagName.toLowerCase(), html);
     copy.append(heading);
   });
   const note = [...section.querySelectorAll('p')].find((p) => !p.closest('.snipe') && /offer ends|offre (se termine|prend fin)|conditions/i.test(p.textContent));
@@ -142,7 +144,9 @@ export function productCards(section, { document, french }) {
   const intro = h2 && h2.nextElementSibling?.tagName === 'P' ? h2.nextElementSibling : null;
   if (intro) s.append(el(document, 'p', inlineHtml(intro)));
   const rows = [];
-  section.querySelectorAll('.callout').forEach((callout) => {
+  // callouts the page hides until another account is picked (data-hidden, set before cleanup)
+  const callouts = [...section.querySelectorAll('.callout')].filter((c) => !c.closest('[data-hidden]'));
+  callouts.forEach((callout) => {
     const href = [...callout.querySelectorAll('a[href*="pid1="]')].map((a) => a.getAttribute('href'))[0];
     const path = productPath(href, french, clean(callout.querySelector('h3')?.textContent));
     if (!path) return;
@@ -154,9 +158,9 @@ export function productCards(section, { document, french }) {
     const link = el(document, 'p', `<a href="${path}">${path}</a>`);
     rows.push(keys.length ? [link, el(document, 'p', [...new Set(keys)].join(', '))] : [link]);
   });
-  if (rows.length) s.append(block(document, 'Cards (product)', rows));
+  if (rows.length) s.append(block(document, 'Cards (product, featured, offer)', rows));
   // products without a record (e.g. a credit card in a bundle) stay authored cards
-  const authored = [...section.querySelectorAll('.callout')].filter((callout) => {
+  const authored = callouts.filter((callout) => {
     const href = [...callout.querySelectorAll('a[href*="pid1="]')].map((a) => a.getAttribute('href'))[0];
     return callout.querySelector('h3') && !productPath(href, french, clean(callout.querySelector('h3')?.textContent));
   }).map((callout) => {
@@ -182,8 +186,8 @@ export function productCards(section, { document, french }) {
   return s;
 }
 
-/** Bundle selector (#10): card art + offer box | account choices, credit card fee, bundle CTA */
-export function bundleOffer(section, { document }) {
+/** Bundle selector (#10) -> Bundle Selector: art + offer box | heading, then one row per account, card, note */
+export function bundleOffer(section, { document, french }) {
   const s = el(document, 'div');
   const left = el(document, 'div');
   const art = section.querySelector('.cards-img-v2, .img-box img:not(.swap-light-bg):not(.swap-dark-bg)');
@@ -194,47 +198,57 @@ export function bundleOffer(section, { document }) {
   const more = section.querySelector('.card-details-offer-content > a');
   if (more) left.append(el(document, 'p', `<a href="${more.getAttribute('href')}">${clean(more.textContent)}</a>`));
   const right = el(document, 'div');
+  const rows = [[left, right]];
   const half = [...section.querySelectorAll('.grid-half')].find((g) => g.querySelector('h3'));
   if (half) {
     const h3 = half.querySelector('h3');
     right.append(el(document, 'h3', clean(h3.textContent)));
-    [...half.children].filter((c) => c.tagName === 'P' && clean(c.textContent)).forEach((p) => right.append(el(document, 'p', inlineHtml(p))));
-    const accounts = el(document, 'ul');
-    half.querySelectorAll('.clickable-elem').forEach((c) => {
-      const [name, fee] = c.querySelectorAll(':scope > p');
-      const vp = c.querySelector('a');
-      accounts.append(el(document, 'li', `<strong>${clean(name?.textContent)}</strong> ${inlineHtml(fee || el(document, 'p'))}${vp ? ` (${clean(vp.textContent)})` : ''}`));
-    });
-    if (accounts.children.length) right.append(accounts);
-    const card = [...half.querySelectorAll('p')].find((p) => /mastercard|visa/i.test(p.textContent) && !p.closest('.clickable-elem'));
-    if (card) {
-      right.append(el(document, 'p', `<strong>${clean(card.textContent)}</strong>`));
-      const fees = [...half.querySelectorAll('.no-wrap')].map((n) => {
-        const note = n.nextElementSibling && !n.nextElementSibling.classList.contains('no-wrap') ? ` ${inlineHtml(n.nextElementSibling)}` : '';
-        return `${clean(n.textContent)}${note}`;
-      }).filter((f) => !/\/mo\b/.test(f));
-      if (fees.length) right.append(el(document, 'p', `Annual Fee: ${fees.join('; ')}`));
-      [...half.querySelectorAll('p.disclaimer')].filter((p) => !/annual fee|frais annuels/i.test(clean(p.textContent))).forEach((p) => right.append(el(document, 'p', `<sub>${inlineHtml(p)}</sub>`)));
+    // the intro copy is what comes before the account toggle; the card lines after it go in the card row
+    for (const c of half.children) {
+      if (c.querySelector('.clickable-elem') || c.matches('.custom-toggle-buttons')) break;
+      if (c.tagName === 'P' && clean(c.textContent)) right.append(el(document, 'p', inlineHtml(c)));
     }
-    const cta = half.querySelector('a.btn.primary');
-    if (cta) right.append(el(document, 'p', `<strong><a href="${cta.getAttribute('href')}">${clean(cta.textContent)}</a></strong>`));
+    // one row per account: product | its bundle link | the card fee with it ($85 with SNL, $0 with VIP)
+    half.querySelectorAll('.clickable-elem').forEach((c) => {
+      const name = clean(c.querySelector(':scope > p')?.textContent);
+      const path = productPath('', french, name);
+      if (!path) return;
+      const slug = path.split('/').pop() === 'vip-banking' ? 'rbc-vip-banking' : 'rbc-signature-no-limit-banking';
+      const cta = half.querySelector(`a.btn.primary.${slug}`) || half.querySelector('a.btn.primary');
+      const fee = half.querySelector(`.no-wrap.${slug}`);
+      const feeNote = half.querySelector(`div.${slug}:not(.no-wrap)`);
+      rows.push([
+        el(document, 'p', `<a href="${path}">${path}</a>`),
+        cta ? el(document, 'p', `<a href="${cta.getAttribute('href')}">${clean(cta.textContent)}</a>`) : '',
+        fee ? el(document, 'p', `<strong>${clean(fee.textContent)}</strong> ${feeNote ? inlineHtml(feeNote) : ''}`) : '',
+      ]);
+    });
+    // the card's name line (not the intro sentence that also names the card)
+    const card = [...half.querySelectorAll('p')].find((p) => /mastercard|visa/i.test(p.textContent)
+      && !p.closest('.clickable-elem') && clean(p.textContent).length < 80);
+    if (card) {
+      const cell = el(document, 'div');
+      cell.append(el(document, 'p', `<strong>${clean(card.textContent)}</strong>`));
+      const cardArt = card.nextElementSibling?.querySelector('img');
+      if (cardArt) cell.append(el(document, 'p', `<img src="${cardArt.getAttribute('src')}" alt="">`));
+      const regular = [...half.querySelectorAll('.no-wrap')].find((n) => !/rbc-(signature|vip)/.test(n.className) && !/\/mo\b/.test(n.textContent));
+      const label = [...half.querySelectorAll('p.disclaimer')].find((p) => /annual fee|frais annuels/i.test(clean(p.textContent)));
+      if (regular) cell.append(el(document, 'p', `${label ? clean(label.textContent) : 'Annual Fee'} <s>${clean(regular.textContent)}</s>`));
+      [...half.querySelectorAll('p.disclaimer')].filter((p) => p !== label).forEach((p) => cell.append(el(document, 'p', `<sub>${inlineHtml(p)}</sub>`)));
+      rows.push(['card', cell]);
+    }
     const note = half.querySelector('.block-inner');
-    if (note) right.append(el(document, 'p', inlineHtml(note)));
+    if (note) rows.push(['note', el(document, 'p', inlineHtml(note))]);
   }
-  s.append(block(document, 'Columns', [[left, right]]));
+  s.append(block(document, 'Bundle Selector', rows));
   return s;
 }
 
-/** How to qualify -> h2 + Columns (shadow), one column per step box */
-export function qualifySteps(section, { document }) {
-  const s = el(document, 'div');
-  const h2 = section.querySelector('h2');
-  if (h2) s.append(el(document, 'h2', inlineHtml(h2)));
-  const boxes = [...section.querySelectorAll('.block-inner')];
-  const cols = boxes.map((box) => {
+function stepColumns(document, root) {
+  const cols = [...root.querySelectorAll('.block-inner')].map((box) => {
     const cell = el(document, 'div');
     [...box.children].forEach((c) => {
-      if (c.matches('.snipe, .pill')) cell.append(el(document, 'p', /^H[1-6]$/.test(c.nextElementSibling?.tagName || '') ? `<u>${clean(c.textContent)}</u>` : `<strong>${clean(c.textContent)}</strong>`));
+      if (c.matches('.snipe, .pill')) cell.append(el(document, 'p', `<em><u>${clean(c.textContent)}</u></em>`));
       else if (/^H[1-6]$/.test(c.tagName)) cell.append(el(document, 'h3', clean(c.textContent)));
       else if (c.tagName === 'P' && clean(c.textContent)) cell.append(el(document, 'p', inlineHtml(c)));
       else if (/^(UL|OL)$/.test(c.tagName)) {
@@ -245,11 +259,45 @@ export function qualifySteps(section, { document }) {
     });
     return cell;
   });
-  if (cols.length) s.append(block(document, 'Columns (shadow)', [cols]));
-  return s;
+  return cols.length ? block(document, 'Columns (steps)', [cols]) : null;
 }
 
-/** Text carousel (#block-carousel) or partner tiles (#partners) -> h2 + Carousel (tile) */
+/**
+ * How to qualify -> h2 + Columns (steps), one column per step box. When the source switches
+ * between several offers (#10: chequing $600, card $300, $100 bonus), the switch becomes
+ * Tabs (sections, pills) and each offer a section shown for its tab. Returns one or more sections.
+ */
+export function qualifySteps(section, { document }) {
+  const s = el(document, 'div');
+  const h2 = section.querySelector('h2');
+  if (h2) s.append(el(document, 'h2', inlineHtml(h2)));
+  const panels = [...section.querySelectorAll('.dynamic-content[class*="how-to-"]')];
+  const tiles = [...section.querySelectorAll('.custom-toggle-buttons2 a, .custom-toggle-buttons2 h5')]
+    .filter((t) => t.tagName === 'A' || !t.closest('a'));
+  if (panels.length < 2 || tiles.length < panels.length) {
+    const steps = stepColumns(document, section);
+    if (steps) s.append(steps);
+    return s;
+  }
+  const keys = panels.map((p) => p.className.match(/how-to-([a-z-]+)/)[1]);
+  s.append(block(document, 'Tabs (sections, pills)', tiles.slice(0, panels.length).map((tile, i) => [
+    el(document, 'p', `<a href="#${keys[i]}">${inlineHtml(tile.querySelector('h5') || tile)}</a>`),
+    el(document, 'p', i ? keys[i] : `${keys[i]}, default`),
+  ])));
+  const out = [s];
+  panels.forEach((panel, i) => {
+    const p = el(document, 'div');
+    const title = panel.querySelector('h3, h4');
+    if (title) p.append(el(document, 'h3', inlineHtml(title)));
+    const steps = stepColumns(document, panel);
+    if (steps) p.append(steps);
+    p.append(meta(document, { tab: i ? keys[i] : `${keys[i]}, default` }));
+    out.push(p);
+  });
+  return out;
+}
+
+/** Text carousel (#block-carousel) -> Carousel (tile) on the dark band; partner offers (#partners) -> Cards (tile) */
 export function tileCarousel(section, { document, partners }) {
   const s = el(document, 'div');
   const h2 = section.querySelector('h2');
@@ -274,9 +322,30 @@ export function tileCarousel(section, { document, partners }) {
       .forEach((p) => cell.append(el(document, 'p', inlineHtml(p))));
     const link = item.querySelector('a.standalone-link, a[class*="standalone-link"], a.exclusive-offer-item-btn, a.underline');
     if (link) cell.append(el(document, 'p', `<a href="${link.getAttribute('href')}">${clean(link.textContent)}</a>`));
-    return partners ? [cell, el(document, 'p', 'navy')] : [cell];
+    // colours and background art were read off the live page (data-tile / data-bg) before cleanup
+    const tile = item.closest('[data-tile]')?.getAttribute('data-tile') || (partners ? 'navy' : 'white');
+    const bg = item.getAttribute('data-bg');
+    if (bg) cell.append(img(document, bg, ''));
+    return [cell, el(document, 'p', tile)];
   }).filter((r) => clean(r[0].textContent));
-  if (rows.length) s.append(block(document, 'Carousel (tile)', rows));
+  if (rows.length) s.append(block(document, partners ? 'Cards (tile)' : 'Carousel (tile)', rows));
+  if (!partners) s.append(meta(document, { background: 'linear-gradient(to bottom, #003168, #0061ce)', style: 'dark-background' }));
+  return s;
+}
+
+/** Sticky offer bar (aside.sticky-nav__custom, #custom-nav) -> Sticky Bar (offer): copy | offer | button */
+export function stickyOffer(section, { document }) {
+  const s = el(document, 'div');
+  const visible = (n) => !n.closest('[data-hidden], .vip-content, .offer-mob');
+  const ps = [...section.querySelectorAll('p')].filter((p) => visible(p) && clean(p.textContent));
+  const offer = ps.find((p) => /^\+|get up to|obtenez jusqu|in value|en valeur/i.test(clean(p.textContent)));
+  const copy = el(document, 'div');
+  ps.filter((p) => p !== offer).forEach((p, i) => copy.append(el(document, 'p', i ? inlineHtml(p) : `<strong>${clean(p.textContent)}</strong>`)));
+  const button = [...section.querySelectorAll('a.btn')].find(visible);
+  const cells = [copy];
+  if (offer) cells.push(el(document, 'p', inlineHtml(offer)));
+  if (button) cells.push(el(document, 'p', `<strong><a href="${button.getAttribute('href')}">${clean(button.textContent)}</a></strong>`));
+  s.append(block(document, 'Sticky Bar (offer)', [cells]));
   return s;
 }
 
@@ -340,20 +409,24 @@ export function elevate(section, { document, french }) {
 
 /* --- Day to Day offer kit (banner-400), modelled on /ca/en/personal/bank-accounts/no-fee-bank-account-offer-in-canada --- */
 
-/** banner-400 -> h1 section + Hero (dark) */
+/**
+ * banner-400 -> Hero (dark) over the banner photo: the source's pill-styled h1 is the eyebrow and
+ * the offer line the page's h1, as the lobby page shows no title band.
+ */
 export function d2dBanner(section, { document }) {
-  const title = el(document, 'div');
-  const h1 = section.querySelector('h1');
-  if (h1) title.append(el(document, 'h1', clean(h1.textContent)));
   const copy = el(document, 'div');
-  section.querySelectorAll('h2, h3').forEach((h) => copy.append(el(document, 'h2', inlineHtml(h))));
+  const bg = section.getAttribute('data-bg');
+  if (bg) copy.append(img(document, bg, ''));
+  const pill = section.querySelector('h1');
+  if (pill) copy.append(el(document, 'p', clean(pill.textContent)));
+  section.querySelectorAll('h2, h3').forEach((h, i) => copy.append(el(document, i ? 'h2' : 'h1', inlineHtml(h))));
   const end = section.querySelector('.offer-end');
   if (end) copy.append(el(document, 'p', `<em>:timer: ${clean(end.textContent)}</em>`));
   const must = section.querySelector('.must-open');
   if (must) copy.append(el(document, 'p', `<sub>${inlineHtml(must)}</sub>`));
   const hero = el(document, 'div');
   hero.append(block(document, 'Hero (dark)', [[copy]]));
-  return [title, hero];
+  return [hero];
 }
 
 /** Intro band (h2 + copy) */

@@ -212,3 +212,34 @@
   font-size: var(--body-font-size-s);
   text-align: left;
 }
+
+/* offer: the record's offer badge as a yellow pill above the name; cards scroll sideways on phones */
+.cards.product.featured.offer .cards-featured-pill {
+  display: inline-block;
+  margin: 0 0 var(--space-s);
+  padding: 2px var(--space-2xs);
+  border-radius: var(--radius-s);
+  background-color: var(--rbc-yellow);
+  color: var(--rbc-grey-900);
+  font-size: var(--body-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (width < 768px) {
+  .cards.product.featured.offer > ul {
+    display: flex;
+    gap: var(--space-m);
+    margin-inline: calc(var(--space-l) * -1);
+    padding: var(--space-2xs) var(--space-l) var(--space-m);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--space-l);
+  }
+
+  .cards.product.featured.offer > ul > li {
+    flex: 0 0 85%;
+    scroll-snap-align: start;
+  }
+}

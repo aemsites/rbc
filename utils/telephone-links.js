@@ -3,6 +3,8 @@ const DESKTOP_TEXT_CLASS = 'telephone-link-desktop';
 const linkTargets = new WeakMap();
 
 export default function decorateTelephoneLinks(root = document) {
+  // pages with `header: none` have no header to decorate
+  if (!root) return;
   const links = root.querySelectorAll('a[href^="tel:"]');
   if (!links.length) return;
   const media = window.matchMedia(MOBILE_PHONE_QUERY);

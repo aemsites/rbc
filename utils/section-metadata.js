@@ -14,7 +14,8 @@ function readValue(cell) {
 
 /**
  * Applies Section Metadata tables the way Edge Delivery does when it renders a page:
- * `Style` values become section classes, every other key a `data-*` attribute.
+ * `Style` values become section classes, `Id` the section's id, every other key a `data-*`
+ * attribute.
  * Rendered pages arrive without these tables; this covers markup that skipped that
  * step, such as pages served straight from local HTML.
  * @param {Element} main The container whose sections to check
@@ -29,6 +30,8 @@ export default function applySectionMetadata(main) {
       const value = readValue(valueCell);
       if (key === 'style') {
         section.classList.add(...value.split(',').map((s) => toClassName(s.trim())).filter(Boolean));
+      } else if (key === 'id') {
+        section.id = value;
       } else {
         section.dataset[toCamelCase(key)] = value;
       }

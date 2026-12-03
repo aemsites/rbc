@@ -1,0 +1,71 @@
+import decorate, { readBundle } from '../../../blocks/bundle-selector/bundle-selector.js';
+
+const RECORDS = {
+  'signature-no-limit': {
+    name: 'RBC Signature No Limit Banking account', productPage: '/snl', applyUrl: '/apply-snl', fees: [{ displayValue: '$16.95', footnotes: '' }],
+  },
+  'vip-banking': {
+    name: 'RBC VIP Banking account', productPage: '/vip', applyUrl: '/apply-vip', fees: [{ displayValue: '$30', footnotes: '' }],
+  },
+};
+
+jest.mock('../../../utils/products.js', () => ({
+  getProduct: jest.fn(async (ref) => RECORDS[ref.split('/').pop()]),
+  monthlyFees: jest.fn((p) => ({ regular: p.fees[0].displayValue, rebate: p.name.includes('VIP') ? '$17.05' : '$4', rebateFootnotes: '' })),
+}));
+jest.mock('../../../utils/footnotes.js', () => ({ footnoteSup: jest.fn(() => '') }));
+
+const BLOCK = `<div class="bundle-selector">
+  <div><div><picture><img src="/cards.png" alt=""></picture><p><em><u>Get up to $1,000 in value</u></em></p><p>Get up to $600 with an eligible account.</p></div>
+       <div><h3>Open an Eligible Chequing Account and Credit Card</h3><p>Chequing Accounts</p></div></div>
+  <div><div><p><a href="/ca/en/products/signature-no-limit">/ca/en/products/signature-no-limit</a></p></div><div><p><a href="/bundle-snl">Open Bundle Online</a></p></div><div><p>$85/year with RBC Signature No Limit Banking</p></div></div>
+  <div><div><p><a href="/ca/en/products/vip-banking">/ca/en/products/vip-banking</a></p></div><div><p><a href="/bundle-vip">Open Bundle Online</a></p></div><div><p>$0/year with RBC VIP Banking</p></div></div>
+  <div><div>card</div><div><p><strong>RBC Cash Back Preferred World Elite Mastercard</strong></p><p>Annual Fee <s>$120/year</s></p></div></div>
+  <div><div>note</div><div><p>New RBC clients can open both products together.</p></div></div>
+</div>`;
+
+const setup = () => {
+  document.body.innerHTML = BLOCK;
+  return document.querySelector('.bundle-selector');
+};
+
+test('reads the intro, the accounts, the card and the note', () => {
+  const {
+    intro, accounts, card, note,
+  } = readBundle(setup());
+  expect(intro).toHaveLength(2);
+  expect(accounts.map((a) => a.ref)).toEqual(['/ca/en/products/signature-no-limit', '/ca/en/products/vip-banking']);
+  expect(accounts[1].cta.getAttribute('href')).toBe('/bundle-vip');
+  expect(card.textContent).toContain('Cash Back Preferred');
+  expect(note.textContent).toContain('New RBC clients');
+});
+
+test('switching account updates the card fee and the bundle link', async () => {
+  const block = setup();
+  await decorate(block);
+  const [snl, vip] = block.querySelectorAll('button.bundle-selector-choice');
+  expect(snl.textContent).toContain('RBC Signature No Limit Banking account');
+  expect(snl.textContent).toContain('$16.95');
+  expect(snl.getAttribute('aria-pressed')).toBe('true');
+  const fees = [...block.querySelectorAll('.bundle-selector-card-fee')];
+  const cta = block.querySelector('.button-wrapper a');
+  expect(fees.map((f) => f.hidden)).toEqual([false, true]);
+  expect(cta.getAttribute('href')).toContain('/bundle-snl');
+
+  vip.click();
+  expect(vip.getAttribute('aria-pressed')).toBe('true');
+  expect(snl.getAttribute('aria-pressed')).toBe('false');
+  expect(fees.map((f) => f.hidden)).toEqual([true, false]);
+  expect(cta.getAttribute('href')).toContain('/bundle-vip');
+  expect(block.querySelector('.bundle-selector-offer .offer-label').textContent).toBe('Get up to $1,000 in value');
+  expect(block.querySelector('.bundle-selector-note').textContent).toContain('New RBC clients');
+});
+
+test('shows a single account as a summary, not a toggle', async () => {
+  document.body.innerHTML = '<div class="bundle-selector"><div><div><p><a href="/ca/en/products/vip-banking">/ca/en/products/vip-banking</a></p></div><div><p><a href="/bundle-vip">Open Bundle</a></p></div></div></div>';
+  const block = document.querySelector('.bundle-selector');
+  await decorate(block);
+  expect(block.querySelector('button')).toBeNull();
+  expect(block.querySelector('div.bundle-selector-choice').textContent).toContain('RBC VIP Banking account');
+  expect(block.querySelector('.button-wrapper a').textContent).toBe('Open Bundle');
+});

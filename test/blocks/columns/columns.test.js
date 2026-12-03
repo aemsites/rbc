@@ -490,3 +490,29 @@ describe('decorate', () => {
     expect(imgCol.classList.contains('columns-img-col')).toBe(true);
   });
 });
+
+describe('columns (steps)', () => {
+  test('boxes each step, turns its opening label into a pill and joins the boxes', () => {
+    const block = makeBlock([
+      '<p><em><u>Get $500</u></em></p><h3>Step 1:</h3><p>Open an account</p>',
+      '<p><u>Get $100</u></p><p>Keep it open for 13 months</p>',
+    ], ['steps']);
+    decorate(block);
+    const steps = [...block.querySelectorAll('.columns-step')];
+    expect(steps).toHaveLength(2);
+    expect(steps.map((s) => s.querySelector('.columns-step-label')?.textContent)).toEqual(['Get $500', 'Get $100']);
+    expect(steps[1].querySelector('.columns-step-label').classList.contains('label-promo')).toBe(true);
+    expect(block.querySelector('.offer-box')).toBeNull();
+    const join = block.querySelectorAll('.columns-step-join');
+    expect(join).toHaveLength(1);
+    expect(join[0].previousElementSibling).toBe(steps[0]);
+    expect(block.style.getPropertyValue('--columns-ratio')).toBe('minmax(0, 1fr) auto minmax(0, 1fr)');
+  });
+
+  test('leaves a step without an opening label unlabelled', () => {
+    const block = makeBlock(['<h3>Step 1:</h3><p>Open an account</p>'], ['steps']);
+    decorate(block);
+    expect(block.querySelector('.columns-step-label')).toBeNull();
+    expect(block.querySelector('.columns-step-join')).toBeNull();
+  });
+});

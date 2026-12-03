@@ -229,6 +229,7 @@ async function renderProductRows(block) {
         authoredOffer,
         tagline,
         button: !block.classList.contains('no-cta'),
+        pill: block.classList.contains('offer'),
       });
       const art = banded ? null : featured.featuredArt(product, label, picture);
       row.replaceChildren(...[art, body].filter(Boolean));
@@ -459,6 +460,7 @@ export default async function decorate(block) {
     heading.classList.add('cards-card-title', heading.tagName.toLowerCase());
   });
   block.replaceChildren(ul);
+  if (block.classList.contains('marquee')) await (await import('./marquee.js')).default(block);
 
   if (block.classList.contains('product') && !block.classList.contains('featured')) {
     ul.querySelectorAll(':scope > li').forEach(decorateProduct);

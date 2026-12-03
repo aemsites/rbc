@@ -660,3 +660,40 @@
     padding-left: var(--space-xl);
   }
 }
+
+/* steps: one bordered box per step, a pill label on top, a joiner ("+") between boxes */
+.columns.steps > div {
+  gap: var(--space-s);
+  align-items: stretch;
+}
+
+.columns.steps .columns-step {
+  border: 1px solid var(--rbc-grey-200);
+  border-radius: var(--radius-m);
+  padding: var(--space-l);
+  background-color: var(--rbc-white);
+}
+
+.columns.steps .columns-step-label {
+  margin-bottom: var(--space-s);
+  background-color: var(--rbc-yellow);
+  color: var(--rbc-grey-900);
+}
+
+.columns.steps .columns-step :is(h3, h4) {
+  margin: var(--space-s) 0 var(--space-3xs);
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: 700;
+}
+
+.columns.steps .columns-step-join {
+  display: grid;
+  place-items: center;
+  place-self: center;
+  width: 32px;
+  height: 32px;
+  color: var(--rbc-blue);
+  font-size: var(--heading-font-size-m);
+  line-height: 1;
+}

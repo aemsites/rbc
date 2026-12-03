@@ -55,3 +55,31 @@ describe('featuredBody', () => {
     expect(body.querySelector('a[href*="/products/test"]')).not.toBeNull();
   });
 });
+
+describe('featuredBody offer pill', () => {
+  const offerProduct = {
+    ...product,
+    offerBadge: '+ Get up to $600',
+    offerHeadline: 'Open an eligible account and get up to $600',
+    offerEyebrow: 'Special Offer',
+  };
+
+  test('shows the offer badge as a pill above the name instead of the offer box', () => {
+    const body = featuredBody(offerProduct, {}, [], { pill: true });
+    const pill = body.querySelector('.cards-featured-pill');
+    expect(pill.textContent).toBe('Get up to $600');
+    expect(pill.nextElementSibling.querySelector('h3')).not.toBeNull();
+    expect(body.querySelector('.cards-featured-offer')).toBeNull();
+  });
+
+  test('keeps the offer box without the offer style', () => {
+    const body = featuredBody(offerProduct, {}, []);
+    expect(body.querySelector('.cards-featured-pill')).toBeNull();
+    expect(body.querySelector('.cards-featured-offer')).not.toBeNull();
+  });
+
+  test('shows no pill when the card hides its offer', () => {
+    const body = featuredBody(offerProduct, {}, [], { pill: true, offer: false });
+    expect(body.querySelector('.cards-featured-pill')).toBeNull();
+  });
+});

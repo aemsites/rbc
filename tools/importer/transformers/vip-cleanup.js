@@ -146,8 +146,12 @@ export default function transform(hookName, element, payload) {
   if (hookName === 'beforeTransform') {
     const main = doc.querySelector('#dvl-wpr > main') || doc.querySelector('main');
     if (main && main !== element) element.replaceChildren(...main.childNodes);
-    // the live page's sticky script wraps the title bar too; keep its h1
-    element.querySelectorAll('#sticky-wrapper').forEach((wrapper) => {
+    // the live page's sticky script wraps the title bar and in-page bars too; keep their content
+    element.querySelectorAll('#sticky-wrapper, .sticky-wrapper').forEach((wrapper) => {
+      if (wrapper.querySelector('nav.in-page-links, .anchor-bar2, aside.sticky-nav__custom')) {
+        wrapper.replaceWith(...wrapper.childNodes);
+        return;
+      }
       const h1 = wrapper.querySelector('h1');
       if (h1) wrapper.replaceWith(h1);
     });

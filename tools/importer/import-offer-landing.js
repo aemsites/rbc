@@ -6,7 +6,7 @@
 import disclaimersLegalParser from './parsers/disclaimers-legal.js';
 import {
   pageTitle, lifestyleBanner, iconStrip, productCards, qualifySteps, tileCarousel, faq, elevate, defaultContent, clean,
-  productPath, bundleOffer, d2dBanner, introBand, d2dCallout, d2dSteps,
+  productPath, bundleOffer, d2dBanner, introBand, d2dCallout, d2dSteps, stickyOffer,
 } from './parsers/offer-kit.js';
 import vipCleanup, { pageInfo } from './transformers/vip-cleanup.js';
 
@@ -27,9 +27,55 @@ const PAGE_TEMPLATE = {
 // The product records cite the current offer's legal note as [[ipad-offer]] (kept from the iPad campaign).
 const LEGAL_OVERRIDES = { '†': 'ipad-offer' };
 
+// Tile colour words (blocks/cards/tiles.js) nearest to a computed background colour
+const TILE_COLOURS = {
+  maroon: [131, 20, 47], red: [238, 17, 34], purple: [98, 46, 234], teal: [36, 170, 164],
+  navy: [0, 49, 104], blue: [0, 106, 195], 'light-gradient': [237, 247, 252], white: [255, 255, 255],
+};
+
+function nearestTile([r, g, b]) {
+  return Object.entries(TILE_COLOURS)
+    .map(([word, [x, y, z]]) => [word, (r - x) ** 2 + (g - y) ** 2 + (b - z) ** 2])
+    .sort((a, c) => a[1] - c[1])[0][0];
+}
+
+const RGB = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/;
+const URL_RE = /url\(["']?([^"')]+)["']?\)/;
+
+// The cleanup drops styles, and the page's scripts hide content by account: record what the
+// parsers need from the live page first (hidden account variants, CSS background art, tile colours).
+function prepare(document) {
+  const view = document.defaultView;
+  document.querySelectorAll('.dynamic-content, .callout, .vip-content').forEach((n) => {
+    if (!n.getClientRects().length) n.setAttribute('data-hidden', '');
+  });
+  document.querySelectorAll('#block-carousel .carousel-body > div').forEach((item) => {
+    const layers = [item, ...item.querySelectorAll('*')].map((n) => view.getComputedStyle(n).backgroundImage)
+      .find((b) => b && b !== 'none') || '';
+    const url = (layers.match(URL_RE) || [])[1];
+    if (url) item.setAttribute('data-bg', url);
+    const colour = layers.replace(URL_RE, '').match(RGB);
+    item.setAttribute('data-tile', colour ? nearestTile(colour.slice(1, 4).map(Number)) : 'white');
+  });
+  document.querySelectorAll('#partners .exclusive-offer-item, #partners .block-inner').forEach((item) => {
+    for (let n = item; n && n.id !== 'partners'; n = n.parentElement) {
+      const m = view.getComputedStyle(n).backgroundColor.match(RGB);
+      if (m && m[4] !== '0') {
+        n.setAttribute('data-tile', nearestTile(m.slice(1, 4).map(Number)));
+        return;
+      }
+    }
+  });
+  document.querySelectorAll('section.banner-400').forEach((n) => {
+    const url = (view.getComputedStyle(n).backgroundImage.match(URL_RE) || [])[1];
+    if (url) n.setAttribute('data-bg', url);
+  });
+}
+
 function classify(section) {
   const id = section.id || '';
   const cls = section.className || '';
+  if (/sticky-nav__custom|anchor-bar2/.test(cls) && section.querySelector('a.btn')) return 'sticky-offer';
   if (/sticky-nav|anchor-bar|in-page-links/.test(cls) || section.tagName === 'ASIDE' || section.tagName === 'NAV') return 'skip';
   if (/banner-400/.test(cls)) return 'd2d-banner';
   if (section.querySelector('.more-benefits') || (id === 'open-an-account' && section.querySelector('.callout'))) return 'd2d-callout';
@@ -58,12 +104,16 @@ export default {
       .map((n) => n.getAttribute('data-select-promotion')).find((v) => /_hero_/.test(v));
     params.legalIds = LEGAL_OVERRIDES;
     params.metadata = { 'page-type': 'campaign' };
+    // mobile prospect lobbies show no site header, like the lobby pages already on the site
+    if (/mobile-prospect-lobby|lobby-prospects-mobile/.test(params.originalURL || '')) params.metadata.header = 'none';
+    prepare(document);
 
     vipCleanup('beforeTransform', main, payload);
 
     const ctx = { document, url, params, french };
     const sections = [];
     const used = [];
+    let sticky = null;
     const top = [...main.children].flatMap((c) => (c.tagName === 'DIV' && !c.id && !c.className && c.querySelector('section') ? [...c.children] : [c]));
     top.forEach((section) => {
       if (!clean(section.textContent) && !section.querySelector('img')) return;
@@ -72,6 +122,7 @@ export default {
       let out;
       switch (kind) {
         case 'skip': return;
+        case 'sticky-offer': sticky = stickyOffer(section, ctx); return;
         case 'title': out = pageTitle(section, ctx); break;
         case 'hero': out = lifestyleBanner(section, { ...ctx, promo: heroPromo ? `${heroPromo}:accounts_promo_1` : null }); break;
         case 'awards': out = iconStrip(section, ctx); break;
@@ -101,8 +152,16 @@ export default {
           console.warn(`offer-landing: no parser for section ${section.tagName}#${section.id}.${section.className}; kept as default content`);
           out = defaultContent(section, ctx);
       }
-      if (out && (clean(out.textContent) || out.querySelector('img'))) sections.push(out);
+      [].concat(out || []).forEach((o) => {
+        if (clean(o.textContent) || o.querySelector('img')) sections.push(o);
+      });
     });
+    // the sticky offer bar sits right after the hero; it shows once the visitor scrolls past it
+    if (sticky) {
+      const isHero = (x) => (x.querySelector('table')?.textContent || '').trim().toLowerCase().startsWith('hero');
+      const hero = sections.findIndex(isHero);
+      sections.splice(hero >= 0 ? hero + 1 : 1, 0, sticky);
+    }
 
     main.replaceChildren(...sections.flatMap((s, i) => (i ? [document.createElement('hr'), s] : [s])));
     vipCleanup('afterTransform', main, payload);

@@ -1,0 +1,80 @@
+.sticky-bar {
+  background-color: var(--rbc-white);
+}
+
+.sticky-bar .sticky-bar-nav ul {
+  display: flex;
+  gap: var(--space-l);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.sticky-bar .sticky-bar-nav a {
+  display: block;
+  padding: var(--space-s) 0;
+  border-bottom: 3px solid transparent;
+  color: var(--rbc-grey-900);
+  font-size: var(--body-font-size-s);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sticky-bar .sticky-bar-nav a:hover,
+.sticky-bar .sticky-bar-nav a[aria-current] {
+  border-bottom-color: var(--rbc-blue);
+  color: var(--rbc-blue);
+}
+
+.sticky-bar.sticky-bar-stuck {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  padding: 0 var(--space-l);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+}
+
+.sticky-bar.sticky-bar-stuck > * {
+  max-width: var(--content-width);
+  margin: 0 auto;
+}
+
+/* offer: hidden in place; slides in at the top once the visitor scrolls past it */
+.sticky-bar.offer {
+  display: none;
+}
+
+.sticky-bar.offer.sticky-bar-stuck {
+  display: block;
+  padding-block: var(--space-xs);
+}
+
+.sticky-bar .sticky-bar-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-l);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sticky-bar .sticky-bar-copy p {
+  margin: 0;
+}
+
+.sticky-bar .sticky-bar-copy strong {
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-l);
+}
+
+.sticky-bar .sticky-bar-action p {
+  margin: 0;
+}
+
+@media (width < 768px) {
+  .sticky-bar .sticky-bar-offer .sticky-bar-lead {
+    display: none;
+  }
+}
