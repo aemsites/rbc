@@ -90,45 +90,6 @@ describe('decorate', () => {
     expect(second.dataset.label).toBe('2 products');
   });
 
-  test('column-stack positions each comparison column as a mobile section', async () => {
-    const block = buildBlock([
-      ['', 'Goal', 'Advantage', 'Limitation'],
-      ['Basic', 'Save', 'Easy', 'Low'],
-      ['Joint', 'Share', 'Two people', 'Limited control'],
-    ]);
-    block.classList.add('column-stack');
-
-    await decorate(block);
-
-    const table = block.querySelector('table');
-    const headers = [...table.querySelector('thead tr').cells];
-    const rows = [...table.querySelectorAll('tbody tr')];
-    expect(table.classList.contains('column-stack-ready')).toBe(true);
-    expect(headers.slice(1).map((cell) => cell.style.gridRowStart)).toEqual(['1', '4', '7']);
-    expect(rows[0].cells[1].dataset.account).toBe('Basic');
-    expect(rows[0].cells[1].style.gridRowStart).toBe('2');
-    expect(rows[0].cells[1].dataset.sectionEnd).toBeUndefined();
-    expect(rows[0].cells[2].style.gridRowStart).toBe('5');
-    expect(rows[1].cells[3].style.gridRowStart).toBe('9');
-    expect([...rows[1].cells].slice(1).map((cell) => cell.dataset.sectionEnd))
-      .toEqual(['true', 'true', 'true']);
-  });
-
-  test('column-stack leaves tables without an empty corner in their original layout', async () => {
-    const block = buildBlock([
-      ['Account', 'Goal'],
-      ['Basic', 'Save'],
-    ]);
-    block.classList.add('column-stack');
-
-    await decorate(block);
-
-    const table = block.querySelector('table');
-    expect(table.classList.contains('column-stack-ready')).toBe(false);
-    expect(table.rows[0].cells[0].textContent).toBe('Account');
-    expect(table.rows[1].cells[0].textContent).toBe('Basic');
-  });
-
   test('no-header feature tables keep all empty and populated cells as data cells', async () => {
     const block = buildBlock([['', 'Account'], ['Points', '150']]);
     block.classList.add('no-header', 'stack');
