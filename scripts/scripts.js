@@ -345,11 +345,42 @@ export function decorateExternalLinks(element) {
   });
 }
 
+function getHashScrollTarget(doc, hash) {
+  const target = doc.getElementById(hash.substring(1));
+  if (target) return target;
+  const tab = [...doc.querySelectorAll('.tabs.sections [role="tab"]')]
+    .find((link) => link.hash === hash);
+  if (!tab) return null;
+  return doc.querySelector('main > .section.sticky-title')
+    ? tab.closest('main > .section') || tab
+    : tab;
+}
+
+function scrollToHashTarget(doc, hash, options) {
+  const target = getHashScrollTarget(doc, hash);
+  if (!target) return;
+  if (options) target.scrollIntoView(options);
+  else target.scrollIntoView();
+}
+
+function stickyTitleScrollOptions() {
+  return {
+    behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    block: 'start',
+  };
+}
+
 function decorateStickyTitle(main) {
   const section = main.querySelector('.section:has(h1)');
   if (!section || !getMetadata('sticky-title')) return;
   section.classList.add('sticky-title');
   watchStuck(section, (stuck) => section.classList.toggle('is-stuck', stuck));
+  window.addEventListener('hashchange', () => {
+    window.requestAnimationFrame(() => {
+      if (!section.classList.contains('is-stuck')) return;
+      scrollToHashTarget(document, window.location.hash, stickyTitleScrollOptions());
+    });
+  });
 }
 
 function decorateLabels(main) {
@@ -572,12 +603,22 @@ async function loadLazy(doc, initialHash) {
 
   const { hash } = window.location;
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
-  if (hash && element) element.scrollIntoView();
-  else if (hash && hash === initialHash
+  if (hash && element) {
+    scrollToHashTarget(doc, hash);
+  } else if (hash && hash === initialHash
     && window.performance.getEntriesByType?.('navigation')[0]?.type !== 'back_forward') {
     const tab = [...doc.querySelectorAll('.tabs.sections [role="tab"][aria-selected="true"]')]
       .find((link) => link.hash === hash);
-    tab?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+    if (tab) {
+      const stickyTitle = doc.querySelector('main > .section.sticky-title');
+      scrollToHashTarget(
+        doc,
+        hash,
+        stickyTitle
+          ? stickyTitleScrollOptions()
+          : { behavior: 'smooth', block: 'start', inline: 'nearest' },
+      );
+    }
   }
   revealLegalHash();
 
