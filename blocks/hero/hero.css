@@ -5,11 +5,11 @@ main > .section.hero-container:not([class*="padding-"]) {
 
 main > .section.hero-container:has(
   + .section.overlap,
-  + .tab-hidden + .section.overlap,
-  + .tab-hidden + .tab-hidden + .section.overlap,
-  + .tab-hidden + .tab-hidden + .tab-hidden + .section.overlap,
-  + .tab-hidden + .tab-hidden + .tab-hidden + .tab-hidden + .section.overlap,
-  + .tab-hidden + .tab-hidden + .tab-hidden + .tab-hidden + .tab-hidden + .section.overlap
+  + :is(.tab-hidden, [data-pzn-slot]:empty) + .section.overlap,
+  + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + .section.overlap,
+  + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + .section.overlap,
+  + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + .section.overlap,
+  + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + .section.overlap
 ) {
   --hero-overlap: var(--space-m);
 

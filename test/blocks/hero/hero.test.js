@@ -6,6 +6,25 @@ import { createOptimizedPicture } from '../../../scripts/aem.js';
 
 jest.mock('../../../utils/products.js', () => ({ getProduct: jest.fn() }));
 
+describe('hero overlap spacing', () => {
+  const css = readFileSync(resolve(__dirname, '../../../blocks/hero/hero.css'), 'utf8');
+  const selector = css.match(/(main > \.section\.hero-container:has\([^{]+\))\s*\{\s*--hero-overlap/)[1];
+  const hero = '<div class="section hero-container"></div>';
+  const overlap = '<div class="section overlap"></div>';
+
+  test.each([
+    ['overlap right after', `${hero}${overlap}`, true],
+    ['hidden tab heroes between', `${hero}<div class="section tab-hidden"></div><div class="section tab-hidden"></div>${overlap}`, true],
+    ['empty pzn slot between', `${hero}<div class="section tab-hidden"></div><div class="section" data-pzn-slot="prospect-bar"></div>${overlap}`, true],
+    ['filled pzn slot between', `${hero}<div class="section" data-pzn-slot="prospect-bar"><div>Bar</div></div>${overlap}`, false],
+    ['visible section between', `${hero}<div class="section"></div>${overlap}`, false],
+  ])('leaves room for the overlap box: %s', (_, html, matches) => {
+    document.body.innerHTML = `<main>${html}</main>`;
+    expect(document.querySelectorAll(selector).length > 0).toBe(matches);
+    document.body.innerHTML = '';
+  });
+});
+
 describe('hero inline-link styles', () => {
   const css = readFileSync(resolve(__dirname, '../../../blocks/hero/hero.css'), 'utf8');
 
