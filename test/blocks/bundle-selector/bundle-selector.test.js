@@ -19,8 +19,8 @@ jest.mock('../../../utils/footnotes.js', () => ({ footnoteSup: jest.fn(() => '')
 const BLOCK = `<div class="bundle-selector">
   <div><div><picture><img src="/cards.png" alt=""></picture><p><em><u>Get up to $1,000 in value</u></em></p><p>Get up to $600 with an eligible account.</p></div>
        <div><h3>Open an Eligible Chequing Account and Credit Card</h3><p>Chequing Accounts</p></div></div>
-  <div><div><p><a href="/ca/en/products/signature-no-limit">/ca/en/products/signature-no-limit</a></p></div><div><p><a href="/bundle-snl">Open Bundle Online</a></p></div><div><p>$85/year with RBC Signature No Limit Banking</p></div></div>
-  <div><div><p><a href="/ca/en/products/vip-banking">/ca/en/products/vip-banking</a></p></div><div><p><a href="/bundle-vip">Open Bundle Online</a></p></div><div><p>$0/year with RBC VIP Banking</p></div></div>
+  <div><div><p><a href="/ca/en/products/signature-no-limit">/ca/en/products/signature-no-limit</a></p></div><div><p><a href="/bundle-snl">Open Bundle Online</a></p></div><div><p><strong>$85/year</strong> with RBC Signature No Limit Banking</p></div></div>
+  <div><div><p><a href="/ca/en/products/vip-banking">/ca/en/products/vip-banking</a></p></div><div><p><a href="/bundle-vip">Open Bundle Online</a></p></div><div><p><strong>$0/year</strong> with RBC VIP Banking</p></div></div>
   <div><div><p><strong>RBC Cash Back Preferred World Elite Mastercard</strong></p><p><img src="/card.png" alt=""></p><p>Annual Fee <s>$120/year</s></p></div></div>
   <div><div><p>New RBC clients can open both products together.</p></div></div>
 </div>`;
@@ -99,4 +99,19 @@ test('a single account and the authored card share the price layout', async () =
   const price = card.querySelector('.bundle-selector-price');
   expect(price.querySelector('.bundle-selector-amount').textContent).toBe('$0');
   expect(price.textContent.replace(/\s+/g, ' ').trim()).toBe('$05 /year');
+});
+
+test('two pictures stack under a pill naming the selected account, and the fee row splits amounts', async () => {
+  document.body.innerHTML = BLOCK.replace('<picture><img src="/cards.png" alt=""></picture>', '<p><picture><img src="/chequing.png" alt=""></picture></p><p><picture><img src="/mastercard.png" alt=""></picture></p>');
+  const block = document.querySelector('.bundle-selector');
+  await decorate(block);
+  const art = block.querySelector('.bundle-selector-art.bundle-selector-stack');
+  expect([...art.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual(['/mastercard.png', '/chequing.png']);
+  const pill = art.querySelector('.bundle-selector-pill');
+  expect(pill.textContent).toBe('RBC Signature No Limit Banking account');
+  block.querySelectorAll('button.bundle-selector-choice')[1].click();
+  expect(pill.textContent).toBe('RBC VIP Banking account');
+  const row = block.querySelector('.bundle-selector-fee-row');
+  expect(block.querySelector('.bundle-selector-fee-label').textContent.trim()).toBe('Annual Fee');
+  expect([...row.querySelectorAll('.bundle-selector-amount')].map((a) => a.textContent)).toEqual(['$120', '$85', '$0']);
 });

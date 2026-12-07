@@ -68,6 +68,29 @@ function decorateCard(box) {
   });
 }
 
+// "$85/year" or "85 $ par année" → a large amount and a small unit
+function splitUnit(el) {
+  const first = el?.firstChild;
+  const match = first?.nodeType === Node.TEXT_NODE && first.textContent.match(AMOUNT);
+  if (!match) return;
+  first.replaceWith(
+    createElement('span', { class: 'bundle-selector-amount' }, match[1].trim()),
+    createElement('span', { class: 'bundle-selector-unit' }, first.textContent.slice(match[0].length)),
+  );
+}
+
+// an account's card fee: its bold amount, then the rest of the line as one note
+function feeNote(cell) {
+  const line = cell.children.length === 1 && cell.firstElementChild.matches('p') ? cell.firstElementChild : cell;
+  const nodes = [...line.childNodes];
+  const amount = nodes.find((n) => n.nodeType === Node.ELEMENT_NODE && n.matches('strong, b'));
+  splitUnit(amount);
+  const rest = nodes.filter((n) => n !== amount);
+  return createElement('div', { class: 'bundle-selector-card-fee' }, [
+    amount, createElement('span', { class: 'bundle-selector-fee-note' }, rest),
+  ].filter(Boolean));
+}
+
 function offerBox(cell) {
   const lines = [...cell.children].filter((el) => !el.querySelector('picture, img') || text(el));
   const at = lines.findIndex((el) => labelKind(el) === 'promo');
@@ -88,16 +111,23 @@ export default async function decorate(block) {
   const ready = accounts.map((a, i) => ({ ...a, product: products[i] })).filter((a) => a.product);
   if (!ready.length) return;
 
+  const toggles = ready.length > 1;
   const [art, copy] = intro || [];
   const media = createElement('div', { class: 'bundle-selector-media' });
+  // with a choice of accounts, a pill over the art names the selected one
+  const pill = toggles ? createElement('span', { class: 'bundle-selector-pill' }) : null;
   if (art) {
-    const picture = art.querySelector('picture, img');
-    if (picture) media.append(createElement('div', { class: 'bundle-selector-art' }, picture.closest('picture') || picture));
+    const pictures = [...art.querySelectorAll('picture, img:not(picture img)')];
+    // two or more pictures stack as cards (the first in front) on a gradient
+    const stack = pictures.length > 1;
+    if (pictures.length) {
+      media.append(createElement('div', { class: `bundle-selector-art${stack ? ' bundle-selector-stack' : ''}` }, [
+        stack ? pill : null, ...(stack ? [...pictures].reverse() : pictures.slice(0, 1)),
+      ]));
+    }
     const offer = offerBox(art);
     if (offer) media.append(offer);
   }
-
-  const toggles = ready.length > 1;
   const group = createElement('div', { class: 'bundle-selector-accounts', role: toggles ? 'group' : null });
   const choices = ready.map(({ product, name, thumb }) => {
     const { regular, rebate, rebateFootnotes } = monthlyFees(product);
@@ -124,16 +154,23 @@ export default async function decorate(block) {
 
   const cardBox = card ? createElement('div', { class: 'bundle-selector-card' }, [...card.childNodes]) : null;
   if (cardBox) decorateCard(cardBox);
-  const feeNotes = ready.map((a) => (a.cardFee ? createElement('div', { class: 'bundle-selector-card-fee' }, [...a.cardFee.childNodes]) : null));
-  // each account's fee sits beside the card's struck-out regular fee
+  const feeNotes = ready.map((a) => (a.cardFee ? feeNote(a.cardFee) : null));
+  // each account's fee sits beside the card's struck-out regular fee, under its label
   const regularFee = cardBox?.querySelector('p:has(del, s)');
-  feeNotes.filter(Boolean).reverse()
-    .forEach((n) => (regularFee ? regularFee.after(n) : cardBox?.append(n)));
+  if (regularFee) {
+    const was = regularFee.querySelector('del, s');
+    splitUnit(was);
+    regularFee.classList.add('bundle-selector-fee-label');
+    regularFee.after(createElement('div', { class: 'bundle-selector-fee-row' }, [
+      createElement('p', { class: 'bundle-selector-was' }, was), ...feeNotes.filter(Boolean),
+    ]));
+  } else feeNotes.filter(Boolean).forEach((n) => cardBox?.append(n));
   const cta = createElement('p', { class: 'button-wrapper' }, createElement('a', { class: 'button primary' }));
   const noteBox = note ? createElement('div', { class: 'bundle-selector-note' }, [...note.childNodes]) : null;
 
   const select = (index) => {
     if (toggles) choices.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+    if (pill) pill.textContent = ready[index].name || ready[index].product.name;
     feeNotes.forEach((n, i) => { if (n) n.style.display = i === index ? '' : 'none'; });
     const { cta: link, product } = ready[index];
     const a = cta.firstElementChild;

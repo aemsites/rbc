@@ -146,6 +146,17 @@
   }
 }
 
+/* in-page links land below the fixed offer bar */
+html:has(.sticky-bar.offer) :is(main > .section, :target) {
+  scroll-margin-top: 5.5rem;
+}
+
+@media (width < 768px) {
+  html:has(.sticky-bar.offer) :is(main > .section, :target) {
+    scroll-margin-top: 8.5rem;
+  }
+}
+
 html:has(main > .section.sticky-title):has(.sticky-bar-nav) {
   --sticky-title-scroll-offset: 10rem;
 }
