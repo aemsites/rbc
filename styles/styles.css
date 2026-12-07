@@ -931,6 +931,24 @@ main > .section[data-layout] > .default-content-wrapper:nth-last-child(2) :is(p,
   main > .section[data-layout] > .default-content-wrapper:nth-child(3):last-child {
     grid-column: 2;
   }
+
+  /* a label beside a compact band: both columns hug their content, centred together */
+  main > .section[data-layout]:has(> .cards-wrapper > .cards.compact.icons) {
+    grid-template-columns: auto minmax(0, auto);
+    justify-content: center;
+    align-items: center;
+    column-gap: var(--space-2xl);
+  }
+
+  main > .section[data-layout]:has(> .cards-wrapper > .cards.compact.icons) > div {
+    align-self: center;
+  }
+}
+
+@media (width < 768px) {
+  main > .section[data-layout]:has(> .cards-wrapper > .cards.compact.icons) > .default-content-wrapper {
+    display: none;
+  }
 }
 
 main > .section[data-width="s"] > div {

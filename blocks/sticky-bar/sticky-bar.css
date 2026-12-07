@@ -50,7 +50,10 @@
   margin: 0 auto;
 }
 
-.section:has(> .sticky-bar-wrapper > .sticky-bar.offer) {
+/* the offer bar takes no room until it sticks, so neither does its section */
+.section:has(> .sticky-bar-wrapper > .sticky-bar.offer),
+.section > .sticky-bar-wrapper:has(> .sticky-bar.offer) {
+  margin-block: 0;
   padding: 0;
 }
 

@@ -594,6 +594,50 @@ main > .section.dark-background .cards.tinted:not(.tile) > ul > li {
   max-height: 64px;
 }
 
+/* compact: a slim band of icon + short text items, sized to their content */
+.cards.icons.horizontal.compact > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-l) var(--space-2xl);
+}
+
+.cards.icons.horizontal.compact > ul > li {
+  flex: 0 1 340px;
+  align-items: flex-start;
+  gap: var(--space-xs);
+}
+
+.cards.icons.horizontal.compact > ul > li > .cards-card-image {
+  align-self: auto;
+  min-width: 0;
+  padding: 0;
+}
+
+.cards.icons.horizontal.compact > ul > li > .cards-card-image img {
+  width: auto;
+  max-height: 48px;
+}
+
+.cards.icons.horizontal.compact .cards-card-body {
+  padding: 0;
+  font-size: var(--body-font-size-xs);
+}
+
+.cards.icons.horizontal.compact .cards-card-body p {
+  margin: 0;
+}
+
+@media (width >= 768px) {
+  .cards.icons.horizontal.compact > ul {
+    justify-content: center;
+  }
+
+  .cards.icons.horizontal.compact > ul > li {
+    align-items: center;
+    gap: var(--space-s);
+  }
+}
+
 .cards.horizontal.tinted > ul > li > .cards-card-image {
   padding: var(--space-m);
 }
