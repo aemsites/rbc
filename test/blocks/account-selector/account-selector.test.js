@@ -3,8 +3,10 @@ import applyConfig from '../../../scripts/config.js';
 import { getProduct } from '../../../utils/products.js';
 import { getMetadata } from '../../../scripts/aem.js';
 import { trackProduct } from '../../../scripts/ecommerce-analytics.js';
+import getPublicConfig from '../../../utils/config.js';
 
 jest.mock('../../../utils/products.js', () => ({ getProduct: jest.fn() }));
+jest.mock('../../../utils/config.js', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../../scripts/ecommerce-analytics.js', () => ({ trackProduct: jest.fn() }));
 jest.mock('../../../utils/footnotes.js', () => ({ resolveRefLinks: jest.fn() }));
 jest.mock('../../../scripts/scripts.js', () => ({ decorateIcons: jest.fn() }));
@@ -112,6 +114,7 @@ beforeEach(() => {
   getMetadata.mockReturnValue('');
   getProduct.mockImplementation(async (ref) => PRODUCTS.find((p) => ref.endsWith(p.slug)));
   applyConfig.mockImplementation(jest.requireActual('../../../scripts/config').default);
+  getPublicConfig.mockResolvedValue({ accountRecommendationApi: 'https://api.example.com/recommend' });
   // utils/tooltips.js caches its first /tooltips.json response for the whole file.
   global.fetch = jest.fn(async (url) => {
     if (url === '/ca/tooltips.json') return fetchResponse({ data: [{ Key: 'find-overdraft', Title: 'Overdraft protection', Text: 'Subject to credit approval.' }] });
@@ -154,12 +157,27 @@ describe('service contract', () => {
     await expect(recommend(BASE_ANSWERS)).rejects.toThrow(message);
   });
 
-  test('always calls the production recommendation service', async () => {
+  test('uses the configured endpoint and preserves the recommendation request', async () => {
+    getPublicConfig.mockResolvedValueOnce({ accountRecommendationApi: 'https://api.example.com/other-recommend' });
     await recommend(BASE_ANSWERS);
     expect(fetch).toHaveBeenCalledWith(
-      'https://www.rbcroyalbank.com/cgi-bin/bank-accounts/chequing-accounts/proxy.cgi',
-      expect.objectContaining({ method: 'POST' }),
+      'https://api.example.com/other-recommend',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(BASE_ANSWERS),
+        signal: expect.any(AbortSignal),
+      }),
     );
+  });
+
+  test.each([undefined, '', ' ', 42])('rejects an invalid configured endpoint (%s) without making a request', async (endpoint) => {
+    getPublicConfig.mockResolvedValueOnce({ accountRecommendationApi: endpoint });
+    await expect(recommend(BASE_ANSWERS)).rejects.toMatchObject({
+      message: 'Recommendation service endpoint is missing from public config',
+      errorType: 'network',
+    });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

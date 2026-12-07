@@ -7,6 +7,7 @@ import {
   createElement, escapeHtml, fragment, safeUrl,
 } from '../../utils/dom.js';
 import { getProduct } from '../../utils/products.js';
+import getPublicConfig from '../../utils/config.js';
 import { marketRoot } from '../../utils/locale.js';
 import { resolveRefLinks } from '../../utils/footnotes.js';
 
@@ -163,8 +164,6 @@ const TEMPLATE = `
 </div>
 `;
 
-// Cross-origin outside www.rbcroyalbank.com: test on localhost/aem.page with a CORS-unblock plugin.
-const SERVICE = 'https://www.rbcroyalbank.com/cgi-bin/bank-accounts/chequing-accounts/proxy.cgi';
 const FIELDS = {
   'credit-card': 'creditCardFee',
   'safe-deposit': 'safeDepositBox',
@@ -262,7 +261,11 @@ function trackError(step, description, errorType, errorCode) {
 export async function recommend(a) {
   let res;
   try {
-    res = await fetch(SERVICE, {
+    const { accountRecommendationApi } = await getPublicConfig();
+    if (typeof accountRecommendationApi !== 'string' || !accountRecommendationApi.trim()) {
+      throw new Error('Recommendation service endpoint is missing from public config');
+    }
+    res = await fetch(accountRecommendationApi, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams(a),
