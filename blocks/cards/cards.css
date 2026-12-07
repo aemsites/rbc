@@ -68,6 +68,7 @@ main > .section > .cards-wrapper + .default-content-wrapper {
 
 .cards > ul > li a:any-link:not(.button) {
   color: var(--link-color);
+  font-weight: 400;
 }
 
 .cards .cards-card-body :is(p:not(.link-wrapper, .cards-card-title, .cards-product-badge, .cards-product-waiver-name, .cards-product-waiver-offer), li:not(:has(> a:only-child, > p))) a:any-link:not(.button, .footnote) {
