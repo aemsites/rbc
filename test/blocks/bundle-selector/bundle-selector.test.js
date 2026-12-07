@@ -82,3 +82,21 @@ test('an account row can name the account and show a thumbnail', async () => {
   expect(name.textContent).toBe('RBC Signature No Limit Banking Account');
   expect(block.querySelector('button.bundle-selector-choice')).toBeNull();
 });
+
+test('a single account and the authored card share the price layout', async () => {
+  document.body.innerHTML = `<div class="bundle-selector">
+    <div><div><p>Intro</p></div><div><h3>Student bundle</h3></div></div>
+    <div><div><p><a href="/ca/en/products/signature-no-limit">/ca/en/products/signature-no-limit</a></p><p><img src="/thumb.png" alt=""></p><h3>RBC Advantage Banking Account for students</h3></div><div><a href="/bundle">Open Bundle Online</a></div></div>
+    <div><div><p><strong>Plus get a featured credit card</strong></p><p><img src="/ion.png" alt=""> RBC ION+ Visa Credit Card</p><p>$0<sup>5</sup> <strong>/year</strong></p></div></div>
+  </div>`;
+  const block = document.querySelector('.bundle-selector');
+  await decorate(block);
+  const account = block.querySelector('div.bundle-selector-choice .bundle-selector-price');
+  expect(account.querySelector('.bundle-selector-amount').textContent).toBe('$16.95');
+  expect(account.querySelector('strong').textContent).toBe('/month');
+  const card = block.querySelector('.bundle-selector-card');
+  expect(card.querySelector('.bundle-selector-name').textContent.trim()).toBe('RBC ION+ Visa Credit Card');
+  const price = card.querySelector('.bundle-selector-price');
+  expect(price.querySelector('.bundle-selector-amount').textContent).toBe('$0');
+  expect(price.textContent.replace(/\s+/g, ' ').trim()).toBe('$05 /year');
+});

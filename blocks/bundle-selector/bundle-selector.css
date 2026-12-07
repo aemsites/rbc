@@ -131,6 +131,32 @@
   vertical-align: middle;
 }
 
+.bundle-selector :is(div.bundle-selector-choice, .bundle-selector-card) .bundle-selector-name {
+  font-size: var(--body-font-size-m);
+  font-weight: 400;
+}
+
+.bundle-selector :is(div.bundle-selector-choice, .bundle-selector-card) .bundle-selector-name :is(picture, img) {
+  width: 74px;
+  max-height: none;
+}
+
+/* large amount, legal refs sized to it, then a body-size unit */
+.bundle-selector .bundle-selector-price:has(> .bundle-selector-amount) {
+  font-size: var(--heading-font-size-l);
+  font-weight: 500;
+}
+
+.bundle-selector .bundle-selector-price:has(> .bundle-selector-amount) sup {
+  font-weight: 400;
+}
+
+.bundle-selector .bundle-selector-price:has(> .bundle-selector-amount) strong {
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: 500;
+}
+
 .bundle-selector div.bundle-selector-choice {
   border: 0;
   padding: 0;

@@ -50,6 +50,24 @@ export function readBundle(block) {
   return out;
 }
 
+const AMOUNT = /^\s*(\$\s?[\d,.]+|[\d\s,.]+\s?\$)/;
+
+// the authored card lines take the account row's styles: thumbnail + name, then the price
+function decorateCard(box) {
+  [...box.children].forEach((p) => {
+    if (p.querySelector('picture, img') && text(p)) {
+      p.classList.add('bundle-selector-name');
+      return;
+    }
+    const first = p.firstChild;
+    const match = first?.nodeType === Node.TEXT_NODE && first.textContent.match(AMOUNT);
+    if (!match) return;
+    p.classList.add('bundle-selector-price');
+    first.textContent = first.textContent.slice(match[0].length);
+    p.prepend(createElement('span', { class: 'bundle-selector-amount' }, match[1].trim()));
+  });
+}
+
 function offerBox(cell) {
   const lines = [...cell.children].filter((el) => !el.querySelector('picture, img') || text(el));
   const at = lines.findIndex((el) => labelKind(el) === 'promo');
@@ -89,8 +107,12 @@ export default async function decorate(block) {
     return createElement(toggles ? 'button' : 'div', { class: 'bundle-selector-choice', ...attrs }, [
       createElement('span', { class: 'bundle-selector-name' }, [
         thumb ? thumb.closest('picture') || thumb : null, name || product.name]),
-      regular ? createElement('span', { class: 'bundle-selector-price' }, [
+      regular ? createElement('span', { class: 'bundle-selector-price' }, toggles ? [
         createElement('strong', {}, regular), per, fragment(footnoteSup(fee?.footnotes, product.productPage)),
+      ] : [
+        createElement('span', { class: 'bundle-selector-amount' }, regular),
+        fragment(footnoteSup(fee?.footnotes, product.productPage)), ' ',
+        createElement('strong', {}, ph.perMonthLong || '/month'),
       ]) : null,
       rebate ? createElement('span', { class: 'bundle-selector-rebate' }, [
         `${ph.or || 'or'} ${rebate}${per} `, ph.withTheValueProgram || 'with the Value Program',
@@ -101,6 +123,7 @@ export default async function decorate(block) {
   group.append(...choices);
 
   const cardBox = card ? createElement('div', { class: 'bundle-selector-card' }, [...card.childNodes]) : null;
+  if (cardBox) decorateCard(cardBox);
   const feeNotes = ready.map((a) => (a.cardFee ? createElement('div', { class: 'bundle-selector-card-fee' }, [...a.cardFee.childNodes]) : null));
   // each account's fee sits beside the card's struck-out regular fee
   const regularFee = cardBox?.querySelector('p:has(del, s)');
