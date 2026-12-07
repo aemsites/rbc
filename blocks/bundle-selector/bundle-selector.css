@@ -1,0 +1,138 @@
+.bundle-selector {
+  display: grid;
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.bundle-selector .bundle-selector-art {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-m);
+  padding: var(--space-l);
+  background-color: var(--rbc-light-blue);
+}
+
+.bundle-selector .bundle-selector-art img {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+}
+
+.bundle-selector .bundle-selector-offer {
+  margin-top: var(--space-m);
+}
+
+.bundle-selector .bundle-selector-panel > :is(h2, h3) {
+  margin-top: 0;
+}
+
+.bundle-selector .bundle-selector-accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-s);
+  margin: var(--space-m) 0;
+}
+
+.bundle-selector .bundle-selector-choice {
+  display: grid;
+  gap: var(--space-3xs);
+  border: 1px solid var(--rbc-grey-300);
+  border-radius: var(--radius-m);
+  padding: var(--space-s) var(--space-m);
+  background-color: var(--rbc-white);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.bundle-selector button.bundle-selector-choice {
+  cursor: pointer;
+}
+
+.bundle-selector .bundle-selector-choice[aria-pressed="true"] {
+  border-color: var(--rbc-blue);
+  box-shadow: inset 0 0 0 1px var(--rbc-blue);
+}
+
+.bundle-selector .bundle-selector-name {
+  font-size: var(--body-font-size-s);
+  font-weight: 500;
+}
+
+.bundle-selector .bundle-selector-price strong {
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-m);
+}
+
+.bundle-selector .bundle-selector-rebate {
+  border-top: 1px solid var(--rbc-grey-200);
+  padding-top: var(--space-3xs);
+  color: var(--rbc-blue);
+  font-size: var(--body-font-size-xs);
+}
+
+.bundle-selector .bundle-selector-card {
+  border-top: 1px solid var(--rbc-grey-200);
+  padding-top: var(--space-m);
+}
+
+.bundle-selector .bundle-selector-card img {
+  width: auto;
+  max-height: 48px;
+}
+
+.bundle-selector .bundle-selector-card :is(s, del) {
+  color: var(--rbc-grey-600);
+}
+
+
+.bundle-selector .bundle-selector-note {
+  margin-top: var(--space-m);
+  border-radius: var(--radius-s);
+  padding: var(--space-s) var(--space-m);
+  background-color: var(--rbc-cool-white);
+  font-size: var(--body-font-size-s);
+}
+
+@media (width >= 900px) {
+  .bundle-selector {
+    grid-template-columns: 5fr 7fr;
+  }
+}
+
+.bundle-selector .bundle-selector-card p:has(del, s) {
+  margin-bottom: 0;
+  color: var(--rbc-grey-600);
+}
+
+.bundle-selector .bundle-selector-card-fee {
+  margin-bottom: var(--space-s);
+}
+
+.bundle-selector .bundle-selector-card-fee strong {
+  font-size: var(--heading-font-size-l);
+}
+
+.bundle-selector .bundle-selector-panel > .button-wrapper .button {
+  width: 100%;
+}
+
+@media (width >= 900px) {
+  .bundle-selector .bundle-selector-panel {
+    border-left: 1px solid var(--rbc-grey-300);
+    padding-left: var(--space-xl);
+  }
+}
+
+.bundle-selector .bundle-selector-name :is(picture, img) {
+  display: inline-block;
+  width: 48px;
+  margin-right: var(--space-xs);
+  vertical-align: middle;
+}
+
+.bundle-selector div.bundle-selector-choice {
+  border: 0;
+  padding: 0;
+  background: none;
+}

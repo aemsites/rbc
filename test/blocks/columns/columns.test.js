@@ -490,3 +490,17 @@ describe('decorate', () => {
     expect(imgCol.classList.contains('columns-img-col')).toBe(true);
   });
 });
+
+describe('columns steps', () => {
+  test('boxes each column, pills its label and joins boxes with "+"', () => {
+    const block = makeBlock([
+      '<p><em><u>Get $500</u></em></p><h3>Step 1:</h3><p>Open an account</p>',
+      '<p><em><u>Get $100</u></em></p><p>Keep it open for 13 months</p>',
+    ], ['steps']);
+    decorate(block);
+    const row = block.firstElementChild;
+    expect([...row.children].map((el) => el.className)).toEqual(['columns-step', 'columns-step-join', 'columns-step']);
+    expect(row.querySelectorAll('.columns-step-label.label-promo')).toHaveLength(2);
+    expect(row.querySelector('.offer-box')).toBeNull();
+  });
+});

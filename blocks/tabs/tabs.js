@@ -1,5 +1,5 @@
 import { toClassName } from '../../scripts/aem.js';
-import { watchStuck } from '../../utils/dom.js';
+import { createElement, watchStuck } from '../../utils/dom.js';
 
 let count = 0;
 let sectionsWired = false;
@@ -111,6 +111,12 @@ function decorateSectionTabs(block, tablist) {
     link.dataset.activatedBy = keys.filter((k) => k !== 'scroll').join(',') || link.dataset.opens;
     const icon = label.querySelector('.icon');
     if (icon) link.prepend(icon, ' ');
+    // tiles: pictures in the label cell are the tile's thumbnails, above its text
+    const art = [...label.querySelectorAll('img')].map((img) => img.closest('picture') || img);
+    if (art.length) {
+      const text = createElement('span', {}, [...link.childNodes]);
+      link.replaceChildren(createElement('span', { class: 'tabs-tab-art' }, art), text);
+    }
     link.addEventListener('click', () => { clickedTop = 'scroll' in link.dataset ? link.getBoundingClientRect().top : null; });
     tablist.append(link);
   });

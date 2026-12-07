@@ -86,6 +86,7 @@ dialog), for blocks that take a product reference in a cell:
 | `cards (product)` | First cell of each product row; one product per row |
 | `product-rail` | First row; optionally add a two-cell `cta` / label row to override the apply CTA label |
 | `product-picker` | First cell of each product row; one product per row |
+| `bundle-selector` | First cell of each account row, one account per row; the second cell holds the account's apply link and an optional third cell its card fee line |
 | `account-selector` | Explicit product-reference links in the block |
 | `account-comparison` | One product per header cell after the first label cell |
 

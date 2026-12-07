@@ -5,6 +5,7 @@ import {
 import { trackProduct, trackPromotion } from '../../../scripts/ecommerce-analytics.js';
 import { readBlockConfig, createOptimizedPicture } from '../../../scripts/aem.js';
 import fetchLocalPlaceholders from '../../../utils/placeholders.js';
+import { expandAuthoredRefs } from '../../../utils/footnotes.js';
 
 // -----------------------------------------------------------------
 // Module mocks
@@ -897,4 +898,12 @@ describe('decorateProduct – paragraph classification', () => {
     await decorate(block);
     // No crash is the assertion; badge classification requires specific inline authoring
   });
+});
+
+test('a product block of authored cards only still expands their legal markers', async () => {
+  const block = buildBlock(['product'], ['<p>Pic</p>', '<h3>Card</h3><p>Get $150[[student-offer]]</p>']);
+  document.body.append(block);
+  await decorate(block);
+  expect(expandAuthoredRefs).toHaveBeenCalledWith(block);
+  block.remove();
 });

@@ -1399,3 +1399,96 @@ main > .section:first-of-type:has(> .default-content-wrapper h1) + .section > di
 main > .section.center > .default-content-wrapper h1 {
   text-align: center;
 }
+
+main > .section.logo-row {
+  background-blend-mode: multiply;
+}
+
+main > .section.logo-row:not(.left) > .default-content-wrapper > p:has(> :is(picture, img)) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+  max-width: none;
+  margin-top: var(--space-xl);
+}
+
+main > .section.logo-row .default-content-wrapper > p img {
+  display: block;
+  width: auto;
+  height: 68px;
+}
+
+main > .section.terms .default-content-wrapper > h1 {
+  color: var(--text-color);
+  font-size: var(--heading-font-size-xl);
+  font-weight: 400;
+  text-align: center;
+}
+
+main > .section.terms h2 {
+  font-size: var(--heading-font-size-l);
+}
+
+main > .section.terms h3 {
+  margin: var(--space-l) 0 0;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: 500;
+}
+
+main > .section.terms ol {
+  list-style: lower-alpha;
+}
+
+main > .section.terms ul {
+  padding-left: var(--space-l);
+  list-style: none;
+}
+
+main > .section.terms :is(ol, ul) > li + li {
+  margin-top: var(--space-xs);
+}
+
+main > .section.sticky-title.offer-bar:not(.is-stuck) h1 ~ p {
+  display: none;
+}
+
+main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper > p {
+  margin: var(--space-3xs) 0 0;
+  font-size: var(--body-font-size-s);
+  font-weight: 500;
+}
+
+main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper > p:has(> em) {
+  margin-block: var(--space-2xs);
+  font-family: georgia, 'Times New Roman', serif;
+  font-weight: 400;
+}
+
+main > .section.sticky-title.offer-bar.is-stuck .button {
+  margin: 0;
+}
+
+@media (width >= 768px) {
+  main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 0 var(--space-xl);
+    align-items: center;
+  }
+
+  main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper > p {
+    font-size: var(--body-font-size-m);
+  }
+
+  main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper > p:has(> em) {
+    grid-area: 1 / 2 / span 2;
+    margin: 0;
+    font-size: var(--body-font-size-l);
+  }
+
+  main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper > .button-wrapper {
+    grid-area: 1 / 3 / span 2;
+  }
+}

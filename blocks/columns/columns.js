@@ -41,10 +41,24 @@ export default function decorate(block) {
     if (!icon.parentElement.textContent.replace(icon.textContent, '').trim()) icon.parentElement.classList.add('columns-icon');
   });
 
+  // steps: each column is a box opened by an optional label pill, with a "+" between boxes
+  if (block.classList.contains('steps')) {
+    block.style.setProperty('--columns-ratio', cols.map(() => 'minmax(0, 1fr)').join(' auto '));
+    [...block.children].forEach((row) => {
+      [...row.children].forEach((col, i) => {
+        col.classList.add('columns-step');
+        const first = col.firstElementChild;
+        const kind = first?.matches('p') && labelKind(first);
+        if (kind) first.classList.add('label', `label-${kind}`, 'columns-step-label');
+        if (i) col.before(createElement('span', { class: 'columns-step-join', 'aria-hidden': 'true' }, '+'));
+      });
+    });
+  }
+
   // a label above a heading or link line; a promotional one followed by copy heads an offer box,
   // up to the next heading, button or icon line
   const ends = 'h2, h3, h4, h5, h6, .button-wrapper, p:has(> .icon:first-child)';
-  block.querySelectorAll('p').forEach((p) => {
+  block.querySelectorAll('p:not(.columns-step-label)').forEach((p) => {
     const kind = labelKind(p);
     if (!kind) return;
     const next = p.nextElementSibling;

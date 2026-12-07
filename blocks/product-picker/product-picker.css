@@ -191,3 +191,20 @@
 main > .section > .product-picker-wrapper:not(:last-child) {
   margin-bottom: var(--space-3xl);
 }
+
+.product-picker .product-picker-intro h2 em {
+  display: block;
+  color: #00b5ff;
+  font-style: normal;
+}
+
+@media (width >= 900px) {
+  .product-picker .product-picker-intro h2:has(em) {
+    font-size: 56px;
+    line-height: 1.1;
+  }
+}
+
+.product-picker .product-picker-option .footnote {
+  color: var(--rbc-blue);
+}

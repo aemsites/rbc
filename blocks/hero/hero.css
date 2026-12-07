@@ -81,9 +81,9 @@ main > .section.hero-container:has(
   text-decoration: underline;
 }
 
-.hero .hero-copy h2 a.footnote {
+.hero .hero-copy h2 :is(a.footnote, a:has(> sup)) {
   color: inherit;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .hero :is(h1, h2, h3) em {
@@ -543,6 +543,28 @@ main > .section.hero-container:has(
   .hero.hero-backdrop.gradient::after {
     display: none;
   }
+
+  .hero.hero-backdrop.dark.dark-mobile {
+    --hero-background: #013d75;
+    --text-color: var(--rbc-white);
+    --link-color: var(--rbc-white);
+    --link-hover-color: var(--rbc-yellow);
+
+    color: var(--text-color);
+  }
+
+  .hero.hero-backdrop.dark.dark-mobile .hero-note {
+    color: var(--rbc-white);
+  }
+
+  .hero.hero-backdrop.dark.dark-mobile .icon svg * {
+    fill: var(--rbc-white);
+  }
+
+  .hero.hero-backdrop.dark.dark-mobile .button-wrapper,
+  .hero.hero-backdrop.dark.dark-mobile .button-wrapper .button {
+    width: 100%;
+  }
 }
 
 @media (width >= 768px) {
@@ -580,6 +602,10 @@ main > .section.hero-container:has(
   .hero.hero-backdrop.dark .icon svg * {
     fill: var(--rbc-white);
   }
+}
+
+.dark-background .hero .hero-note > em {
+  font-size: var(--body-font-size-m);
 }
 
 .hero .hero-note > em:has(> .icon:first-child) {

@@ -58,13 +58,14 @@ export const safeUrl = (url) => {
   }
 };
 
-// calls back with true when the element reaches the top of the viewport, false once it is below
-export function watchStuck(element, callback) {
+// calls back with true when the element reaches the top of the viewport (or `offset()` px below
+// it, e.g. under another stuck bar), false once it is below
+export function watchStuck(element, callback, offset = () => 0) {
   let stuck = null;
   const check = () => {
     const rect = element.getBoundingClientRect();
     if (!rect.width && !rect.height) return;
-    const next = rect.top <= 0;
+    const next = rect.top <= offset();
     if (next !== stuck) {
       stuck = next;
       callback(stuck);

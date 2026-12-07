@@ -1554,6 +1554,7 @@ main > .section.left .cards.product > ul {
 @media (width < 768px) {
   .cards.swipe > ul {
     display: flex;
+    justify-content: flex-start;
     margin-inline: calc(var(--space-l) * -1);
     padding-inline: var(--space-l);
     scroll-padding-inline: var(--space-l);
@@ -1574,4 +1575,93 @@ main > .section.left .cards.product > ul {
   .cards.swipe .tile .tile-image img {
     max-height: 160px;
   }
+}
+
+.cards.product.student-check > ul > li {
+  position: relative;
+}
+
+.cards.product .cards-student-check {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-l);
+  padding: var(--space-xl);
+  background-color: var(--rbc-cool-white);
+  text-align: center;
+}
+
+.cards.product .cards-student-check .button {
+  width: 100%;
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.cards.product .cards-student-check-question {
+  margin: 0;
+  font-weight: 500;
+}
+
+.cards.product .cards-student-check-close {
+  position: absolute;
+  top: var(--space-s);
+  right: var(--space-s);
+  border: 0;
+  background: none;
+  color: var(--rbc-blue);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cards.product .cards-product-waiver-name .icon {
+  width: 20px;
+  height: 20px;
+  margin-right: var(--space-2xs);
+  vertical-align: text-bottom;
+}
+
+.cards.product .cards-product-waivers .cards-product-waiver-period {
+  grid-column: 2;
+  justify-self: end;
+  font-size: var(--body-font-size-xs);
+}
+
+.cards.product .cards-product-unit-before {
+  display: block;
+  font-size: var(--body-font-size-xs);
+}
+
+main .cards.icons.bordered.icon-beside > ul > li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-s) var(--space-l);
+  align-items: center;
+  align-content: start;
+  padding: var(--space-xl);
+}
+
+main .cards.icons.bordered.icon-beside > ul > li > .cards-card-image {
+  margin: 0;
+}
+
+main .cards.icons.bordered.icon-beside > ul > li > .cards-card-image img {
+  width: 80px;
+  height: auto;
+}
+
+main .cards.icons.bordered.icon-beside > ul > li > .cards-card-body {
+  display: contents;
+}
+
+main .cards.icons.bordered.icon-beside > ul > li > .cards-card-body > :not(:first-child) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+main .cards.icons.bordered.icon-beside > ul > li > .cards-card-body > :first-child {
+  margin: 0;
+  font-size: var(--body-font-size-l);
 }

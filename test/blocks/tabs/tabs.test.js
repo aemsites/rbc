@@ -492,3 +492,17 @@ describe('decorate – sections mode currentTab with activatedBy', () => {
     expect(sec.classList.contains('tab-hidden')).toBe(true);
   });
 });
+
+describe('tiles', () => {
+  test('pictures or images in a label cell become the tile thumbnails, above its text', () => {
+    const block = document.createElement('div');
+    block.className = 'tabs sections tiles';
+    block.innerHTML = '<div><div><p><img src="/a.png" alt=""></p><p><a href="#one">Get <strong>$600</strong></a></p></div><div>one</div></div>';
+    document.body.append(block);
+    decorate(block);
+    const tab = block.querySelector('.tabs-tab');
+    expect(tab.querySelector('.tabs-tab-art img')).not.toBeNull();
+    expect(tab.lastElementChild.textContent).toBe('Get $600');
+    block.remove();
+  });
+});

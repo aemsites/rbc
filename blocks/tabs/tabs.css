@@ -8,7 +8,7 @@
 }
 
 .tabs.sections .tabs-list {
-  justify-content: center;
+  justify-content: safe center;
 }
 
 .tabs .tabs-tab {
@@ -215,6 +215,43 @@
 
 .tabs.sections.nested .tabs-tab {
   font-size: var(--body-font-size-s);
+}
+
+/* tiles: bordered tiles with thumbnails, outlined in blue when selected */
+.tabs.sections.tiles .tabs-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-l);
+  box-shadow: none;
+  overflow: visible;
+}
+
+.tabs.sections.tiles .tabs-tab {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-s);
+  border: 1px solid var(--rbc-grey-300);
+  border-radius: var(--radius-m);
+  padding: var(--space-l) var(--space-s);
+  font-size: var(--body-font-size-l);
+  font-weight: 500;
+  white-space: normal;
+}
+
+.tabs.sections.tiles .tabs-tab[aria-selected="true"] {
+  border: 2px solid var(--rbc-blue);
+  background-color: var(--rbc-light-blue);
+  color: var(--rbc-grey-900);
+}
+
+.tabs.sections.tiles .tabs-tab-art {
+  display: flex;
+  gap: var(--space-2xs);
+}
+
+.tabs.sections.tiles .tabs-tab-art img {
+  width: auto;
+  height: 40px;
 }
 
 .tabs.sections.sticky.tabs-stuck {

@@ -85,9 +85,13 @@ async function loadFooterFragment(path) {
 }
 
 export default async function decorate(block) {
+  const sectionMeta = getMetadata('footer');
+  if (sectionMeta === 'none') {
+    block.closest('footer')?.remove();
+    return;
+  }
   block.textContent = '';
 
-  const sectionMeta = getMetadata('footer');
   // campaign pages keep only the bottom copyright/legal bar, like header: campaign
   if (sectionMeta && sectionMeta !== 'campaign') {
     const fragment = await loadFooterFragment(new URL(sectionMeta, window.location).pathname);
