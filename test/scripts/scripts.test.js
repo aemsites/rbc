@@ -260,6 +260,42 @@ describe('page analytics startup order', () => {
     expect(tab.scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
+  test.each([
+    [false, 'smooth'],
+    [true, 'instant'],
+  ])('scrolls the containing section for a tab deep link with reduced motion %s', async (reducedMotion, behavior) => {
+    window.history.replaceState({}, '', '/bank-accounts/savings-accounts#foreign');
+    document.querySelector('main').innerHTML = `
+      <div class="section sticky-title"><div><h1>Savings Accounts</h1></div></div>
+      <div class="section tabs-container">
+        <div class="tabs sections">
+          <a role="tab" aria-selected="true" href="#foreign"></a>
+        </div>
+      </div>`;
+    const section = document.querySelector('.tabs-container');
+    const tab = document.querySelector('[href="#foreign"]');
+    section.scrollIntoView = jest.fn();
+    tab.scrollIntoView = jest.fn();
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = jest.fn((query) => ({
+      matches: query === '(prefers-reduced-motion: reduce)' && reducedMotion,
+      addEventListener: jest.fn(),
+    }));
+
+    try {
+      await jest.isolateModulesAsync(async () => {
+        await import('../../scripts/scripts.js');
+        await flush();
+      });
+
+      expect(section.scrollIntoView).toHaveBeenCalledWith({ behavior, block: 'start' });
+      expect(tab.scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      if (originalMatchMedia) window.matchMedia = originalMatchMedia;
+      else delete window.matchMedia;
+    }
+  });
+
   test('preserves an existing anchor target even when a section tab has the same hash', async () => {
     window.history.replaceState({}, '', '/bank-accounts#foreign');
     document.querySelector('main').innerHTML = `
