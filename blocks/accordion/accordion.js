@@ -122,9 +122,10 @@ export default async function decorate(block) {
   if (block.classList.contains('split')) {
     [block, more].filter(Boolean).forEach((parent) => {
       const cols = [0, 1].map(() => Object.assign(document.createElement('div'), { className: 'accordion-col' }));
-      [...parent.children]
-        .filter((item) => item.matches('.accordion-item, .accordion-item-row'))
-        .forEach((item, i) => cols[i % 2].append(item));
+      const items = [...parent.children]
+        .filter((item) => item.matches('.accordion-item, .accordion-item-row'));
+      const half = Math.ceil(items.length / 2);
+      items.forEach((item, i) => cols[i < half ? 0 : 1].append(item));
       parent.prepend(...cols);
     });
   }

@@ -211,6 +211,9 @@ function decorateSectionBackgrounds(main) {
       section.style.backgroundImage = `${scrim}url(${imageUrl.href})`;
       section.style.backgroundSize = 'cover';
       section.style.backgroundPosition = section.dataset.backgroundPosition || 'center';
+    } else if (section.dataset.backgroundMobile) {
+      section.style.setProperty('--section-background', background);
+      section.style.setProperty('--section-background-mobile', section.dataset.backgroundMobile);
     } else {
       section.style.background = background;
     }

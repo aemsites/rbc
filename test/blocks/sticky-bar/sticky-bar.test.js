@@ -54,3 +54,25 @@ test.each([
   await decorate(block);
   expect([...block.querySelectorAll('nav li > a')].map((a) => a.hash)).toEqual(['#a', '#b', '#c']);
 });
+
+test('links mode follows the sticky title as it resizes while stuck', async () => {
+  let resized;
+  window.ResizeObserver = class {
+    constructor(cb) { resized = cb; }
+
+    observe() {}
+  };
+  document.body.innerHTML = '<main><div class="section sticky-title is-stuck"></div><div><div class="sticky-bar"><div><div><ul><li><a href="#a">A</a></li></ul></div></div></div></div></main>';
+  const title = document.querySelector('.sticky-title');
+  let bottom = 120;
+  title.getBoundingClientRect = () => ({ bottom, top: 0 });
+  const block = document.querySelector('.sticky-bar');
+  block.parentElement.getBoundingClientRect = () => ({ top: -10, width: 100, height: 40 });
+  Object.defineProperty(block.parentElement, 'offsetParent', { get: () => document.body, configurable: true });
+  await decorate(block);
+  expect(block.style.top).toBe('120px');
+  bottom = 96;
+  resized();
+  expect(block.style.top).toBe('96px');
+  delete window.ResizeObserver;
+});

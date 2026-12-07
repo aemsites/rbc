@@ -571,6 +571,12 @@ main > .section:has(> .carousel-wrapper:only-child .carousel.single:not(.dark)) 
   position: relative;
 }
 
+@media (width < 768px) {
+  .carousel.single:not(.dark) .carousel-slide {
+    min-height: 600px;
+  }
+}
+
 .carousel.single .carousel-slide .carousel-slide-content > p:first-child:has(+ :is(h2, h3)) {
   font-size: var(--body-font-size-xs);
   letter-spacing: 0.3em;
@@ -615,7 +621,7 @@ main > .section:has(> .carousel-wrapper:only-child .carousel.single:not(.dark)) 
 .carousel.single:not(.dark) nav .carousel-slide-indicator button {
   width: 10px;
   height: 10px;
-  border-color: var(--rbc-white);
+  border: 1px solid var(--rbc-white);
 }
 
 .carousel.single:not(.dark) nav .carousel-slide-indicator button:disabled {

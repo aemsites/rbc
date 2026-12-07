@@ -74,6 +74,11 @@ main > .section > .cards-wrapper + .default-content-wrapper {
   text-decoration: underline;
 }
 
+.cards .tile-content p:not(.link-wrapper, .button-wrapper, .tile-title) a:any-link:not(.button, .footnote) {
+  font-weight: 400;
+  text-decoration: underline;
+}
+
 .cards .cards-card-body {
   flex: 1;
   padding: var(--space-l);

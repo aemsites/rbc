@@ -62,10 +62,15 @@ export default async function decorate(block) {
   // links dock under the page's sticky title once it is stuck
   const title = offer ? null : document.querySelector('main > .section.sticky-title');
   const top = () => (title?.classList.contains('is-stuck') ? title.getBoundingClientRect().bottom : 0);
+  const place = () => {
+    block.style.top = block.classList.contains('sticky-bar-stuck') ? `${top()}px` : '';
+  };
   watchStuck(wrapper, (above) => {
     const stuck = above && wrapper.offsetParent !== null;
     wrapper.style.minHeight = stuck && !offer ? `${block.offsetHeight}px` : '';
-    block.style.top = stuck ? `${top()}px` : '';
     block.classList.toggle('sticky-bar-stuck', stuck);
+    place();
   }, top);
+  // the title compacts (and animates) as it sticks, so follow its height rather than one reading
+  if (title && window.ResizeObserver) new ResizeObserver(place).observe(title);
 }

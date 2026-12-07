@@ -364,6 +364,24 @@ describe('page analytics startup order', () => {
     expect(tab.scrollIntoView).not.toHaveBeenCalled();
   });
 
+  test.each([
+    ['', 'linear-gradient(266deg, #C3E2FA 35.68%, #003168 100.24%)', ''],
+    ['linear-gradient(0deg, #C3E2FA -10.6%, #003168 52.81%)', '', 'linear-gradient(0deg, #C3E2FA -10.6%, #003168 52.81%)'],
+  ])('section background with mobile background "%s"', async (mobile, inline, mobileVar) => {
+    const desktop = 'linear-gradient(266deg, #C3E2FA 35.68%, #003168 100.24%)';
+    const attrs = `data-background="${desktop}"${mobile ? ` data-background-mobile="${mobile}"` : ''}`;
+    document.querySelector('main').innerHTML = `<div class="section" ${attrs}></div>`;
+    await jest.isolateModulesAsync(async () => {
+      await import('../../scripts/scripts.js');
+      await flush();
+    });
+    const section = document.querySelector('main .section');
+    expect(section.style.background.replace(/\s/g, '')).toBe(inline.replace(/\s/g, ''));
+    expect(section.style.getPropertyValue('--section-background-mobile')).toBe(mobileVar);
+    expect(section.style.getPropertyValue('--section-background')).toBe(mobile ? desktop : '');
+    expect(section.classList.contains('colored-background')).toBe(true);
+  });
+
   test('leaves cross-page history scroll restoration to the browser', async () => {
     window.history.replaceState({}, '', '/bank-accounts#foreign');
     document.querySelector('main').innerHTML = `

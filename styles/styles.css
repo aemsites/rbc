@@ -818,6 +818,16 @@ main > .section.colored-background {
   padding-block: var(--space-2xl);
 }
 
+main > .section[data-background-mobile] {
+  background: var(--section-background-mobile);
+}
+
+@media (width >= 768px) {
+  main > .section[data-background-mobile] {
+    background: var(--section-background);
+  }
+}
+
 main > .section.colored-background :is(h1, h2, h3, h4, h5, h6):first-child {
   margin-top: 0;
 }
