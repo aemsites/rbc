@@ -295,3 +295,13 @@
 .cards.tile.padding-top-2xl > ul > .tile { padding-top: var(--space-5xl); }
 .cards.tile.padding-top-3xl > ul > .tile { padding-top: var(--space-6xl); }
 .cards.tile.padding-top-4xl > ul > .tile { padding-top: var(--space-7xl); }
+
+.tile.tile-wide:is(.tile-art-top, .tile-art-top-center) .tile-image {
+  right: var(--space-xl);
+  max-width: none;
+}
+
+.tile.tile-wide:is(.tile-art-top, .tile-art-top-center) .tile-image img {
+  max-width: 100%;
+  max-height: 176px;
+}
