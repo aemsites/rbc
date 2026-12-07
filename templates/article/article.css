@@ -136,7 +136,7 @@ body.article main > .section.article-body :is(h2, h3) {
   margin: var(--space-s) 0 var(--space-xl);
 }
 
-.article main > .section.article-body :is(.table, .accordion-item-body) table {
+.article main > .section.article-body :is(.table:not(:where(.stack)), .accordion-item-body) table {
   width: 100%;
   border-bottom: 2px solid var(--article-rule);
   font-size: var(--body-font-size-xs);
@@ -178,35 +178,34 @@ body.article main > .section.article-body :is(h2, h3) {
   min-width: 0;
 }
 
-.article main > .section.article-body :is(.table, .accordion-item-body) table thead tr {
+.article main > .section.article-body :is(.table:not(:where(.stack)), .accordion-item-body) table thead tr {
   border-top: 0;
   border-bottom: 2px solid var(--article-rule);
 }
 
-.article main > .section.article-body :is(.table, .accordion-item-body) table tbody tr {
+.article main > .section.article-body :is(.table:not(:where(.stack)), .accordion-item-body) table tbody tr {
   border-bottom: 0;
 }
 
-.article main > .section.article-body :is(.table, .accordion-item-body) table :is(th, td) {
+.article main > .section.article-body :is(.table:not(:where(.stack)), .accordion-item-body) table :is(th, td) {
   padding: 15px;
 }
 
-.article main > .section.article-body :is(.table, .accordion-item-body) table th {
+.article main > .section.article-body :is(.table:not(:where(.stack)), .accordion-item-body) table th {
   font-weight: 500;
   text-align: left;
 }
 
 /* FAQ answer tables are striped like the source */
-.article main > .section.article-body :is(.table.striped, .accordion-item-body) table tbody tr:nth-child(odd) {
+.article main > .section.article-body :is(.table.striped:not(:where(.stack)), .accordion-item-body) table tbody tr:nth-child(odd) {
   background-color: var(--rbc-white);
 }
 
-.article main > .section.article-body :is(.table.striped, .accordion-item-body) table tbody tr:nth-child(even) {
+.article main > .section.article-body :is(.table.striped:not(:where(.stack)), .accordion-item-body) table tbody tr:nth-child(even) {
   background-color: var(--article-stripe);
 }
 
-/* stack tables read like production's comparison tables: full width, body-size text and a
-   stripe on odd rows, starting with the first account type */
+/* Keep the block's mobile cards; article table styling applies only on desktop. */
 .article main > .section.article-body .table.stack {
   width: 100%;
 }
@@ -216,8 +215,37 @@ body.article main > .section.article-body :is(h2, h3) {
   line-height: var(--body-line-height);
 }
 
-.article main > .section.article-body .table.stack table tbody tr:nth-child(odd) {
-  background-color: var(--article-stripe);
+@media (width >= 768px) {
+  .article main > .section.article-body .table.stack table {
+    border-bottom: 2px solid var(--article-rule);
+  }
+
+  .article main > .section.article-body .table.stack table thead tr {
+    border-top: 0;
+    border-bottom: 2px solid var(--article-rule);
+  }
+
+  .article main > .section.article-body .table.stack table tbody tr {
+    border-bottom: 0;
+  }
+
+  .article main > .section.article-body .table.stack table :is(th, td) {
+    padding: 15px;
+  }
+
+  .article main > .section.article-body .table.stack table th {
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .article main > .section.article-body .table.stack table tbody tr:nth-child(odd) {
+    background-color: var(--article-stripe);
+  }
+
+  .article main > .section.article-body .table.stack.striped table tbody tr:nth-child(even) {
+    background-color: var(--article-stripe);
+  }
+
 }
 
 /* header */
