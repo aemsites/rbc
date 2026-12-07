@@ -604,10 +604,6 @@ main > .section.hero-container:has(
   }
 }
 
-.dark-background .hero .hero-note > em {
-  font-size: var(--body-font-size-m);
-}
-
 .hero .hero-note > em:has(> .icon:first-child) {
   position: relative;
   padding-left: calc(14px + var(--space-3xs));
