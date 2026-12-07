@@ -2,6 +2,16 @@
   background-color: var(--rbc-white);
 }
 
+main > .section:has(> .sticky-bar-wrapper) {
+  padding: 0;
+  margin: 0;
+
+  > .sticky-bar-wrapper {
+    padding: 0;
+    margin: 0 auto;
+  }
+}
+
 .sticky-bar .sticky-bar-nav ul {
   display: flex;
   gap: var(--space-l);
