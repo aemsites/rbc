@@ -867,6 +867,15 @@ body:not(.style-guide) main > .section > .default-content-wrapper :is(p, h2, h3,
   text-align: center;
 }
 
+/* underline is the authoring marker for blue heading text */
+main > .section > .default-content-wrapper :is(h1, h2, h3, h4, h5, h6) u {
+  text-decoration: none;
+}
+
+main > .section:not(.dark-background) > .default-content-wrapper :is(h1, h2, h3, h4, h5, h6) u {
+  color: var(--rbc-blue);
+}
+
 body:not(.style-guide) main > .section > .default-content-wrapper p.button-wrapper {
   justify-content: center;
 }

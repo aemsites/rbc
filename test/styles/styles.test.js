@@ -49,3 +49,21 @@ describe('article inline-link styles', () => {
     expect(root.querySelectorAll(rule[1].trim())).toHaveLength(0);
   });
 });
+
+describe('default-content underlined headings', () => {
+  const css = readFileSync(resolve(__dirname, '../../styles/styles.css'), 'utf8');
+  const rule = css.match(/(main > \.section:not\(\.dark-background\) > \.default-content-wrapper [^{]+ u)\s*\{\s*color:\s*var\(--rbc-blue\);\s*\}/);
+  const plain = css.match(/(main > \.section > \.default-content-wrapper [^{]+ u)\s*\{\s*text-decoration:\s*none;\s*\}/);
+
+  test.each([
+    ['section', '<h2><u>Elevate Your Everyday Banking</u></h2>', true],
+    ['section', '<h3>Get <u>$600</u> today</h3>', true],
+    ['section', '<p><em><u>LIMITED-TIME OFFER</u></em></p>', false],
+    ['section dark-background', '<h2><u>Elevate</u></h2>', false],
+  ])('turns underlined heading text blue in %s: %s', (sectionClass, html, blue) => {
+    expect(rule).not.toBeNull();
+    document.body.innerHTML = `<main><div class="${sectionClass}"><div class="default-content-wrapper">${html}</div></div></main>`;
+    expect(document.querySelectorAll(rule[1]).length > 0).toBe(blue);
+    expect(document.querySelectorAll(plain[1]).length > 0).toBe(html.startsWith('<h'));
+  });
+});
