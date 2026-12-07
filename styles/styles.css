@@ -1441,13 +1441,18 @@ main > .section.logo-row {
   background-blend-mode: multiply;
 }
 
+main > .section.logo-row:not(.left) > .default-content-wrapper {
+  text-align: center;
+}
+
 main > .section.logo-row:not(.left) > .default-content-wrapper > p:has(> :is(picture, img)) {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 15px;
   max-width: none;
-  margin-top: var(--space-xl);
+  margin: var(--space-xl) 7.5px 0;
+  vertical-align: top;
 }
 
 main > .section.logo-row .default-content-wrapper > p img {
