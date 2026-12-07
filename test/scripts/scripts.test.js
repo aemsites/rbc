@@ -406,3 +406,32 @@ describe('page analytics startup order', () => {
     }
   });
 });
+
+describe('section tab deep links', () => {
+  const sections = `
+    <div class="section" data-tab="default, new-to-rbc"><h2>Default hero</h2></div>
+    <div class="section" data-tab="new-to-canada"><h2>Newcomer hero</h2></div>
+    <div class="section"><h2>Always shown</h2></div>`;
+
+  afterEach(() => {
+    window.history.replaceState({}, '', '/');
+    document.documentElement.classList.remove('tab-js');
+  });
+
+  test.each([
+    ['#new-to-canada', [true, false], true],
+    ['#unrelated', [false, false], false],
+    ['', [false, false], false],
+  ])('hash %s pre-selects matching tab sections', async (hash, hidden, tabJs) => {
+    window.history.replaceState({}, '', `/bank-accounts${hash}`);
+    document.body.innerHTML = `<header></header><main>${sections}</main><footer></footer>`;
+    await jest.isolateModulesAsync(async () => {
+      await import('../../scripts/scripts.js');
+      await flush();
+    });
+    const tabbed = [...document.querySelectorAll('main > .section[data-tab]')];
+    expect(tabbed.map((s) => s.classList.contains('tab-hidden'))).toEqual(hidden);
+    expect(document.querySelector('main > .section:not([data-tab])').classList.contains('tab-hidden')).toBe(false);
+    expect(document.documentElement.classList.contains('tab-js')).toBe(tabJs);
+  });
+});

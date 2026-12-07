@@ -200,6 +200,16 @@ function isDarkBackground(color) {
   return hexes.reduce((sum, h) => sum + hexLuminance(h), 0) / hexes.length < 0.5;
 }
 
+// a deep link to a section tab shows that tab before the tabs block loads, avoiding a default flash
+function preselectSectionTab(main) {
+  const key = decodeURIComponent(window.location.hash.slice(1));
+  const sections = [...main.querySelectorAll(':scope > .section[data-tab]')];
+  const has = (section) => section.dataset.tab.split(',').map((t) => t.trim()).includes(key);
+  if (!key || !sections.some(has)) return;
+  sections.forEach((section) => section.classList.toggle('tab-hidden', !has(section)));
+  document.documentElement.classList.add('tab-js');
+}
+
 function decorateSectionBackgrounds(main) {
   main.querySelectorAll('.section[data-background]').forEach((section) => {
     const { background } = section.dataset;
@@ -397,6 +407,7 @@ export function decorateMain(main) {
   decorateIcons(main);
   buildAutoBlocks(main);
   decorateSections(main);
+  preselectSectionTab(main);
   decorateStickyTitle(main);
   decorateSectionBackgrounds(main);
   decorateDismissible(main);
