@@ -1,5 +1,5 @@
 import {
-  createElement, fragment, labelKind, escapeHtml, safeUrl,
+  createElement, fragment, labelKind, escapeHtml, safeUrl, watchStuck,
 } from '../../utils/dom.js';
 
 describe('escapeHtml', () => {
@@ -136,5 +136,33 @@ describe('labelKind', () => {
 
   test('returns "tag" when <b> inside <u> covers the full text', () => {
     expect(labelKind(makeP('<u><b>Hello</b></u>'))).toBe('tag');
+  });
+});
+
+describe('watchStuck', () => {
+  const at = (el, top) => {
+    el.getBoundingClientRect = () => ({ top, width: 100, height: 10 });
+  };
+
+  test('reports stuck once the element reaches the offset', () => {
+    const el = document.createElement('div');
+    const calls = [];
+    at(el, 100);
+    watchStuck(el, (stuck) => calls.push(stuck), () => 80);
+    at(el, 80);
+    window.dispatchEvent(new Event('scroll'));
+    at(el, 200);
+    window.dispatchEvent(new Event('scroll'));
+    expect(calls).toEqual([false, true, false]);
+  });
+
+  test('defaults to the top of the viewport', () => {
+    const el = document.createElement('div');
+    const calls = [];
+    at(el, 1);
+    watchStuck(el, (stuck) => calls.push(stuck));
+    at(el, 0);
+    window.dispatchEvent(new Event('scroll'));
+    expect(calls).toEqual([false, true]);
   });
 });

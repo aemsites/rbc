@@ -818,6 +818,16 @@ main > .section.colored-background {
   padding-block: var(--space-2xl);
 }
 
+main > .section[data-background-mobile] {
+  background: var(--section-background-mobile);
+}
+
+@media (width >= 768px) {
+  main > .section[data-background-mobile] {
+    background: var(--section-background);
+  }
+}
+
 main > .section.colored-background :is(h1, h2, h3, h4, h5, h6):first-child {
   margin-top: 0;
 }
@@ -855,6 +865,15 @@ main > .section.dark-background .icon svg[fill="none"] [fill]:not([fill="none"])
 
 body:not(.style-guide) main > .section > .default-content-wrapper :is(p, h2, h3, h4, h5, h6) {
   text-align: center;
+}
+
+/* underline is the authoring marker for blue heading text */
+main > .section > .default-content-wrapper :is(h1, h2, h3, h4, h5, h6) u {
+  text-decoration: none;
+}
+
+main > .section:not(.dark-background) > .default-content-wrapper :is(h1, h2, h3, h4, h5, h6) u {
+  color: var(--rbc-blue);
 }
 
 body:not(.style-guide) main > .section > .default-content-wrapper p.button-wrapper {
@@ -920,6 +939,24 @@ main > .section[data-layout] > .default-content-wrapper:nth-last-child(2) :is(p,
 
   main > .section[data-layout] > .default-content-wrapper:nth-child(3):last-child {
     grid-column: 2;
+  }
+
+  /* a label beside a compact band: both columns hug their content, centred together */
+  main > .section[data-layout]:has(> .cards-wrapper > .cards.compact.icons) {
+    grid-template-columns: auto minmax(0, auto);
+    justify-content: center;
+    align-items: center;
+    column-gap: var(--space-2xl);
+  }
+
+  main > .section[data-layout]:has(> .cards-wrapper > .cards.compact.icons) > div {
+    align-self: center;
+  }
+}
+
+@media (width < 768px) {
+  main > .section[data-layout]:has(> .cards-wrapper > .cards.compact.icons) > .default-content-wrapper {
+    display: none;
   }
 }
 
@@ -1398,4 +1435,102 @@ main > .section:first-of-type:has(> .default-content-wrapper h1) + .section > di
 /* a page whose title sits below a full-bleed block (the homepage) centres it like its intro */
 main > .section.center > .default-content-wrapper h1 {
   text-align: center;
+}
+
+main > .section.logo-row {
+  background-blend-mode: multiply;
+}
+
+main > .section.logo-row:not(.left) > .default-content-wrapper {
+  text-align: center;
+}
+
+main > .section.logo-row:not(.left) > .default-content-wrapper > p:has(> :is(picture, img)) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+  max-width: none;
+  margin: var(--space-xl) 7.5px 0;
+  vertical-align: top;
+}
+
+main > .section.logo-row .default-content-wrapper > p img {
+  display: block;
+  width: auto;
+  height: 68px;
+}
+
+main > .section.terms .default-content-wrapper > h1 {
+  color: var(--text-color);
+  font-size: var(--heading-font-size-xl);
+  font-weight: 400;
+  text-align: center;
+}
+
+main > .section.terms h2 {
+  font-size: var(--heading-font-size-l);
+}
+
+main > .section.terms h3 {
+  margin: var(--space-l) 0 0;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: 500;
+}
+
+main > .section.terms ol {
+  list-style: lower-alpha;
+}
+
+main > .section.terms ul {
+  padding-left: var(--space-l);
+  list-style: none;
+}
+
+main > .section.terms :is(ol, ul) > li + li {
+  margin-top: var(--space-xs);
+}
+
+main > .section.sticky-title.offer-bar:not(.is-stuck) h1 ~ p {
+  display: none;
+}
+
+main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper > p {
+  margin: var(--space-3xs) 0 0;
+  font-size: var(--body-font-size-s);
+  font-weight: 500;
+}
+
+main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper > p:has(> em) {
+  margin-block: var(--space-2xs);
+  font-family: georgia, 'Times New Roman', serif;
+  font-weight: 400;
+}
+
+main > .section.sticky-title.offer-bar.is-stuck .button {
+  margin: 0;
+}
+
+@media (width >= 768px) {
+  main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 0 var(--space-xl);
+    align-items: center;
+  }
+
+  main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper > p {
+    font-size: var(--body-font-size-m);
+  }
+
+  main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper > p:has(> em) {
+    grid-area: 1 / 2 / span 2;
+    margin: 0;
+    font-size: var(--body-font-size-l);
+  }
+
+  main > .section.sticky-title.offer-bar.is-stuck .default-content-wrapper > .button-wrapper {
+    grid-area: 1 / 3 / span 2;
+  }
 }

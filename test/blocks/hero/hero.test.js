@@ -6,6 +6,25 @@ import { createOptimizedPicture } from '../../../scripts/aem.js';
 
 jest.mock('../../../utils/products.js', () => ({ getProduct: jest.fn() }));
 
+describe('hero overlap spacing', () => {
+  const css = readFileSync(resolve(__dirname, '../../../blocks/hero/hero.css'), 'utf8');
+  const selector = css.match(/(main > \.section\.hero-container:has\([^{]+\))\s*\{\s*--hero-overlap/)[1];
+  const hero = '<div class="section hero-container"></div>';
+  const overlap = '<div class="section overlap"></div>';
+
+  test.each([
+    ['overlap right after', `${hero}${overlap}`, true],
+    ['hidden tab heroes between', `${hero}<div class="section tab-hidden"></div><div class="section tab-hidden"></div>${overlap}`, true],
+    ['empty pzn slot between', `${hero}<div class="section tab-hidden"></div><div class="section" data-pzn-slot="prospect-bar"></div>${overlap}`, true],
+    ['filled pzn slot between', `${hero}<div class="section" data-pzn-slot="prospect-bar"><div>Bar</div></div>${overlap}`, false],
+    ['visible section between', `${hero}<div class="section"></div>${overlap}`, false],
+  ])('leaves room for the overlap box: %s', (_, html, matches) => {
+    document.body.innerHTML = `<main>${html}</main>`;
+    expect(document.querySelectorAll(selector).length > 0).toBe(matches);
+    document.body.innerHTML = '';
+  });
+});
+
 describe('hero inline-link styles', () => {
   const css = readFileSync(resolve(__dirname, '../../../blocks/hero/hero.css'), 'utf8');
 
@@ -39,9 +58,10 @@ describe('hero heading-footnote styles', () => {
     ['<h2>Save on fees<sup><a href="#legal-2" class="footnote">2</a></sup></h2>', true],
     ['<p>Offer details<sup><a href="#legal-1" class="footnote">1</a></sup></p>', false],
     ['<h3>Other heading<sup><a href="#legal-1" class="footnote">1</a></sup></h3>', false],
+    ['<h2>Get $600<a href="/offer#legal-dagger"><sup>†</sup></a></h2>', true],
     ['<h2><a href="/offer">Offer</a></h2>', false],
-  ])('inherits heading color and underlines only H2 legal links: %s', (html, inherits) => {
-    const rule = css.match(/(\.hero \.hero-copy h2 a\.footnote)\s*\{\s*color:\s*inherit;\s*text-decoration:\s*underline;\s*\}/);
+  ])('inherits heading color without underline only for H2 legal links: %s', (html, inherits) => {
+    const rule = css.match(/(\.hero \.hero-copy h2 :is\(a\.footnote, a:has\(> sup\)\))\s*\{\s*color:\s*inherit;\s*text-decoration:\s*none;\s*\}/);
     expect(rule).not.toBeNull();
     const block = document.createElement('div');
     block.className = 'hero';

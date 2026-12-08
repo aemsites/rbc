@@ -258,9 +258,9 @@ describe('accordion decorate — split class layout', () => {
 
     const cols = block.querySelectorAll(':scope > .accordion-col');
     expect(cols).toHaveLength(2);
-    // items alternate: even indices → col 0, odd indices → col 1
-    expect(cols[0].querySelectorAll('.accordion-item')).toHaveLength(2);
-    expect(cols[1].querySelectorAll('.accordion-item')).toHaveLength(2);
+    const titles = (col) => [...col.querySelectorAll('summary')].map((s) => s.textContent.trim().slice(0, 2));
+    expect(titles(cols[0])).toEqual(['Q1', 'Q2']);
+    expect(titles(cols[1])).toEqual(['Q3', 'Q4']);
     expect(cols[0].querySelector('.accordion-item-row > .accordion-item-title a[href="#legal-1"]')).not.toBeNull();
   });
 

@@ -12,6 +12,7 @@ jest.mock('../../../utils/products.js', () => ({
   keyList: jest.fn(),
   isPrice: jest.fn(),
   calculatorLink: jest.fn(() => null),
+  rebateFootnotes: jest.fn((product, own) => own),
 }));
 
 jest.mock('../../../scripts/scripts.js', () => ({
@@ -295,5 +296,29 @@ describe('product-picker decorate', () => {
     await decorate(block);
     // trackProduct is called per option + once for initial card
     expect(trackProduct).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('product-picker row overrides', () => {
+  test('authored tagline, name, list and button replace the record values, and a pick is announced', async () => {
+    getProduct.mockResolvedValueOnce({ ...PRODUCT }).mockResolvedValueOnce({ ...PRODUCT2 });
+    const block = makeBlock({ hrefs: ['/products/day-to-day', '/products/signature'] });
+    const cell = block.children[1].firstElementChild;
+    cell.insertAdjacentHTML('beforeend', '<h3>RBC Signature No Limit Banking</h3><p>Unlimited debits, no guesswork.</p>'
+      + '<ul><li>Authored perk</li></ul><p><a href="https://apply.rbc.com/sig-page">Open Signature No Limit Banking Account</a></p>');
+    document.body.append(block);
+    await decorate(block);
+    const option = block.querySelectorAll('.product-picker-option')[1];
+    expect(option.querySelector('.product-picker-tagline').textContent).toBe('Unlimited debits, no guesswork.');
+    expect(option.querySelector('.product-picker-option-name').textContent).toBe('RBC Signature No Limit Banking');
+    const announced = jest.fn();
+    document.addEventListener('product-select', announced);
+    const input = option.querySelector('input');
+    input.checked = true;
+    input.dispatchEvent(new Event('change'));
+    const card = block.querySelector('.product-picker-detail');
+    expect(card.querySelector('li').textContent).toBe('Authored perk');
+    expect(card.querySelector('.button').textContent).toBe('Open Signature No Limit Banking Account');
+    expect(announced.mock.calls[0][0].detail.href).toBe('https://apply.rbc.com/sig-page');
   });
 });

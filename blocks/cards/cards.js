@@ -15,6 +15,7 @@ import {
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackProduct, trackPromotion } from '../../scripts/ecommerce-analytics.js';
 import { rateSpan } from '../../utils/rates.js';
+import { swapOnProductSelect } from '../../utils/product-select.js';
 import decorateTile, { tileWords } from './tiles.js';
 
 function button(text, href, kind) {
@@ -39,12 +40,14 @@ function offerLink(product, text) {
 function priceLine(product, ph, unit) {
   const { regular, rebate, rebateFootnotes } = monthlyFees(product);
   if (!regular) return '';
-  const per = (value) => (isPrice(value) ? escapeHtml(ph.perMonth || '/mo') : '');
+  // French cards lead each amount with "Frais mensuels de" instead of a "/mois" suffix
+  const before = ph.monthlyFeeOf ? `<span class="cards-product-unit-before">${escapeHtml(ph.monthlyFeeOf)}</span>` : '';
+  const per = (value) => (isPrice(value) && !before ? escapeHtml(ph.perMonth || '/mo') : '');
   const sup = (value) => footnoteSup(value, product.productPage);
   const price = product.fees[0]?.amount === 0 && !isPrice(regular) ? zeroPrice() : regular;
   const amount = (value, footnotes) => (unit === 'label'
     ? `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong><span class="cards-product-unit">${escapeHtml(ph.monthlyFee || 'Monthly Fee')}${sup(footnotes)}</span></span>`
-    : `<span class="cards-product-amount"><strong>${escapeHtml(value)}</strong>${per(value)}${sup(footnotes)}</span>`);
+    : `<span class="cards-product-amount">${before}<strong>${escapeHtml(value)}</strong>${per(value)}${sup(footnotes)}</span>`);
   const regularAmount = amount(price, priceFootnotes(product.fees[0], product));
   if (!rebate || rebate === regular) return `<p class="cards-product-price">${regularAmount}</p>`;
   return `<p class="cards-product-price cards-product-price-split">${regularAmount}
@@ -52,6 +55,8 @@ function priceLine(product, ph, unit) {
     <span class="cards-product-rebate">${amount(rebate, rebateNote(product, rebateFootnotes))}
     <span class="cards-product-rebate-label">${escapeHtml(ph.withTheValueProgram || 'with the Value Program')}</span></span></p>`;
 }
+
+const WAIVER_ICONS = { student: 'graduate', newcomer: 'plane' };
 
 function waiverLines(product, ph, all) {
   if (product.variantOf || !product.productCode) return '';
@@ -62,11 +67,13 @@ function waiverLines(product, ph, all) {
   return `<ul class="cards-product-waivers">${variants.map((variant) => {
     const { fees: [fee], productPage, persona } = variant;
     const label = ph[toCamelCase(`waiver-${persona}`)] || fee.label;
+    const icon = WAIVER_ICONS[persona] ? `<span class="icon icon-${WAIVER_ICONS[persona]}"></span>` : '';
+    const period = fee.period ? `<p class="cards-product-waiver-period">${expandRefs(escapeHtml(fee.period), productPage)}</p>` : '';
     const badge = variant.offerBadge
       ? `<p class="cards-product-waiver-offer">${offerLink(variant, stripRefs(variant.offerBadge))}${footnoteSup(refIds(variant.offerBadge), offerLegalPage(variant), { plain: true })}</p>` : '';
     return `<li>
-      <p class="cards-product-waiver-name"><a href="${safeUrl(productPage)}">${escapeHtml(label)}</a>${footnoteSup(fee.footnotes, productPage)}</p>
-      ${badge}<p class="cards-product-amount"><strong>${escapeHtml(fee.displayValue)}</strong>${per(fee.displayValue)}</p></li>`;
+      <p class="cards-product-waiver-name">${icon}<a href="${safeUrl(productPage)}">${escapeHtml(label)}</a>${footnoteSup(fee.waiverFootnotes || fee.footnotes, productPage)}</p>
+      ${badge}<p class="cards-product-amount"><strong>${escapeHtml(fee.displayValue)}</strong>${per(fee.displayValue)}</p>${period}</li>`;
   }).join('')}</ul>`;
 }
 
@@ -191,7 +198,12 @@ async function renderProductRows(block) {
     const alone = a?.parentElement.textContent.trim() === a?.textContent.trim();
     return a && alone && row.children.length <= 3;
   });
-  if (!rows.length) return records;
+  if (!rows.length) {
+    // authored-only cards still carry [[id]] markers, which the page-wide pass leaves to this block
+    expandAuthoredRefs(block);
+    await resolveRefLinks(block);
+    return records;
+  }
   const ph = await fetchLocalPlaceholders();
   const variant = ['compact', 'picture', 'featured'].find((word) => block.classList.contains(word));
   const featured = variant === 'featured' && await import('./featured.js');
@@ -215,8 +227,19 @@ async function renderProductRows(block) {
         .map((h) => ({ icon: h.icon, html: claim(h.text, h.url, product.productPage) }));
       const label = options.label === 'none' ? '' : product.categoryLabel;
       const {
-        picture, cta, eyebrow, lines, list, heading, offer: authoredOffer,
+        picture, eyebrow, list, heading, offer: authoredOffer,
       } = extras;
+      let { cta, lines } = extras;
+      // offer cards: a plain link replaces the benefits link, a bold one the button, and text
+      // after the list is a note
+      const pill = block.classList.contains('offer');
+      const order = [...row.firstElementChild.children];
+      const afterList = (el) => pill && list && order.indexOf(el) > order.indexOf(list);
+      const bold = (el) => el.querySelector('a.button, strong a, b a');
+      const more = pill ? extras.links.find((el) => !bold(el))?.querySelector('a') : undefined;
+      if (pill) cta = extras.links.find(bold)?.querySelector('a');
+      const notes = lines.filter(afterList);
+      lines = lines.filter((el) => !notes.includes(el));
       const banded = block.classList.contains('banded');
       const body = featured.default(product, ph, highlights, {
         cta,
@@ -229,6 +252,9 @@ async function renderProductRows(block) {
         authoredOffer,
         tagline,
         button: !block.classList.contains('no-cta'),
+        pill,
+        more,
+        notes,
       });
       const art = banded ? null : featured.featuredArt(product, label, picture);
       row.replaceChildren(...[art, body].filter(Boolean));
@@ -241,6 +267,7 @@ async function renderProductRows(block) {
     records.set(row, { product, badge: body.querySelector('p.cards-product-badge') });
     if (variant !== 'compact') body.dataset.category = product.category;
     row.replaceChildren(body);
+    if (body.querySelector('.cards-product-waivers .icon')) decorateIcons(body);
     const picture = extras.picture || (variant === 'picture' && product.image
       && createOptimizedPicture(product.image, product.imageAlt));
     if (picture) {
@@ -463,6 +490,10 @@ export default async function decorate(block) {
   if (block.classList.contains('product') && !block.classList.contains('featured')) {
     ul.querySelectorAll(':scope > li').forEach(decorateProduct);
   }
+  if (block.matches('.product.featured.offer')) {
+    const { decorateAuthoredOffer } = await import('./featured.js');
+    ul.querySelectorAll(':scope > li').forEach((li) => { if (!products.has(li)) decorateAuthoredOffer(li); });
+  }
   // a head beside the body can share a grid row with the other cards' heads
   if (block.matches('.product:not(.featured, .compact, .picture, .yellow-eyebrow)')) {
     ul.querySelectorAll(':scope > li > .cards-card-body > .cards-product-head')
@@ -472,6 +503,20 @@ export default async function decorate(block) {
     products.forEach(({ product }, li) => linkCalculator(li, product));
   }
   if (block.classList.contains('category-ctas')) await groupByCategory(block, ul, products);
+  // swap: cards of one category are alternates; the account picked elsewhere on the page shows
+  if (block.classList.contains('swap')) {
+    const groups = new Map();
+    products.forEach(({ product }, li) => {
+      li.dataset.product = product.path;
+      groups.set(product.category, [...(groups.get(product.category) || []), li]);
+    });
+    groups.forEach((cards) => swapOnProductSelect(cards));
+  }
+  if (block.classList.contains('student-check')) {
+    const [{ default: studentCheck }, all, labels] = await Promise.all([
+      import('./student-check.js'), getProducts(), fetchLocalPlaceholders()]);
+    studentCheck(products, all, labels);
+  }
   const cards = [...block.querySelectorAll(':scope > ul > li')];
   products.forEach(({ product, badge }, li) => {
     trackProduct(li, product, { list: block, index: cards.indexOf(li) });

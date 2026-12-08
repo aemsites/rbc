@@ -301,4 +301,39 @@ describe('product-summary decorate', () => {
     await decorate(block);
     expect(trackProduct).toHaveBeenCalledWith(block, product, expect.any(Object));
   });
+
+  test('rich account: a heading and line beside the link and text under the art override the record', async () => {
+    getProduct.mockResolvedValue(ACCOUNT);
+    const art = makePictureRow();
+    art.firstElementChild.insertAdjacentHTML('beforeend', '<p>Compte</p>');
+    const block = makeBlock('/products/test-chequing', [art]);
+    block.firstElementChild.firstElementChild.insertAdjacentHTML('beforeend', '<h2>Page Name</h2><p>Page tagline</p>');
+    await decorate(block);
+    expect(block.querySelector('h2').textContent).toBe('Page Name');
+    expect(block.querySelector('.product-summary-head strong').textContent).toBe('Page tagline');
+    expect(block.querySelector('.product-summary-label').textContent).toBe('Compte');
+    expect(block.querySelectorAll('.product-summary-features li')).toHaveLength(0);
+  });
+
+  test('more: features after the third fold behind a toggle', async () => {
+    getProduct.mockResolvedValue(ACCOUNT);
+    const block = makeBlock('/products/test-chequing', [makePictureRow(), ...[1, 2, 3, 4, 5].map((n) => makeFeatureRow(`F${n}`))]);
+    block.classList.add('more');
+    await decorate(block);
+    const lists = block.querySelectorAll('.product-summary-features');
+    expect(lists[0].children).toHaveLength(3);
+    expect(block.querySelector('details.product-summary-more-benefits summary').textContent).toBe('View More Top Benefits');
+    expect(lists[1].textContent).toBe('F4F5');
+  });
+
+  test('rich account: an authored CTA link keeps its own URL', async () => {
+    getProduct.mockResolvedValue(ACCOUNT);
+    const cta = document.createElement('div');
+    cta.innerHTML = '<div><strong><a href="https://apply.test/student">Open Account Online</a></strong></div>';
+    const block = makeBlock('/products/test-chequing', [makePictureRow(), cta]);
+    await decorate(block);
+    const button = block.querySelector('a.button');
+    expect(button.textContent).toBe('Open Account Online');
+    expect(button.getAttribute('href')).toBe('https://apply.test/student');
+  });
 });

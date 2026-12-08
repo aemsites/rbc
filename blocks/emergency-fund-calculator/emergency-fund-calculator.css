@@ -302,9 +302,11 @@
   line-height: 1.4;
 }
 
-.emergency-fund-calculator .emergency-fund-calculator-chart > li:last-child .emergency-fund-calculator-tooltip {
-  right: calc(100% + 8px);
-  left: auto;
+@media (width >= 640px) {
+  .emergency-fund-calculator .emergency-fund-calculator-chart > li:last-child .emergency-fund-calculator-tooltip {
+    right: calc(100% + 8px);
+    left: auto;
+  }
 }
 
 .emergency-fund-calculator .emergency-fund-calculator-chart > li:is(:hover, :focus) .emergency-fund-calculator-tooltip {

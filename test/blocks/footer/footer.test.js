@@ -62,6 +62,17 @@ describe('footer decorate', () => {
     await expect(decorate(block)).resolves.toBeUndefined();
   });
 
+  test('footer: none removes the footer and loads nothing', async () => {
+    getMetadata.mockImplementation((key) => (key === 'footer' ? 'none' : null));
+    const footer = document.createElement('footer');
+    const block = document.createElement('div');
+    footer.append(block);
+    document.body.append(footer);
+    await decorate(block);
+    expect(loadFragment).not.toHaveBeenCalled();
+    expect(footer.isConnected).toBe(false);
+  });
+
   test('campaign footer keeps the bar but skips section columns', async () => {
     getMetadata.mockImplementation((key) => (key === 'footer' ? 'campaign' : null));
     const block = document.createElement('div');

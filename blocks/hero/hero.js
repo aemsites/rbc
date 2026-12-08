@@ -3,6 +3,7 @@ import { createElement } from '../../utils/dom.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { trackHeroPromotion } from '../../scripts/ecommerce-analytics.js';
 import { countdownMessage, countdownNow, longDate } from '../../utils/offers.js';
+import { swapOnProductSelect } from '../../utils/product-select.js';
 
 const contentImages = (block, sel) => [...block.querySelectorAll(sel)]
   .filter((el) => !el.closest('span.icon'));
@@ -229,6 +230,8 @@ export default async function decorate(block) {
   block.querySelectorAll('p:has(> em):not(.hero-note, .hero-eyebrow, .button-wrapper)').forEach((p) => {
     if (!p.querySelector('a')) p.classList.add('hero-tagline');
   });
+  // swap: one button per account; the picked account's shows
+  if (block.classList.contains('swap')) swapOnProductSelect([...block.querySelectorAll('.hero-copy > p.button-wrapper')]);
   countdown(block);
   trackHeroPromotion(block);
   // the first section reveals only once its slides are a carousel, so nothing stacks then collapses

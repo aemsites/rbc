@@ -72,3 +72,28 @@
   outline: 2px solid var(--link-color);
   outline-offset: 4px;
 }
+
+.disclaimers table {
+  width: 100%;
+  margin: var(--space-s) 0;
+  border-collapse: collapse;
+  border-bottom: 2px solid #73b0e3;
+}
+
+.disclaimers thead tr {
+  border-bottom: 2px solid #73b0e3;
+}
+
+.disclaimers :is(th, td) {
+  padding: var(--space-s);
+  text-align: left;
+  vertical-align: top;
+}
+
+.disclaimers th {
+  font-weight: 500;
+}
+
+.disclaimers tbody tr:nth-child(odd) {
+  background-color: #e3f4ff;
+}

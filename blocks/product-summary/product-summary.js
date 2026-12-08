@@ -17,6 +17,17 @@ function featureList(rows) {
   return createElement('ul', { class: 'product-summary-features' }, rows.map((row) => createElement('li', {}, [...row.firstElementChild.childNodes])));
 }
 
+// more: features after the first three fold behind a "View More Top Benefits" toggle
+function foldedFeatures(rows, ph) {
+  return [
+    featureList(rows.slice(0, 3)),
+    createElement('details', { class: 'product-summary-more-benefits' }, [
+      createElement('summary', {}, ph.viewMoreTopBenefits || 'View More Top Benefits'),
+      featureList(rows.slice(3)),
+    ]),
+  ];
+}
+
 function accountPrice(product, ph) {
   const {
     regular, rebate, regularFootnotes, rebateFootnotes,
@@ -49,10 +60,17 @@ function accountSummary(product, ph, features, moreUrl, showButton) {
 
 // credit card, or an account given a picture: name, price, benefits beside the art and its offer
 function richSummary(product, ph, features, background, options) {
-  const { cta, authoredOffer, button: showButton } = options;
+  const {
+    cta, authoredOffer, button: showButton, fold, label,
+    tagline = product.tagline, name = product.name,
+  } = options;
   const card = isCreditCard(product);
   const [fee] = product.fees;
-  const highlights = features.length ? featureList(features) : createElement(
+  const ctaText = cta?.textContent.trim();
+  const ctaHref = cta?.getAttribute('href') || product.applyUrl;
+  const folded = fold && features.length > 3;
+  const authored = folded ? foldedFeatures(features, ph) : featureList(features);
+  const highlights = features.length ? authored : createElement(
     'ul',
     { class: 'product-summary-features' },
     pickHighlights(product).map((h) => createElement('li', {}, [
@@ -65,8 +83,8 @@ function richSummary(product, ph, features, background, options) {
   const external = /^https?:/.test(product.productPage) ? { target: '_blank', rel: 'noopener' } : {};
   const body = createElement('div', { class: 'product-summary-body' }, [
     createElement('div', { class: 'product-summary-head' }, [
-      createElement('h2', {}, product.name),
-      product.tagline ? createElement('p', {}, createElement('strong', {}, product.tagline)) : null,
+      createElement('h2', {}, name),
+      tagline ? createElement('p', {}, createElement('strong', {}, tagline)) : null,
     ]),
     card && fee ? createElement('p', { class: 'product-summary-fee' }, [
       createElement('span', {}, fee.label),
@@ -74,16 +92,17 @@ function richSummary(product, ph, features, background, options) {
     ]) : null,
     card ? cardStats(product, 'product-summary-stats') : accountPrice(product, ph),
     card && product.note ? createElement('p', { class: 'product-summary-note' }, fragment(expandRefs(product.note, product.productPage))) : null,
-    highlights,
-    showButton && card && product.applyUrl ? button(cta || ph.applyNow || 'Apply Now', product.applyUrl) : null,
+    ...[highlights].flat(),
+    showButton && card && ctaHref ? button(ctaText || ph.applyNow || 'Apply Now', ctaHref) : null,
     card ? createElement('p', { class: 'product-summary-more link-wrapper' }, createElement('a', { href: safeUrl(product.productPage), ...external }, ph.seeAllCardDetails || 'See All Card Details')) : null,
-    showButton && !card && product.applyUrl ? button(cta || ph.openAccount || 'Open Account', product.applyUrl) : null,
+    showButton && !card && ctaHref ? button(ctaText || ph.openAccount || 'Open Account', ctaHref) : null,
   ]);
   // a card's picture sits behind its card art; an account's picture is the art itself
   const art = createElement('div', { class: 'product-summary-art' }, [
     card && background ? createElement('div', { class: 'product-summary-background' }, background) : null,
     card && product.cardImage ? createOptimizedPicture(product.cardImage, product.cardImageAlt, false, [{ width: '750' }]) : null,
     !card ? background : null,
+    !card && label ? createElement('p', { class: 'product-summary-label' }, label) : null,
     offer ? createElement('div', { class: 'product-summary-offer offer-box' }, fragment(offer.join(''))) : null,
     authoredOffer ? createElement('div', { class: 'product-summary-offer offer-box' }, [
       createElement('p', { class: 'offer-label' }, authoredOffer.firstElementChild.textContent.trim()),
@@ -103,12 +122,18 @@ export default async function decorate(block) {
   const [product, ph] = await Promise.all([getProduct(link.getAttribute('href')), fetchLocalPlaceholders()]);
   if (!product) return;
 
-  const isBackground = (row) => row.querySelector('picture, img') && !row.textContent.trim();
-  const background = rows.find(isBackground)?.querySelector('picture, img');
+  // the art row: a picture, and optionally the category label shown under it
+  const isBackground = (row) => row.querySelector('picture, img') && !row.querySelector('h1, h2, h3, h4, h5, h6');
+  const artRow = rows.find(isBackground);
+  const background = artRow?.querySelector('picture, img');
+  // beside the product link, a heading renames the account and a line replaces its tagline
+  const name = first.querySelector('h1, h2, h3, h4, h5, h6')?.textContent.trim();
+  const tagline = [...first.querySelectorAll('p')].find((p) => !p.querySelector('a') && p.textContent.trim())
+    ?.textContent.trim();
   // a row holding only a bold link sets the account's button label
   const isCta = (row) => row.querySelector('a.button, strong > a')
     && row.textContent.trim() === row.querySelector('a').textContent.trim();
-  const cta = rows.find(isCta)?.querySelector('a').textContent.trim();
+  const ctaLink = rows.find(isCta)?.querySelector('a');
   // a row opening with an italic underlined label is the page's own offer, replacing the record's
   const isOffer = (row) => labelKind(row.firstElementChild?.firstElementChild || row) === 'promo';
   const offerRow = rows.find(isOffer);
@@ -121,7 +146,13 @@ export default async function decorate(block) {
   const moreUrl = modalUrl(first.querySelector('a[href*="/modals/"]')?.getAttribute('href'));
   block.replaceChildren(...(rich
     ? richSummary(product, ph, features, background, {
-      cta, authoredOffer: offerRow?.firstElementChild, button: showButton,
+      cta: ctaLink,
+      authoredOffer: offerRow?.firstElementChild,
+      button: showButton,
+      tagline: tagline ?? product.tagline,
+      name,
+      label: artRow?.textContent.trim() || product.categoryLabel,
+      fold: block.classList.contains('more'),
     })
     : accountSummary(product, ph, features, moreUrl, showButton)).filter(Boolean));
   await resolveRefLinks(block);

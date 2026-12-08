@@ -144,10 +144,9 @@
 }
 
 .product-summary.rich .product-summary-features :is(h3, h4) {
-  margin: 0;
-  font-family: var(--body-font-family);
-  font-size: var(--body-font-size-m);
-  font-weight: 500;
+  margin: 0 0 var(--space-3xs);
+  font-size: var(--heading-font-size-s);
+  font-weight: 400;
 }
 
 .product-summary.rich .product-summary-features p {
@@ -201,11 +200,30 @@
 }
 
 .product-summary.rich:not(.credit-card) .product-summary-art {
-  padding: 0;
+  order: -1;
+  align-items: stretch;
+  padding: var(--space-xl);
+  background-color: #d7e8e9;
+
+  @media (width >= 900px) {
+    margin-bottom: var(--space-3xl);
+    padding: var(--space-3xl) var(--space-4xl) var(--space-4xl);
+  }
 }
 
 .product-summary.rich:not(.credit-card) .product-summary-art > picture {
   width: 100%;
+}
+
+.product-summary.rich .product-summary-label {
+  align-self: flex-start;
+  margin: var(--space-s) 0 0;
+  padding: var(--space-3xs) var(--space-2xs);
+  background-color: var(--rbc-white);
+  font-size: var(--body-font-size-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
 .product-summary.rich:not(.credit-card) .product-summary-art > picture img {
@@ -218,5 +236,69 @@
 }
 
 .product-summary.rich:not(.credit-card) .product-summary-art .product-summary-offer {
-  margin-top: calc(var(--space-2xl) * -1);
+  width: auto;
+  margin: var(--space-xl) 0 0;
+
+  @media (width >= 900px) {
+    position: absolute;
+    inset: auto var(--space-xl) 0;
+    margin: 0;
+    transform: translateY(calc(100% - var(--space-l)));
+  }
+}
+
+.product-summary .product-summary-more-benefits {
+  margin: calc(var(--space-l) * -1) 0 var(--space-l);
+  border-bottom: 1px solid var(--rbc-grey-200);
+}
+
+.product-summary .product-summary-more-benefits > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-s) 0;
+  color: var(--link-color);
+  cursor: pointer;
+  list-style: none;
+}
+
+.product-summary .product-summary-more-benefits > summary::-webkit-details-marker {
+  display: none;
+}
+
+.product-summary .product-summary-more-benefits > summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-2xs);
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.product-summary .product-summary-more-benefits[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.product-summary .product-summary-more-benefits > .product-summary-features {
+  margin: 0;
+  border-top: 0;
+}
+
+.product-summary .product-summary-more-benefits > .product-summary-features > li:last-child {
+  border-bottom: 0;
+}
+
+.product-summary.rich:not(.credit-card) .product-summary-head strong {
+  font-size: var(--body-font-size-s);
+  font-weight: 400;
+}
+
+.product-summary.rich:not(.credit-card) .product-summary-price strong {
+  font-size: var(--heading-font-size-xl);
+}
+
+.product-summary.rich:not(.credit-card) .product-summary-features .icon img {
+  filter: brightness(0) opacity(0.85);
 }

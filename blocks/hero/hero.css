@@ -5,11 +5,11 @@ main > .section.hero-container:not([class*="padding-"]) {
 
 main > .section.hero-container:has(
   + .section.overlap,
-  + .tab-hidden + .section.overlap,
-  + .tab-hidden + .tab-hidden + .section.overlap,
-  + .tab-hidden + .tab-hidden + .tab-hidden + .section.overlap,
-  + .tab-hidden + .tab-hidden + .tab-hidden + .tab-hidden + .section.overlap,
-  + .tab-hidden + .tab-hidden + .tab-hidden + .tab-hidden + .tab-hidden + .section.overlap
+  + :is(.tab-hidden, [data-pzn-slot]:empty) + .section.overlap,
+  + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + .section.overlap,
+  + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + .section.overlap,
+  + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + .section.overlap,
+  + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + :is(.tab-hidden, [data-pzn-slot]:empty) + .section.overlap
 ) {
   --hero-overlap: var(--space-m);
 
@@ -81,9 +81,9 @@ main > .section.hero-container:has(
   text-decoration: underline;
 }
 
-.hero .hero-copy h2 a.footnote {
+.hero .hero-copy h2 :is(a.footnote, a:has(> sup)) {
   color: inherit;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .hero :is(h1, h2, h3) em {
@@ -542,6 +542,28 @@ main > .section.hero-container:has(
 
   .hero.hero-backdrop.gradient::after {
     display: none;
+  }
+
+  .hero.hero-backdrop.dark.dark-mobile {
+    --hero-background: #013d75;
+    --text-color: var(--rbc-white);
+    --link-color: var(--rbc-white);
+    --link-hover-color: var(--rbc-yellow);
+
+    color: var(--text-color);
+  }
+
+  .hero.hero-backdrop.dark.dark-mobile .hero-note {
+    color: var(--rbc-white);
+  }
+
+  .hero.hero-backdrop.dark.dark-mobile .icon svg * {
+    fill: var(--rbc-white);
+  }
+
+  .hero.hero-backdrop.dark.dark-mobile .button-wrapper,
+  .hero.hero-backdrop.dark.dark-mobile .button-wrapper .button {
+    width: 100%;
   }
 }
 
