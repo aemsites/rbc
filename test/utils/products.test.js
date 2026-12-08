@@ -331,18 +331,18 @@ describe('offerCells', () => {
     expect(result[1]).toContain('Get 500 points');
   });
 
-  test('includes offer end date when set', () => {
+  test('shows the authored conditions verbatim, with no generated end date', () => {
     const product = {
       offerHeadline: 'Summer Deal',
       offerEndDate: '2024-12-31',
-      offerConditions: '',
+      offerConditions: 'Offer expires 3:00 PM EST on December 31, 2024.',
       offerImage: null,
       productPage: '/products/visa',
       offerDetailsUrl: null,
     };
     const result = offerCells(product, { offerEnds: 'Offer ends' });
-    expect(result[1]).toContain('Offer ends');
-    expect(result[1]).toContain('2024');
+    expect(result[1]).toContain('<p>Offer expires 3:00 PM EST on December 31, 2024.</p>');
+    expect(result[1]).not.toContain('Offer ends');
   });
 
   test('uses default Offer label when eyebrow missing', () => {

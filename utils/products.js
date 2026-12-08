@@ -2,7 +2,7 @@ import { createOptimizedPicture, getMetadata } from '../scripts/aem.js';
 import {
   expandRefs, footnoteSup, pageLists, refIds, stripRefs,
 } from './footnotes.js';
-import offerExpired, { offerPending, longDate } from './offers.js';
+import offerExpired, { offerPending } from './offers.js';
 import {
   createElement, escapeHtml, fragment, safeUrl,
 } from './dom.js';
@@ -99,11 +99,10 @@ export function offerCells(product, ph, { disclose = false, inlineLearnMore = fa
   if (!product.offerHeadline) return null;
   const image = product.offerImage
     ? createOptimizedPicture(product.offerImage, product.offerImageAlt, false, [{ width: '750' }]).outerHTML : '';
-  const ends = product.offerEndDate ? `${escapeHtml(ph.offerEnds || 'Offer ends')} ${escapeHtml(longDate(product.offerEndDate))}. ` : '';
   const offerPage = offerLegalPage(product);
   const label = `<p class="offer-label">${escapeHtml(product.offerEyebrow || ph.offer || 'Offer')}</p>`;
   const headline = `<p>${expandRefs(escapeHtml(product.offerHeadline), offerPage)}</p>`;
-  const conditions = `<p>${ends}${expandRefs(escapeHtml(product.offerConditions || ''), offerPage)}</p>`;
+  const conditions = `<p>${expandRefs(escapeHtml(product.offerConditions || ''), offerPage)}</p>`;
   // the rail tucks the conditions and the offer page link behind a "View Offer Details" toggle
   if (disclose) {
     const url = product.offerDetailsUrl;
