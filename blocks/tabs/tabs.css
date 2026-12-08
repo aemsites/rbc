@@ -72,6 +72,10 @@
   margin-top: 0;
 }
 
+.tabs .tabs-panel p:not(.button-wrapper) a:any-link:not(.button, .footnote, .link, sup a, :has(> sup:only-child)) {
+  text-decoration: underline;
+}
+
 .tabs .tabs-panel p > .icon:first-child {
   margin-inline-end: var(--space-2xs);
 }
