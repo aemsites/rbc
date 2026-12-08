@@ -74,12 +74,8 @@
   padding-bottom: var(--space-s);
 }
 
-.exit-slider .exit-slider-cta a:any-link {
-  all: unset;
-  color: var(--rbc-blue);
-  font-size: var(--body-font-size-m);
+.exit-slider .exit-slider-cta a:not(.button) {
   text-decoration: underline;
-  cursor: pointer;
 }
 
 .exit-slider .exit-slider-countdown {
