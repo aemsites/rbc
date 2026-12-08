@@ -1,4 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import decorate from '../../../blocks/tabs/tabs.js';
+
+describe('tabs panel prose-link styles', () => {
+  const css = readFileSync(resolve(__dirname, '../../../blocks/tabs/tabs.css'), 'utf8');
+
+  test.each([
+    ['<p>Questions? See our <a href="#multiproduct-rebate">FAQs</a>.</p>', true],
+    ['<p>Veuillez consulter notre <a href="/questions">FAQ</a>.</p>', true],
+    ['<p><strong>Read <a href="/details">details</a>.</strong></p>', true],
+    ['<p><a href="/apply" class="button">Apply</a></p>', false],
+    ['<p class="button-wrapper"><a href="/apply">Apply</a></p>', false],
+    ['<p><a href="/more" class="link">More</a></p>', false],
+    ['<p>Terms<a class="footnote" href="#legal-1">1</a></p>', false],
+    ['<p>Terms<sup><a href="#legal-1">1</a></sup></p>', false],
+    ['<p>Terms<a href="#legal-1"><sup>1</sup></a></p>', false],
+    ['<h3><a href="/details">Details</a></h3>', false],
+    ['<p>No link</p>', false],
+  ])('underlines prose without changing controls or legal markers: %s', (html, underlined) => {
+    const rule = css.match(/([^{}]+)\{\s*text-decoration:\s*underline;\s*\}/);
+    expect(rule).not.toBeNull();
+    const block = document.createElement('div');
+    block.className = 'tabs vertical';
+    block.innerHTML = `<div class="tabs-list"><p><a href="#panel">Tab</a></p></div>
+      <div class="tabs-panel">${html}</div>`;
+    expect(block.querySelectorAll(rule[1].trim()).length > 0).toBe(underlined);
+    block.className = 'tabs';
+    expect(block.querySelectorAll(rule[1].trim()).length > 0).toBe(underlined);
+    block.className = 'columns';
+    expect(block.querySelectorAll(rule[1].trim())).toHaveLength(0);
+  });
+});
 
 // toClassName is auto-mocked via moduleNameMapper for scripts/aem.js:
 // jest.fn((s) => s.toLowerCase().replace(/[^0-9a-z]/gi, '-'))
