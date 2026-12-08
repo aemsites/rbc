@@ -5,6 +5,7 @@ import decorateTooltips from '../utils/tooltips.js';
 import decorateDisclosures from '../utils/disclosures.js';
 import fetchLocalPlaceholders, { SHEETS } from '../utils/placeholders.js';
 import { marketRoot } from '../utils/locale.js';
+import { hasBreadcrumb } from '../utils/breadcrumbs.js';
 import decorateTelephoneLinks from '../utils/telephone-links.js';
 // eslint-disable-next-line import/no-cycle
 import decorateAlertBanner from '../utils/alert-banner.js';
@@ -428,8 +429,7 @@ function reserveHeaderHeight(header) {
   if (mode === 'none') header.classList.add('nav-none');
   else if (mode === 'campaign') header.classList.add('nav-campaign');
   else if (getMetadata('section-nav')) header.classList.add('nav-has-section');
-  const crumbs = getMetadata('breadcrumb');
-  if (mode !== 'none' && crumbs && crumbs !== 'none') header.classList.add('nav-has-breadcrumb');
+  if (mode !== 'none' && hasBreadcrumb()) header.classList.add('nav-has-breadcrumb');
 }
 
 async function loadTemplate(main) {

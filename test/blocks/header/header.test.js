@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import decorate from '../../../blocks/header/header.js';
 import { getMetadata } from '../../../scripts/aem.js';
 import { loadFragment } from '../../../blocks/fragment/fragment.js';
+import fetchLocalPlaceholders from '../../../utils/placeholders.js';
 
 jest.mock('../../../scripts/scripts.js', () => ({
   decorateIcons: jest.fn(),
@@ -1367,6 +1368,47 @@ describe('buildBreadcrumbs', () => {
     await decorate(block);
     const items = block.querySelectorAll('.nav-breadcrumb-list li');
     expect(items[items.length - 1].textContent).toBe('Page Title');
+  });
+
+  test('builds the trail from the path, rooted at the current line of business', async () => {
+    window.history.replaceState({}, '', '/ca/en/personal/bank-accounts/chequing-accounts/day-to-day-banking');
+    global.fetch = jest.fn((url) => Promise.resolve({
+      ok: url === '/query-index.json',
+      json: () => Promise.resolve({
+        data: [
+          { path: '/ca/en/personal/bank-accounts', h1: 'Bank Accounts in Canada' },
+          { path: '/ca/en/personal/bank-accounts/chequing-accounts', h1: 'Chequing Accounts in Canada' },
+        ],
+      }),
+    }));
+    const h1 = document.createElement('h1');
+    h1.textContent = 'Day to Day Banking';
+    const main = document.createElement('main');
+    main.append(h1);
+    document.body.append(main);
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+    window.history.replaceState({}, '', '/');
+    delete global.fetch;
+
+    const items = [...block.querySelectorAll('.nav-breadcrumb-list li')];
+    expect(items.map((item) => item.textContent)).toEqual([
+      '…', 'Personal', 'Bank Accounts in Canada', 'Chequing Accounts in Canada', 'Day to Day Banking',
+    ]);
+    expect(items[1].querySelector('a').getAttribute('href')).toBe('/personal');
+    expect(items[2].querySelector('a').getAttribute('href')).toBe('/ca/en/personal/bank-accounts');
+  });
+
+  test('a blank translation keeps the default line of business, so the trail keeps its root', async () => {
+    fetchLocalPlaceholders.mockResolvedValueOnce({ currentLob: '' });
+    getMetadata.mockImplementation((k) => (k === 'breadcrumb' ? 'Newcomers|/newcomers' : null));
+    loadFragment.mockResolvedValue(buildNavFragment());
+    const block = document.createElement('div');
+    await decorate(block);
+
+    expect(block.querySelector('.current-lob').textContent).toBe('Personal');
+    expect(block.querySelector('.nav-lob [aria-current="page"]')?.textContent).toBe('Personal');
   });
 
   test('scroll and resize events do not throw', async () => {
