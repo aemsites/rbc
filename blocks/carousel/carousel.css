@@ -353,9 +353,72 @@
   box-shadow: 0 2px 6px rgb(0 0 0 / 15%);
 }
 
+.carousel.vantage nav {
+  margin-left: var(--track-inset, 0);
+}
+
+.carousel.vantage .carousel-progress {
+  flex: 0 1 22.5rem;
+}
+
+.carousel.vantage .carousel-slide .tile-title {
+  font-size: var(--heading-font-size-xxl);
+  line-height: 1.2;
+}
+
+@media (width < 768px) {
+  .carousel.vantage .carousel-slide {
+    min-height: 400px;
+  }
+
+  .carousel.vantage .carousel-slide .tile-content {
+    padding: var(--space-m);
+  }
+
+  /* art fills the space under the copy: short art sits on the bottom edge, tall art is cut off by it */
+  .carousel.vantage .carousel-slide .tile-image {
+    display: flex;
+    flex: 1 0 120px;
+    flex-direction: column;
+    width: auto;
+    margin: 0 var(--space-m);
+    overflow: hidden;
+  }
+
+  .carousel.vantage .carousel-slide .tile-image > * {
+    margin-top: auto;
+  }
+
+  .carousel.vantage .carousel-slide .tile-image img {
+    width: 100%;
+    height: auto;
+    max-height: none;
+  }
+}
+
 @media (width >= 768px) {
-  .carousel.vantage .carousel-slides-container {
+  .carousel.vantage {
     --track-inset: calc(45% + var(--space-l));
+  }
+
+  .carousel.vantage .carousel-slide .tile-content {
+    padding: var(--space-2xl);
+  }
+
+  .carousel.vantage .carousel-slide .tile-title {
+    font-size: var(--heading-font-size-xl);
+  }
+
+  .carousel.vantage .carousel-slide:has(.tile-image) .tile-content {
+    max-width: 70%;
+  }
+
+  .carousel.vantage .carousel-slide .tile-image {
+    width: 38%;
+  }
+
+  .carousel.vantage .carousel-slide.tile-art-inset .tile-image img {
+    max-height: 280px;
   }
 
   .carousel.vantage .carousel-lead {
@@ -367,7 +430,8 @@
     box-sizing: border-box;
     width: 45%;
     max-width: none;
-    padding: var(--space-xl) 10% var(--space-xl) 0;
+    padding: var(--space-xl) 15% var(--space-xl) 0;
+    background: content-box var(--background-color);
   }
 
   .carousel.vantage .carousel-lead::before {
