@@ -214,7 +214,7 @@ describe('decorate', () => {
     expect(block.querySelector('.carousel-lead')).not.toBeNull();
   });
 
-  test('vantage: no progress bar is created', async () => {
+  test('vantage: creates a progress bar under the track', async () => {
     const block = makeBlock(
       ['vantage'],
       ['<p>Lead</p>'],
@@ -222,7 +222,7 @@ describe('decorate', () => {
       ['<h2>S2</h2>'],
     );
     await decorate(block);
-    expect(block.querySelector('.carousel-progress')).toBeNull();
+    expect(block.querySelector('nav .carousel-progress')).not.toBeNull();
   });
 
   // ── vantage, collapsible ──────────────────────────────────────────────────

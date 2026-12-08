@@ -238,7 +238,7 @@ export default async function decorate(block) {
       slideIndicators = document.createElement('ol');
       slideIndicators.classList.add('carousel-slide-indicators');
       nav.append(slideIndicators);
-    } else if (!vantage) {
+    } else {
       const progress = document.createElement('div');
       progress.className = 'carousel-progress';
       progress.append(document.createElement('div'));
