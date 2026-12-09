@@ -32,7 +32,7 @@ export function hasBreadcrumb() {
  * @returns {Promise<Object<string, string>>}
  */
 export function pageLabels() {
-  labels = labels || fetch('/query-index.json')
+  labels = labels || fetch(`${localeRoot()}/query-index.json`)
     .then((resp) => (resp.ok ? resp.json() : {}))
     .then(({ data = [] }) => Object.fromEntries(data
       .map((row) => [row.path, row['breadcrumb-title'] || row.h1])

@@ -75,7 +75,13 @@ describe('parentCrumbs', () => {
       { label: 'Bank Accounts in Canada', url: '/ca/en/personal/bank-accounts' },
       { label: 'Youth & Student Banking', url: '/ca/en/personal/bank-accounts/youth-student-banking' },
     ]);
-    expect(fetch).toHaveBeenCalledWith('/query-index.json');
+    expect(fetch).toHaveBeenCalledWith('/ca/en/query-index.json');
+  });
+
+  test('reads the index of the page\'s own language', async () => {
+    visit('/ca/fr/personal/comptes-bancaires/comptes-de-cheques/forfait-bancaire-courant');
+    await crumbs.parentCrumbs();
+    expect(fetch).toHaveBeenCalledWith('/ca/fr/query-index.json');
   });
 
   test('skips folders that are not indexed pages', async () => {

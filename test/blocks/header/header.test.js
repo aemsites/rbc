@@ -1373,7 +1373,7 @@ describe('buildBreadcrumbs', () => {
   test('builds the trail from the path, rooted at the current line of business', async () => {
     window.history.replaceState({}, '', '/ca/en/personal/bank-accounts/chequing-accounts/day-to-day-banking');
     global.fetch = jest.fn((url) => Promise.resolve({
-      ok: url === '/query-index.json',
+      ok: url === '/ca/en/query-index.json',
       json: () => Promise.resolve({
         data: [
           { path: '/ca/en/personal/bank-accounts', h1: 'Bank Accounts in Canada' },
