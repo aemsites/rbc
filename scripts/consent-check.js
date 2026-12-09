@@ -152,6 +152,9 @@ function recoverHandoff() {
 function decorateConsentBanner() {
   const banner = document.getElementById('onetrust-banner-sdk');
   if (!banner) return;
+  banner.querySelectorAll('#onetrust-policy-text, .ot-b-addl-desc').forEach((text) => {
+    text.setAttribute('tabindex', '0');
+  });
   if (!banner.hasAttribute('role')) banner.setAttribute('role', 'region');
   if (banner.getAttribute('role') === 'region' && !banner.hasAttribute('aria-labelledby')) {
     const label = banner.getAttribute('aria-label');

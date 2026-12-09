@@ -11,3 +11,9 @@
   font-size: 12px !important;
   line-height: 1.35 !important;
 }
+
+#onetrust-banner-sdk #onetrust-policy-text:focus-visible,
+#onetrust-banner-sdk .ot-b-addl-desc:focus-visible {
+  outline: 2px solid var(--rbc-blue) !important;
+  outline-offset: -2px;
+}
