@@ -53,8 +53,8 @@ describe('OneTrust banner accessibility', () => {
     expect(banner.getAttribute('aria-labelledby')).toBe('onetrust-banner-label');
     expect(document.getElementById('onetrust-banner-label').textContent).toBe(label);
     expect(banner.querySelector('[role="dialog"]')).not.toBeNull();
-    expect(banner.querySelector('#onetrust-policy-text').hasAttribute('tabindex')).toBe(false);
-    expect(banner.querySelector('.ot-b-addl-desc').hasAttribute('tabindex')).toBe(false);
+    expect(banner.querySelector('#onetrust-policy-text').getAttribute('tabindex')).toBe('0');
+    expect(banner.querySelector('.ot-b-addl-desc').getAttribute('tabindex')).toBe('0');
     expect(banner.querySelector('button').hasAttribute('tabindex')).toBe(false);
     expect(existingWrapper).toHaveBeenCalledTimes(1);
   });
@@ -94,5 +94,25 @@ describe('OneTrust banner accessibility', () => {
     window.OptanonWrapper();
     expect(document.getElementById('onetrust-banner-sdk').getAttribute('aria-labelledby')).toBe('policy-label');
     expect(document.getElementById('onetrust-banner-label')).toBeNull();
+  });
+
+  test('restores keyboard access after SDK replacement without moving focus or changing controls', () => {
+    document.body.innerHTML = `<div id="onetrust-banner-sdk" aria-label="Privacy">
+      <div id="onetrust-policy-text" tabindex="-1">Cookie policy <a href="/privacy">Privacy</a></div>
+      <button id="accept">Accept</button>
+    </div><div class="ot-b-addl-desc" id="outside">Unrelated content</div>`;
+    const accept = document.getElementById('accept');
+    accept.focus();
+    window.OptanonWrapper();
+    expect(document.activeElement).toBe(accept);
+    expect(document.getElementById('onetrust-policy-text').tabIndex).toBe(0);
+    expect(document.querySelector('#onetrust-policy-text a').hasAttribute('tabindex')).toBe(false);
+    expect(document.getElementById('outside').hasAttribute('tabindex')).toBe(false);
+
+    document.getElementById('onetrust-policy-text').outerHTML = '<div id="onetrust-policy-text">Updated policy</div>';
+    window.OptanonWrapper();
+    expect(document.getElementById('onetrust-policy-text').tabIndex).toBe(0);
+    expect(document.activeElement).toBe(accept);
+    expect(accept.hasAttribute('tabindex')).toBe(false);
   });
 });
