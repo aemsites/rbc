@@ -5,6 +5,7 @@ import { createElement as el } from '../../utils/dom.js';
 import fetchLocalPlaceholders from '../../utils/placeholders.js';
 import { chromeRoot } from '../../utils/locale.js';
 import wireSuggest from '../../utils/search-suggest.js';
+import { hasBreadcrumb, parentCrumbs } from '../../utils/breadcrumbs.js';
 
 const ph = {
   currentLob: 'Personal',
@@ -617,21 +618,17 @@ function wireDrawer(nav, drawer, hamburger, mega, main, tabs) {
   });
 }
 
-function buildBreadcrumbs() {
-  const meta = getMetadata('breadcrumb');
-  // `none` lets a page opt out of a trail its folder's metadata would otherwise give it
-  if (!meta || meta === 'none') return null;
+async function buildBreadcrumbs(parents, root) {
+  if (!parents) return null;
 
   const here = window.location.pathname.replace(/\/$/, '');
   const leaf = getMetadata('breadcrumb-title')
     || document.querySelector('main h1')?.textContent.trim()
     || document.title;
 
-  const trail = meta.split(',')
-    .map((crumb) => crumb.split('|').map((part) => part.trim()))
-    .filter(([label, url]) => label && url
-      && new URL(url, window.location).pathname.replace(/\/$/, '') !== here)
-    .map(([label, url]) => ({ label, url }));
+  // an authored trail names its own root
+  const trail = [...(getMetadata('breadcrumb') || !root ? [] : [root]), ...await parents]
+    .filter(({ url }) => new URL(url, window.location).pathname.replace(/\/$/, '') !== here);
   trail.push({ label: leaf, url: window.location.href });
 
   const list = el('ol', { class: 'nav-breadcrumb-list' });
@@ -671,16 +668,22 @@ export default async function decorate(block) {
   const sectionPath = getMetadata('section-nav');
 
   const placeholders = fetchLocalPlaceholders();
+  const parents = hasBreadcrumb() ? parentCrumbs() : null;
 
   const navMeta = getMetadata('nav');
   const fragment = await loadNavFragment(navMeta
     ? new URL(navMeta, window.location).pathname : `${chromeRoot()}/nav`);
   if (!fragment) return;
 
-  Object.assign(ph, await placeholders);
+  // a blank translation keeps the English default rather than blanking the label
+  const translated = Object.entries(await placeholders).filter(([, text]) => text);
+  Object.assign(ph, Object.fromEntries(translated));
 
   const pick = (name) => fragment.querySelector(`.${name}`);
   const campaign = getMetadata('header') === 'campaign';
+  const lobLink = [...(pick('lob')?.querySelectorAll('a') || [])]
+    .find((a) => a.textContent.trim() === ph.currentLob);
+  const root = lobLink && { label: lobLink.textContent.trim(), url: lobLink.getAttribute('href') };
 
   const nav = el('nav');
   nav.id = 'nav';
@@ -694,7 +697,7 @@ export default async function decorate(block) {
     if (language) main.append(language);
     nav.append(main);
     nav.classList.add('nav-campaign');
-    block.replaceChildren(...[nav, buildBreadcrumbs()].filter(Boolean));
+    block.replaceChildren(...[nav, await buildBreadcrumbs(parents, root)].filter(Boolean));
     return;
   }
 
@@ -816,5 +819,5 @@ export default async function decorate(block) {
 
   wireDrawer(nav, drawer, hamburger, mega, main, tabs);
   wireDropdowns(nav);
-  block.replaceChildren(...[nav, buildBreadcrumbs()].filter(Boolean));
+  block.replaceChildren(...[nav, await buildBreadcrumbs(parents, root)].filter(Boolean));
 }
