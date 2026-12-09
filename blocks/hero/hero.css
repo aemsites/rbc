@@ -95,6 +95,7 @@ main > .section.hero-container:has(
   display: inline-block;
   margin: 0 0 var(--space-m);
   background-color: var(--rbc-orange);
+  color: var(--rbc-grey-900);
   padding: 3px var(--space-2xs);
   font-size: var(--body-font-size-xs);
   font-weight: 700;
@@ -146,12 +147,6 @@ main > .section.hero-container:has(
 .dark-background .hero .hero-note,
 .hero.dark:not(.hero-backdrop) :is(.hero-note, p > sub:only-child) {
   color: var(--color-white);
-}
-
-.dark-background .hero .hero-eyebrow,
-.hero.dark:not(.hero-backdrop) .hero-eyebrow {
-  background-color: var(--rbc-orange);
-  color: var(--rbc-grey-900);
 }
 
 .dark-background .hero .icon svg *,
@@ -593,10 +588,6 @@ main > .section.hero-container:has(
 
   .hero.hero-backdrop.dark p > sub:only-child {
     color: var(--rbc-grey-200);
-  }
-
-  .hero.hero-backdrop.dark .hero-eyebrow {
-    color: var(--rbc-grey-900);
   }
 
   .hero.hero-backdrop.dark .icon svg * {
