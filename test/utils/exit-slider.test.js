@@ -48,9 +48,11 @@ test('shows the fragment as an open tray: image, copy, link and close', async ()
   await showExitSlider('student');
   expect(loadFragment).toHaveBeenCalledWith('/ca/en/fragments/pzn/exit-intent/student');
   expect([...tray().querySelector('.exit-slider-inner').children].map((e) => e.className)).toEqual([
-    'exit-slider-media', 'exit-slider-content', 'exit-slider-cta', 'exit-slider-close',
+    'exit-slider-media', 'exit-slider-heading', 'exit-slider-content', 'exit-slider-cta', 'exit-slider-close',
   ]);
+  expect(tray().querySelector('.exit-slider-heading').tagName).toBe('H3');
   expect(tray().querySelector('.exit-slider-content').textContent).toContain('No monthly fees');
+  expect(tray().querySelector('.exit-slider-content h3')).toBeNull();
   expect(tray().querySelector('.exit-slider-cta a').getAttribute('href')).toBe('/offers');
   expect(tray().getAttribute('aria-labelledby')).toBe(tray().querySelector('h3').id);
   expect(tray().querySelector('.exit-slider-close').getAttribute('aria-label')).toBe('Fermer');
@@ -140,7 +142,7 @@ describe('countdown', () => {
     loadFragment.mockResolvedValue(variant({ meta: COUNTDOWN }));
     await showExitSlider('mass');
     expect([...tray().querySelector('.exit-slider-inner').children].map((e) => e.className)).toEqual([
-      'exit-slider-media', 'exit-slider-content', 'exit-slider-countdown', 'exit-slider-cta', 'exit-slider-close',
+      'exit-slider-media', 'exit-slider-heading', 'exit-slider-content', 'exit-slider-countdown', 'exit-slider-cta', 'exit-slider-close',
     ]);
     expect(tray().querySelector('.exit-slider-countdown-label').textContent).toBe('Offer ends March 1, 2027');
     expect(digits()).toEqual(['02', '12', '00', '00']);
