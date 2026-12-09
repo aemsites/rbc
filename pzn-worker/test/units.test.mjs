@@ -308,6 +308,11 @@ describe('render helpers', () => {
     assert.deepEqual(meta, { countdown: 'Only {days} left.', product: '/products/snl' });
   });
 
+  test('a creative brings its own desktop and phone backgrounds', () => {
+    const { meta } = unwrapFragment('<div data-background="#003168" data-background-mobile="#006ac3"><p>x</p></div>');
+    assert.deepEqual(meta, { background: '#003168', 'background-mobile': '#006ac3' });
+  });
+
   test('a slot tries its own variant, then the page-wide banner', () => {
     const slot = slotsIn(html).get('hero');
     assert.deepEqual(fragmentPaths(slot, 'hero', { '*': 'prospect-pba', hero: 'prospect-pba-mass-offer-driven' }), [

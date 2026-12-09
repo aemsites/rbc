@@ -1,7 +1,7 @@
 import { fragmentPath } from './pzn-slots.js';
 
 // section metadata a variant fragment brings along, as pzn-worker/src/render.js carries it
-const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'preview-title', 'preview-image', 'preview-background', 'offer-ends', 'countdown', 'product'];
+const CARRIED = ['promo', 'offer', 'slide-id', 'item', 'background', 'background-mobile', 'preview-title', 'preview-image', 'preview-background', 'offer-ends', 'countdown', 'product'];
 const PANEL_OPEN = 'pzn-preview-open';
 
 /** `?pzn-variant=hero:student,tab:student` → Map; `*` fills every slot (the prospect banner). */

@@ -5,7 +5,7 @@ const fragment = '<div class="dark-background" data-slide-id="IAV" data-preview-
 function page() {
   const main = document.createElement('main');
   main.innerHTML = `
-    <div data-pzn-slot="hero" data-pzn-fragments="/fragments/pzn/homepage-hero/" data-slide-id="IPAD" data-promo="ipad" class="light"><h2>iPad</h2></div>
+    <div data-pzn-slot="hero" data-pzn-fragments="/fragments/pzn/homepage-hero/" data-slide-id="IPAD" data-promo="ipad" data-background-mobile="#003168" class="light"><h2>iPad</h2></div>
     <div data-pzn-slot="banner" data-pzn-student="/fragments/student"><p>Default banner</p></div>
     <div><p>Not a slot</p></div>`;
   return main;
@@ -34,6 +34,7 @@ describe('pzn preview', () => {
     expect(hero.className).toBe('dark-background');
     expect(hero.dataset).toMatchObject({ slideId: 'IAV', previewTitle: 'Avion', pznApplied: '/fragments/pzn/homepage-hero/nba-cards-iav' });
     expect(hero.dataset.promo).toBeUndefined();
+    expect(hero.dataset.backgroundMobile).toBeUndefined();
     expect(banner.textContent).toBe('Default banner');
     expect('pznDecided' in hero.dataset && 'pznDecided' in banner.dataset).toBe(true);
     expect(document.body.dataset.preselect).toBe('student');
