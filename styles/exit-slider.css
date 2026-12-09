@@ -17,9 +17,10 @@
 .exit-slider .exit-slider-inner {
   display: grid;
   grid-template:
-    'content close' auto
+    'heading heading' auto
+    'content media' auto
     'countdown media' auto
-    'cta media' auto / 1fr auto;
+    'cta media' 1fr / 1fr auto;
   column-gap: var(--space-s);
   max-width: 1200px;
   margin: 0 auto;
@@ -60,7 +61,13 @@
   margin: 0 0 var(--space-3xs);
 }
 
-.exit-slider .exit-slider-content :is(h1, h2, h3, h4, h5, h6) {
+.exit-slider .exit-slider-heading {
+  grid-area: heading;
+  padding-right: calc(24px + var(--space-s));
+}
+
+.exit-slider .exit-slider-inner :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0 0 var(--space-3xs);
   color: var(--rbc-blue);
   font-family: var(--heading-font-family);
   font-size: var(--body-font-size-l);
@@ -124,8 +131,8 @@
 }
 
 .exit-slider .exit-slider-close {
-  grid-area: close;
-  align-self: start;
+  grid-area: heading;
+  place-self: start end;
   width: 24px;
   height: 24px;
   margin: 0;
@@ -153,7 +160,9 @@
 
 @media (width >= 900px) {
   .exit-slider .exit-slider-inner {
-    grid-template: 'media content countdown cta close' auto / auto 1fr auto auto auto;
+    grid-template:
+      'media heading countdown cta close' auto
+      'media content countdown cta close' auto / auto 1fr auto auto auto;
     align-items: center;
     column-gap: var(--space-xl);
     padding: 0 var(--space-xl);
@@ -167,8 +176,14 @@
     max-height: 150px;
   }
 
+  .exit-slider .exit-slider-heading {
+    align-self: end;
+    padding: var(--space-m) 0 0;
+  }
+
   .exit-slider .exit-slider-content {
-    padding-block: var(--space-m);
+    align-self: start;
+    padding-bottom: var(--space-m);
   }
 
   .exit-slider .exit-slider-countdown {
@@ -187,6 +202,7 @@
   }
 
   .exit-slider .exit-slider-close {
+    grid-area: close;
     align-self: center;
   }
 }

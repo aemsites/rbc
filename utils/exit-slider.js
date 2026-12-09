@@ -106,11 +106,14 @@ export default async function showExitSlider(variant, tactic = DEFAULT_TACTIC) {
   const media = nodes.find((node) => node.querySelector('picture, img') && !node.textContent.trim());
   const cta = nodes.findLast((node) => node !== media && node.matches('p')
     && node.querySelector('a') && node.textContent.trim() === node.querySelector('a').textContent.trim());
+  const heading = nodes.find((node) => node.matches('h1, h2, h3, h4, h5, h6'));
   const content = createElement('div', { class: 'exit-slider-content' });
-  content.append(...nodes.filter((node) => node !== media && node !== cta));
+  content.append(...nodes.filter((node) => ![media, cta, heading].includes(node)));
 
-  const heading = content.querySelector('h1, h2, h3, h4, h5, h6');
-  if (heading) heading.id = heading.id || 'exit-slider-title';
+  if (heading) {
+    heading.id = heading.id || 'exit-slider-title';
+    heading.classList.add('exit-slider-heading');
+  }
   const tray = createElement('aside', {
     class: 'exit-slider',
     // analytics report the tray's placement (section) by its block name: the tactic
@@ -126,6 +129,7 @@ export default async function showExitSlider(variant, tactic = DEFAULT_TACTIC) {
 
   const inner = createElement('div', { class: 'exit-slider-inner' });
   if (media) inner.append(createElement('div', { class: 'exit-slider-media' }, media));
+  if (heading) inner.append(heading);
   inner.append(content);
   if (countdown) inner.append(countdown.element);
   if (cta) inner.append(createElement('div', { class: 'exit-slider-cta' }, cta));
