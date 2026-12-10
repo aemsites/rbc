@@ -1098,6 +1098,37 @@ describe('buildSectionNav – sectionPanel – megaItem', () => {
 // ── buildMobileNav / mobileList / wireAccordion ───────────────────────────────
 
 describe('buildMobileNav – mobileList – wireAccordion', () => {
+  test('mobile branch hover styling applies at each depth and expansion state', async () => {
+    getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
+    const fragment = buildSectionFragment();
+    const children = fragment.querySelector('.mobile > ul > li > ul');
+    children.querySelector('a').setAttribute('href', window.location.pathname);
+    const nested = document.createElement('li');
+    nested.append(document.createTextNode('Nested branch'), makeUl(makeLink('/nested', 'Nested')));
+    children.append(nested);
+    loadFragment.mockResolvedValueOnce(buildNavFragment()).mockResolvedValueOnce(fragment);
+
+    const header = document.createElement('header');
+    const block = document.createElement('div');
+    header.append(block);
+    await decorate(block);
+
+    const css = readFileSync(resolve(__dirname, '../../../blocks/header/header.css'), 'utf8');
+    const mobile = css.slice(css.indexOf('@media (width < 769px)'), css.indexOf('@media (width >=769px)'));
+    const rule = [...mobile.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
+      .find(([, selector, body]) => selector.includes('.nav-mobile-branch > button:hover')
+        && body.includes('background-color: var(--rbc-yellow-light)'));
+    expect(rule).toBeDefined();
+    const selector = rule[1].trim().replace(':hover', '');
+    const [expanded, collapsed] = block.querySelectorAll('.nav-mobile-branch > button');
+    expect(expanded.getAttribute('aria-expanded')).toBe('true');
+    expect(collapsed.getAttribute('aria-expanded')).toBe('false');
+    expect(expanded.matches(selector)).toBe(true);
+    expect(collapsed.matches(selector)).toBe(true);
+    expect(block.querySelector('.nav-mobile-link a').matches(selector)).toBe(false);
+    expect(rule[2]).toMatch(/color:\s*var\(--rbc-grey-900\)/);
+  });
+
   test('mobile separators mark the start of each panel and inset sibling boundaries', async () => {
     getMetadata.mockImplementation((k) => (k === 'section-nav' ? '/s' : null));
     const fragment = buildSectionFragment();

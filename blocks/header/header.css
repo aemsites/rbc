@@ -1507,6 +1507,11 @@ header .nav-drawer a.nav-action:focus-visible {
     color: var(--rbc-grey-900);
   }
 
+  header .nav-drawer .nav-mobile .nav-mobile-list .nav-mobile-branch > button:hover {
+    background-color: var(--rbc-yellow-light);
+    color: var(--rbc-grey-900);
+  }
+
   header .nav-drawer .nav-mobile .nav-mobile-list .nav-mobile-link > a[aria-current="page"] {
     box-shadow: inset 8px 0 var(--rbc-yellow);
     font-weight: 500;
