@@ -21,9 +21,14 @@ function button(text, href, kind) {
   return `<p class="button-wrapper"><a class="button ${kind}" href="${safeUrl(href)}">${escapeHtml(text)}</a></p>`;
 }
 
-function claim(text, href, page) {
+function claim(text, href, page, linkText) {
   if (!href) return expandRefs(escapeHtml(text), page);
   const link = (copy) => `<a href="${safeUrl(href)}">${escapeHtml(copy)}</a>`;
+  const start = linkText ? text.indexOf(linkText) : -1;
+  const endMatch = start + (linkText?.length || 0);
+  if (start >= 0) {
+    return `${expandRefs(escapeHtml(text.slice(0, start)), page)}${link(linkText)}${expandRefs(escapeHtml(text.slice(endMatch)), page)}`;
+  }
   const end = text.lastIndexOf(']]');
   if (end < 0) return link(text);
   const [, lead, tail] = text.slice(end + 2).match(/^([^\w$]*)([\s\S]*)$/);
@@ -122,7 +127,7 @@ function productBody(product, ph, variant, keys = [], options = {}) {
   const rate = showRate
     ? `<li>${expandRefs(escapeHtml(product.rateLabel), page)}${colon} ${product.rateRateCode ? rateSpan(product.rateRateCode, product.rateFallbackValue) : escapeHtml(product.rateFallbackValue)}</li>` : '';
   const highlights = pickHighlights(product, keys.filter((k) => k !== 'rate'))
-    .map((h) => `<li>${claim(h.text, h.url, page)}</li>`).join('') + rate;
+    .map((h) => `<li>${claim(h.text, h.url, page, h.linkText)}</li>`).join('') + rate;
   const note = product.note && !lines.length ? `<p class="cards-product-note">${expandRefs(escapeHtml(product.note), page)}</p>` : '';
   const [fee] = product.fees;
   const feeSup = sup(variant === 'compact' ? cardFootnotes(fee, product) : fee?.footnotes);
@@ -212,7 +217,9 @@ async function renderProductRows(block) {
     const tagline = !cellWords.includes('no-tagline');
     if (featured) {
       const highlights = pickHighlights(product, keys)
-        .map((h) => ({ icon: h.icon, html: claim(h.text, h.url, product.productPage) }));
+        .map((h) => ({
+          icon: h.icon, html: claim(h.text, h.url, product.productPage, h.linkText),
+        }));
       const label = options.label === 'none' ? '' : product.categoryLabel;
       const {
         picture, cta, eyebrow, lines, list, heading, offer: authoredOffer,

@@ -19,21 +19,27 @@ jest.mock('../../../utils/products.js', () => ({
   keyList: jest.fn(() => []),
   offerLegalPage: jest.fn(() => '/products/test'),
   isPrice: jest.fn(() => false),
+  isCreditCard: jest.fn(() => false),
   zeroPrice: jest.fn(() => '$0.00'),
   calculatorLink: jest.fn(() => null),
+  offerCells: jest.fn(() => null),
+  cardStats: jest.fn(() => null),
   cardFootnotes: jest.fn((fee) => fee?.footnotes || ''),
   priceFootnotes: jest.fn((fee) => fee?.footnotes || ''),
   rebateFootnotes: jest.fn((product, own) => own),
 }));
 
-jest.mock('../../../utils/footnotes.js', () => ({
-  footnoteSup: jest.fn(() => ''),
-  expandRefs: jest.fn((text) => text || ''),
-  stripRefs: jest.fn((text) => text || ''),
-  refIds: jest.fn(() => ''),
-  resolveRefLinks: jest.fn(() => Promise.resolve()),
-  expandAuthoredRefs: jest.fn(() => 0),
-}));
+jest.mock('../../../utils/footnotes.js', () => {
+  const actual = jest.requireActual('../../../utils/footnotes.js');
+  return {
+    footnoteSup: jest.fn(actual.footnoteSup),
+    expandRefs: jest.fn(actual.expandRefs),
+    stripRefs: jest.fn(actual.stripRefs),
+    refIds: jest.fn(actual.refIds),
+    resolveRefLinks: jest.fn(() => Promise.resolve()),
+    expandAuthoredRefs: jest.fn(() => 0),
+  };
+});
 
 jest.mock('../../../scripts/scripts.js', () => ({
   decorateIcons: jest.fn(),
@@ -792,6 +798,77 @@ describe('decorate – product', () => {
     const block = buildProductBlock();
     await decorate(block);
     expect(block.querySelector('ul')).not.toBeNull();
+  });
+
+  test.each(['default', 'picture', 'featured'])('links authored highlight text in %s cards', async (variant) => {
+    pickHighlights.mockReturnValueOnce([{
+      text: 'Earn interest[[offer]] on your savings',
+      linkText: 'Earn interest',
+      url: '/offers/savings',
+    }]);
+    const block = buildProductBlock(...(variant === 'default' ? [] : [variant]));
+    await decorate(block);
+    const legal = block.querySelector('a[data-ref="offer"]');
+    const link = block.querySelector('a[href$="/offers/savings"]');
+    expect(link.textContent).toBe('Earn interest');
+    expect(legal.closest('a')).toBe(legal);
+    expect(legal.parentElement.previousSibling).toBe(link);
+    expect(legal.parentElement.nextSibling.textContent).toBe(' on your savings');
+  });
+
+  test('links the first exact occurrence, escaping authored text', async () => {
+    pickHighlights.mockReturnValueOnce([{
+      text: 'Avant épargne & taux puis épargne & taux',
+      linkText: 'épargne & taux',
+      url: '/offer',
+    }]);
+    const block = buildProductBlock();
+    await decorate(block);
+    const link = block.querySelector('a[href$="/offer"]');
+    expect(link.textContent).toBe('épargne & taux');
+    expect(link.previousSibling.textContent).toBe('Avant ');
+    expect(link.nextSibling.textContent).toBe(' puis épargne & taux');
+    expect(block.querySelectorAll('a[href$="/offer"]')).toHaveLength(1);
+  });
+
+  test('treats authored link text as text rather than markup', async () => {
+    pickHighlights.mockReturnValueOnce([{
+      text: 'Start <img src=x onerror=alert(1)> end',
+      linkText: '<img src=x onerror=alert(1)>',
+      url: '/offer',
+    }]);
+    const block = buildProductBlock();
+    await decorate(block);
+    const link = block.querySelector('a[href$="/offer"]');
+    expect(link.textContent).toBe('<img src=x onerror=alert(1)>');
+    expect(link.querySelector('img')).toBeNull();
+  });
+
+  test.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['mismatched', 'Not in the highlight'],
+  ])('uses the existing link behavior for %s link text', async (label, linkText) => {
+    pickHighlights.mockReturnValueOnce([{
+      text: 'Earn[[offer]] interest today',
+      linkText,
+      url: '/offer',
+    }]);
+    const block = buildProductBlock();
+    await decorate(block);
+    expect(block.querySelector('a[href$="/offer"]').textContent).toBe('interest today');
+    expect(block.querySelector('a[data-ref="offer"]')).not.toBeNull();
+  });
+
+  test('does not create a link when the highlight has no URL', async () => {
+    pickHighlights.mockReturnValueOnce([{
+      text: 'Earn interest[[offer]]', linkText: 'Earn interest',
+    }]);
+    const block = buildProductBlock();
+    await decorate(block);
+    const legal = block.querySelector('a[data-ref="offer"]');
+    expect(legal.parentElement.previousSibling.textContent).toBe('Earn interest');
+    expect(legal.closest('li').querySelectorAll('a')).toHaveLength(1);
   });
 
   test('priceLine renders rebate variant when monthlyFees returns rebate', async () => {

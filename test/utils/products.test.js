@@ -180,7 +180,9 @@ describe('fetchProducts / getProduct / getProducts', () => {
     {
       path: '/ca/en/products/smart-savings',
       sortOrder: '1',
-      highlights: [],
+      highlights: [
+        '<div><div><h3>text</h3></div><div>Earn interest[[offer]] today</div></div><div><div><h3>linkText</h3></div><div>Earn interest</div></div><div><div><h3>url</h3></div><div>/offer</div></div>',
+      ],
       fees: [
         '<div><div><h3>label</h3></div><div>Seniors[[seniors-rebate]] Rebate</div></div><div><div><h3>footnotes</h3></div><div>other-note, seniors-rebate</div></div><div><div><h3>amount</h3></div><div>8.95</div></div>',
         '<div><div><h3>label</h3></div><div>Monthly fee</div></div>',
@@ -239,6 +241,13 @@ describe('fetchProducts / getProduct / getProducts', () => {
   test('fetchProducts normalizes path to slug', async () => {
     const products = await fetchProducts();
     expect(products[0].slug).toBe('smart-savings');
+  });
+
+  test('preserves the authored highlight link text from the index', async () => {
+    const [product] = await fetchProducts();
+    expect(product.highlights[0]).toEqual({
+      text: 'Earn interest[[offer]] today', linkText: 'Earn interest', url: '/offer',
+    });
   });
 
   test('preserves rail label references while providing plain labels and notes to other displays', async () => {
