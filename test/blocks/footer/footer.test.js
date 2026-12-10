@@ -81,6 +81,17 @@ describe('footer decorate', () => {
     expect(loadFragment).toHaveBeenCalledWith('/ca/en/footer');
   });
 
+  test('grey-footer points the bottom bar at another fragment, keeping campaign', async () => {
+    getMetadata.mockImplementation((key) => ({
+      footer: 'campaign',
+      'grey-footer': 'https://main--rbc--aemsites.aem.page/ca/en/fragments/footer-with-address',
+    }[key] || null));
+    const block = document.createElement('div');
+    await decorate(block);
+    expect(loadFragment).toHaveBeenCalledTimes(1);
+    expect(loadFragment).toHaveBeenCalledWith('/ca/en/fragments/footer-with-address');
+  });
+
   test.each([
     ['en-CA', '/ca/en/footer'],
     ['fr-CA', '/ca/fr/footer'],
