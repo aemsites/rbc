@@ -260,7 +260,11 @@ export default async function decorate(block) {
     render(read());
     form.hidden = true;
     result.hidden = false;
-    result.focus();
+    result.focus({ preventScroll: true });
+    result.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      block: 'start',
+    });
   });
   result.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && event.target.closest('.emergency-fund-calculator-chart > li')) event.target.blur();

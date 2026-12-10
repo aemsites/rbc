@@ -214,14 +214,27 @@
   display: flex;
   flex-direction: column-reverse;
   justify-content: space-between;
-  height: var(--efc-plot-height);
-  margin: calc(-0.5 * var(--body-font-size-xs)) 0;
+  height: calc(var(--efc-plot-height) + var(--body-font-size-xs));
+  margin: calc(1px - 0.5 * var(--body-font-size-xs)) 0;
   padding: 0;
   list-style: none;
   color: var(--rbc-grey-600);
   font-size: var(--body-font-size-xs);
   line-height: 1;
   text-align: right;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-axis li {
+  position: relative;
+}
+
+.emergency-fund-calculator .emergency-fund-calculator-axis li::after {
+  position: absolute;
+  top: calc(50% - 1px);
+  right: calc(-1 * var(--space-xs));
+  width: 6px;
+  border-top: 1px solid var(--rbc-grey-200);
+  content: "";
 }
 
 .emergency-fund-calculator .emergency-fund-calculator-chart {
@@ -231,7 +244,8 @@
   gap: var(--space-xs);
   height: var(--efc-plot-height);
   margin: 0;
-  padding: 0;
+  padding: 0 6px;
+  border-top: 1px solid var(--rbc-grey-200);
   border-bottom: 1px solid var(--rbc-grey-300);
   border-left: 1px solid var(--rbc-grey-200);
   list-style: none;
@@ -435,6 +449,14 @@
 }
 
 @media (width < 640px) {
+  .emergency-fund-calculator {
+    --efc-plot-height: 288px;
+  }
+
+  .emergency-fund-calculator .emergency-fund-calculator-plot {
+    margin-top: var(--space-m);
+  }
+
   .emergency-fund-calculator .emergency-fund-calculator-chart {
     position: relative;
   }
