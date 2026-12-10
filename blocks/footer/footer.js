@@ -99,7 +99,10 @@ export default async function decorate(block) {
     if (columns) block.append(band('footer-columns-band', columns));
   }
 
-  const barFragment = await loadFooterFragment(`${chromeRoot()}/footer`);
+  const barPath = getMetadata('grey-footer');
+  const barFragment = await loadFooterFragment(barPath
+    ? new URL(barPath, window.location).pathname
+    : `${chromeRoot()}/footer`);
   const bar = barFragment && buildBar(barFragment);
   if (bar) block.append(band('footer-bar-band', bar));
 }
