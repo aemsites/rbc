@@ -14,7 +14,103 @@ function buildBlock(rows) {
   return block;
 }
 
+function buildRowHeaderBlock(rows, classes = ['no-header']) {
+  const section = document.createElement('div');
+  section.className = 'section';
+  section.innerHTML = '<div><h2 id="account-features">Account features</h2></div>';
+  const block = buildBlock(rows);
+  block.classList.add('table', 'block', 'row-headers', ...classes);
+  section.append(block);
+  return block;
+}
+
 describe('decorate', () => {
+  test('opted-in feature tables expose row headers and use their authored section heading', async () => {
+    const block = buildRowHeaderBlock([['Currency', 'Canadian'], ['Transfers', 'Free']]);
+    block.children[1].firstElementChild.innerHTML = '<p>Transfers<sup><a href="#legal-3">3</a></sup></p>';
+    block.firstElementChild.firstElementChild.setAttribute('data-align', 'right');
+    await decorate(block);
+    const table = block.querySelector('table');
+    expect(table.getAttribute('aria-labelledby')).toBe('account-features');
+    expect(table.querySelector('thead')).toBeNull();
+    expect([...table.rows].map((row) => [...row.cells].map((cell) => cell.tagName)))
+      .toEqual([['TH', 'TD'], ['TH', 'TD']]);
+    table.querySelectorAll('th').forEach((cell) => expect(cell.getAttribute('scope')).toBe('row'));
+    expect(table.rows[0].cells[0].style.textAlign).toBe('right');
+    expect(table.querySelector('th a').getAttribute('href')).toBe('#legal-3');
+    expect(table.rows[1].cells[1].textContent).toBe('Free');
+  });
+
+  test('row headers can coexist with column headers and stacked value labels', async () => {
+    const block = buildRowHeaderBlock([['Feature', 'Account'], ['Currency', 'Canadian']], ['stack']);
+    await decorate(block);
+    expect(block.querySelectorAll('thead th[scope="col"]')).toHaveLength(2);
+    expect(block.querySelector('tbody th').getAttribute('scope')).toBe('row');
+    expect(block.querySelector('tbody td').dataset.label).toBe('Account');
+    expect(block.querySelector('tbody th').dataset.label).toBeUndefined();
+  });
+
+  test.each([{ row: ['', 'Canadian'] }, { row: ['Currency'] }])('does not invent headers for incomplete rows: %j', async ({ row }) => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const block = buildRowHeaderBlock([row]);
+      await decorate(block);
+      expect(block.querySelector('th')).toBeNull();
+      expect(warn).toHaveBeenCalledWith(
+        'Row-header table row needs a text label and a value cell',
+        expect.any(HTMLElement),
+      );
+    } finally { warn.mockRestore(); }
+  });
+
+  test('names multiple tables from their own preceding headings without using other block headings', async () => {
+    const first = buildRowHeaderBlock([['Currency', 'Canadian']]);
+    const section = first.parentElement;
+    const second = buildBlock([['Transfers', 'Free']]);
+    second.classList.add('table', 'block', 'no-header', 'row-headers');
+    const title = document.createElement('div');
+    title.innerHTML = '<h2 id="fees">Fees</h2><div class="block"><h3 id="unrelated">Other block</h3></div>';
+    section.append(title, second);
+    await decorate(first);
+    await decorate(second);
+    expect(first.querySelector('table').getAttribute('aria-labelledby')).toBe('account-features');
+    expect(second.querySelector('table').getAttribute('aria-labelledby')).toBe('fees');
+  });
+
+  test.each(['missing', 'unnamed', 'empty'])('does not guess a table name when the section heading is %s', async (state) => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const block = buildRowHeaderBlock([['Currency', 'Canadian']]);
+      const heading = block.parentElement.querySelector('h2');
+      if (state === 'missing') heading.remove();
+      if (state === 'unnamed') heading.removeAttribute('id');
+      if (state === 'empty') heading.textContent = '';
+      await decorate(block);
+      expect(block.querySelector('table').hasAttribute('aria-labelledby')).toBe(false);
+      expect(block.querySelector('th[scope="row"]')).not.toBeNull();
+      expect(warn).toHaveBeenCalledWith(
+        'Row-header table needs a preceding named heading in its section',
+        block,
+      );
+    } finally { warn.mockRestore(); }
+  });
+
+  test('does not name a table from a different section or a later heading', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const wrapper = document.createElement('main');
+      wrapper.innerHTML = '<div class="section"><h2 id="previous">Previous section</h2></div>';
+      const block = buildRowHeaderBlock([['Currency', 'Canadian']]);
+      const section = block.parentElement;
+      section.querySelector('h2').remove();
+      section.insertAdjacentHTML('beforeend', '<h2 id="later">Later heading</h2>');
+      wrapper.append(section);
+      await decorate(block);
+      expect(block.querySelector('table').hasAttribute('aria-labelledby')).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally { warn.mockRestore(); }
+  });
+
   test('wraps content in a <table> element', async () => {
     const block = buildBlock([['H1', 'H2'], ['A', 'B'], ['C', 'D']]);
     await decorate(block);
