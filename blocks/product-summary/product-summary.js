@@ -41,7 +41,7 @@ function accountPrice(product, ph) {
     sup(rebateFootnotes),
   ]) : null;
   return createElement('div', { class: 'product-summary-price' }, [
-    createElement('p', {}, [createElement('strong', {}, regular), isPrice(regular) ? per : '', sup(regularFootnotes)]),
+    createElement('p', {}, [createElement('strong', {}, regular), sup(regularFootnotes), isPrice(regular) ? per : '']),
     rebateLine,
   ]);
 }
