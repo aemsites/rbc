@@ -366,6 +366,10 @@
   line-height: 1.2;
 }
 
+.carousel.vantage .tile-content p:not(.link-wrapper, .button-wrapper, .tile-title) a:any-link:not(.button, .footnote, sup a, :has(> sup:only-child)) {
+  text-decoration: underline;
+}
+
 @media (width < 768px) {
   .carousel.vantage .carousel-slide {
     min-height: 400px;
