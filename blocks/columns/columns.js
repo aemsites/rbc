@@ -1,4 +1,5 @@
 import { createElement, labelKind } from '../../utils/dom.js';
+import decorateOfferBox from '../../utils/offer-box.js';
 
 export default function decorate(block) {
   const cols = [...block.firstElementChild.children];
@@ -57,7 +58,6 @@ export default function decorate(block) {
 
   // a label above a heading or link line; a promotional one followed by copy heads an offer box,
   // up to the next heading, button or icon line
-  const ends = 'h2, h3, h4, h5, h6, .button-wrapper, p:has(> .icon:first-child)';
   block.querySelectorAll('p:not(.columns-step-label)').forEach((p) => {
     const kind = labelKind(p);
     if (!kind) return;
@@ -66,17 +66,7 @@ export default function decorate(block) {
     const aboveLink = link && next.textContent.trim() === link.textContent.trim();
     if (next?.matches('h2, h3, h4, h5, h6') || aboveLink) {
       p.classList.add('label', `label-${kind}`);
-    } else if (kind === 'promo' && next && !next.matches(ends)) {
-      const box = createElement('div', { class: 'offer-box' });
-      p.before(box);
-      p.className = 'offer-label';
-      let sibling = p;
-      while (sibling && (sibling === p || !sibling.matches(ends))) {
-        const following = sibling.nextElementSibling;
-        box.append(sibling);
-        sibling = following;
-      }
-    }
+    } else if (kind === 'promo') decorateOfferBox(p);
   });
 
   if (block.classList.contains('mobile-app')) {

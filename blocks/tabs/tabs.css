@@ -137,6 +137,10 @@
   display: none;
 }
 
+.tabs.vertical .tabs-panel .offer-box {
+  margin: var(--space-l) 0 var(--space-m);
+}
+
 /* numbered: a counter in a ring before each panel heading */
 .tabs .tabs-panel :is(h2, h3, h4, h5, h6):has(> .tabs-number) {
   display: flex;
@@ -195,6 +199,38 @@
   .tabs.vertical .tabs-panel-image img {
     width: 100%;
     height: auto;
+  }
+
+  .tabs.vertical .tabs-panel:has(.offer-box):has(.tabs-panel-image) {
+    padding-right: var(--space-xl);
+  }
+
+  .tabs.vertical .tabs-panel:has(.offer-box) .tabs-panel-image {
+    position: static;
+    width: min(320px, 40%);
+    margin-left: auto;
+  }
+}
+
+@media (width >= 1024px) {
+  .tabs.vertical .tabs-panel > div:has(> .offer-box):has(> .tabs-panel-image) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
+    column-gap: var(--space-s);
+  }
+
+  .tabs.vertical .tabs-panel > div:has(> .offer-box):has(> .tabs-panel-image) > * {
+    grid-column: 1 / -1;
+  }
+
+  .tabs.vertical .tabs-panel > div:has(> .offer-box):has(> .tabs-panel-image) > .offer-box {
+    grid-column: 1;
+  }
+
+  .tabs.vertical .tabs-panel > div:has(> .offer-box):has(> .tabs-panel-image) > .tabs-panel-image {
+    grid-column: 2;
+    align-self: end;
+    width: 100%;
   }
 }
 

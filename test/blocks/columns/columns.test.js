@@ -434,6 +434,16 @@ describe('decorate', () => {
     expect(box.querySelectorAll('p').length).toBeGreaterThan(0);
   });
 
+  test('columns offers continue to include standalone images', () => {
+    const block = makeBlock([
+      '<p><u><em>Promo</em></u></p><p>Details</p><p><img src="img.jpg" alt=""></p><h3>Next</h3>',
+    ]);
+    decorate(block);
+    const box = block.querySelector('.offer-box');
+    expect(box.querySelector('img')).not.toBeNull();
+    expect(box.nextElementSibling.tagName).toBe('H3');
+  });
+
   test('paragraph without u element returns null kind and is skipped', () => {
     const block = makeBlock(['<p>Just a plain paragraph</p><h2>Heading</h2>']);
     decorate(block);

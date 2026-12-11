@@ -242,6 +242,55 @@ describe('decorate – panel mode', () => {
     decorate(block);
     expect(block.querySelector('.tabs-panel-image')).toBeNull();
   });
+
+  test('vertical panel groups a promo label and copy without moving the image or legal links', () => {
+    const block = buildPanelBlock([['Tab 1', '<p><em><u>Newcomers</u></em></p><p>Details <a href="#legal"><sup>1</sup></a></p><p><img src="img.jpg" alt=""></p>']]);
+    block.classList.add('vertical');
+    decorate(block);
+    const box = block.querySelector('.offer-box');
+    expect(box.firstElementChild.classList.contains('offer-label')).toBe(true);
+    expect(box.firstElementChild.textContent).toBe('Newcomers');
+    expect(box.querySelector('a').outerHTML).toBe('<a href="#legal"><sup>1</sup></a>');
+    expect(box.nextElementSibling.classList.contains('tabs-panel-image')).toBe(true);
+    expect(box.querySelector('img')).toBeNull();
+  });
+
+  test.each([
+    '<h3>Next heading</h3>',
+    '<p class="button-wrapper"><a href="/apply">Apply</a></p>',
+    '<p><span class="icon icon-check"></span></p>',
+    '<p><picture><img src="img.jpg" alt=""></picture></p>',
+  ])('offer ends before %s and leaves following content outside', (boundary) => {
+    const block = buildPanelBlock([['Tab 1', `<p><u><em>Offer</em></u></p><p>Details</p>${boundary}<p>After</p>`]]);
+    block.classList.add('vertical');
+    decorate(block);
+    const box = block.querySelector('.offer-box');
+    expect(box.textContent).toBe('OfferDetails');
+    expect(box.nextElementSibling.outerHTML).toBe(boundary);
+    expect(block.querySelector('.tabs-panel > div > p:last-child').textContent).toBe('After');
+  });
+
+  test.each([
+    '',
+    '<h3>Heading</h3>',
+    '<p><a href="/offer">Link</a></p>',
+    '<p><img src="img.jpg" alt=""></p>',
+  ])('does not make an offer box without offer content before %s', (following) => {
+    const block = buildPanelBlock([['Tab 1', `<p><u><em>Offer</em></u></p>${following}`]]);
+    block.classList.add('vertical');
+    decorate(block);
+    expect(block.querySelector('.offer-box')).toBeNull();
+  });
+
+  test('plain quotes and non-vertical panel labels are unchanged', () => {
+    const block = buildPanelBlock([['Tab 1', '<blockquote><p>Quote</p><p>More</p></blockquote>']]);
+    block.classList.add('vertical');
+    decorate(block);
+    expect(block.querySelector('.offer-box')).toBeNull();
+    const standard = buildPanelBlock([['Tab 1', '<p><u><em>Offer</em></u></p><p>Details</p>']]);
+    decorate(standard);
+    expect(standard.querySelector('.offer-box')).toBeNull();
+  });
 });
 
 // =================================================================
