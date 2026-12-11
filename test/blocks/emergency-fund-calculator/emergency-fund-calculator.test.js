@@ -30,6 +30,7 @@ async function setup(lang = 'en-CA') {
     <div><div>${callout}</div></div></div></main>`;
   const block = document.querySelector('.emergency-fund-calculator');
   await decorate(block);
+  block.querySelector('.emergency-fund-calculator-result').scrollIntoView = jest.fn();
   return block;
 }
 
@@ -41,6 +42,7 @@ const fill = (block, values) => Object.entries(values).forEach(([name, value]) =
 const submit = (block) => block.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
 
 afterEach(() => {
+  jest.restoreAllMocks();
   document.body.replaceChildren();
   document.documentElement.lang = '';
 });
@@ -93,6 +95,36 @@ describe('emergency fund calculator block', () => {
     expect(block.querySelector('#efc-food-error').textContent).toBe('Please enter a valid amount.');
     expect(block.querySelector('[name="non-essential"]').getAttribute('aria-invalid')).toBe('false');
     expect(document.activeElement).toBe(food);
+    expect(block.querySelector('.emergency-fund-calculator-result').scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  test.each(['en-CA', 'fr-CA'])('focuses and positions the result after calculation in %s', async (lang) => {
+    const block = await setup(lang);
+    const result = block.querySelector('.emergency-fund-calculator-result');
+    const focus = jest.spyOn(result, 'focus');
+    fill(block, {
+      housing: '2000', food: '650', transport: '400', essential: '1234',
+    });
+    submit(block);
+    expect(document.activeElement).toBe(result);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(result.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+
+    block.querySelector('.emergency-fund-calculator-edit button').click();
+    expect(result.hidden).toBe(true);
+    expect(document.activeElement).toBe(block.querySelector('[name="housing"]'));
+  });
+
+  test('avoids smooth scrolling when reduced motion is requested', async () => {
+    const media = jest.spyOn(window, 'matchMedia').mockReturnValue({ matches: true });
+    const block = await setup();
+    fill(block, {
+      housing: '2000', food: '650', transport: '400', essential: '1234',
+    });
+    submit(block);
+    expect(media).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    expect(block.querySelector('.emergency-fund-calculator-result').scrollIntoView)
+      .toHaveBeenCalledWith({ behavior: 'instant', block: 'start' });
   });
 
   test('shows the goal, two-line month labels and a screen-reader breakdown', async () => {
