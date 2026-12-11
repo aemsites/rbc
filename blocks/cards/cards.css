@@ -1302,10 +1302,6 @@ main > .section[data-layout]:not([data-layout="50-50"]) .cards.tile > ul {
   margin-top: auto;
 }
 
-.cards.tile.bottom .tile-photo .tile-content > p.link-wrapper > a:any-link:not(.button, .footnote) {
-  text-decoration: underline;
-}
-
 main > .section[data-layout="50-50"] .cards.tile,
 main > .section[data-layout="50-50"] .cards.tile > ul,
 main > .section[data-layout] .cards.tile:has(> ul > li:only-child),

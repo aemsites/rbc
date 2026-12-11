@@ -5,7 +5,6 @@ const css = readFileSync(resolve(__dirname, '../../../blocks/cards/cards.css'), 
 const rule = css.match(/(\.cards \.tile-content [^{]+)\{\s*font-weight:\s*400;\s*text-decoration:\s*underline;\s*\}/);
 const carouselCss = readFileSync(resolve(__dirname, '../../../blocks/carousel/carousel.css'), 'utf8');
 const carouselRule = carouselCss.match(/(\.carousel\.vantage \.tile-content p[^{]+)\{\s*text-decoration:\s*underline;\s*\}/);
-const bottomTileRule = css.match(/(\.cards\.tile\.bottom \.tile-photo [^{]+)\{\s*text-decoration:\s*underline;\s*\}/);
 
 test.each([
   ['<p>Load available <a href="/offers">offers</a> to your card.</p>', true],
@@ -30,15 +29,4 @@ test.each([
   expect(carouselRule).not.toBeNull();
   document.body.innerHTML = `<div class="carousel vantage"><div class="tile-content">${html}</div></div>`;
   expect(document.querySelectorAll(carouselRule[1].trim()).length > 0).toBe(underlined);
-});
-
-test.each([
-  ['cards tile bottom', 'tile tile-photo', '<p class="link-wrapper"><a href="/more">Explore</a></p>', true],
-  ['cards tile bottom', 'tile tile-photo', '<p class="button-wrapper"><a class="button" href="/apply">Apply</a></p>', false],
-  ['cards tile bottom', 'tile', '<p class="link-wrapper"><a href="/more">Explore</a></p>', false],
-  ['cards tile', 'tile tile-photo', '<p class="link-wrapper"><a href="/more">Explore</a></p>', false],
-])('underlines photo tile CTAs only in bottom-aligned cards: %s / %s', (block, tile, html, underlined) => {
-  expect(bottomTileRule).not.toBeNull();
-  document.body.innerHTML = `<div class="${block}"><div class="${tile}"><div class="tile-content">${html}</div></div></div>`;
-  expect(document.querySelectorAll(bottomTileRule[1].trim()).length > 0).toBe(underlined);
 });
