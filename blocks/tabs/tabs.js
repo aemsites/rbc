@@ -1,5 +1,6 @@
 import { toClassName } from '../../scripts/aem.js';
 import { createElement, watchStuck } from '../../utils/dom.js';
+import decorateOfferBox from '../../utils/offer-box.js';
 
 let count = 0;
 let sectionsWired = false;
@@ -151,12 +152,7 @@ function decoratePanelTabs(block, tablist) {
     const image = tabpanel.children[1]?.lastElementChild;
     if (image?.matches('p:has(> picture:only-child, > img:only-child)')) image.className = 'tabs-panel-image';
     if (block.classList.contains('vertical')) {
-      tabpanel.querySelectorAll(':scope > div > blockquote').forEach((quote) => {
-        quote.classList.add('offer-box');
-        if (quote.children.length > 1 && quote.firstElementChild.matches('p')) {
-          quote.firstElementChild.classList.add('offer-label');
-        }
-      });
+      tabpanel.querySelectorAll(':scope > div > p').forEach((p) => decorateOfferBox(p, { stopAtImage: true }));
     }
     tabpanel.setAttribute('aria-hidden', !!i);
     tabpanel.setAttribute('aria-labelledby', `tab-${id}`);
