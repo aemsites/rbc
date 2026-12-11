@@ -242,6 +242,30 @@ describe('decorate – panel mode', () => {
     decorate(block);
     expect(block.querySelector('.tabs-panel-image')).toBeNull();
   });
+
+  test('vertical panel turns authored quotes into offer boxes without changing their content', () => {
+    const block = buildPanelBlock([['Tab 1', '<blockquote><p><strong>Newcomers</strong></p><p>Details <a href="#legal"><sup>1</sup></a></p></blockquote><p><img src="img.jpg" alt=""></p>']]);
+    block.classList.add('vertical');
+    const quote = block.querySelector('blockquote');
+    decorate(block);
+    expect(quote.classList.contains('offer-box')).toBe(true);
+    expect(quote.firstElementChild.classList.contains('offer-label')).toBe(true);
+    expect(quote.firstElementChild.innerHTML).toBe('<strong>Newcomers</strong>');
+    expect(quote.querySelector('a').outerHTML).toBe('<a href="#legal"><sup>1</sup></a>');
+    expect(quote.textContent).toBe('NewcomersDetails 1');
+  });
+
+  test('single-paragraph vertical quotes remain visible and other panel quotes are unchanged', () => {
+    const block = buildPanelBlock([['Tab 1', '<blockquote><p>Only content</p></blockquote>']]);
+    block.classList.add('vertical');
+    decorate(block);
+    expect(block.querySelector('blockquote').classList.contains('offer-box')).toBe(true);
+    expect(block.querySelector('.offer-label')).toBeNull();
+
+    const standard = buildPanelBlock([['Tab 1', '<blockquote><p>Quote</p><p>More</p></blockquote>']]);
+    decorate(standard);
+    expect(standard.querySelector('.offer-box')).toBeNull();
+  });
 });
 
 // =================================================================

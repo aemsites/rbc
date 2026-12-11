@@ -150,6 +150,14 @@ function decoratePanelTabs(block, tablist) {
     }
     const image = tabpanel.children[1]?.lastElementChild;
     if (image?.matches('p:has(> picture:only-child, > img:only-child)')) image.className = 'tabs-panel-image';
+    if (block.classList.contains('vertical')) {
+      tabpanel.querySelectorAll(':scope > div > blockquote').forEach((quote) => {
+        quote.classList.add('offer-box');
+        if (quote.children.length > 1 && quote.firstElementChild.matches('p')) {
+          quote.firstElementChild.classList.add('offer-label');
+        }
+      });
+    }
     tabpanel.setAttribute('aria-hidden', !!i);
     tabpanel.setAttribute('aria-labelledby', `tab-${id}`);
     tabpanel.setAttribute('role', 'tabpanel');
