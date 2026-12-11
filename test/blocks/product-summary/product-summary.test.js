@@ -1,8 +1,8 @@
 import decorate from '../../../blocks/product-summary/product-summary.js';
 import {
-  getProduct, isCreditCard, monthlyFees, offerCells, pickHighlights, cardStats,
+  getProduct, isCreditCard, isPrice, monthlyFees, offerCells, pickHighlights, cardStats,
 } from '../../../utils/products.js';
-import { resolveRefLinks } from '../../../utils/footnotes.js';
+import { footnoteSup, resolveRefLinks } from '../../../utils/footnotes.js';
 import { trackProduct } from '../../../scripts/ecommerce-analytics.js';
 
 jest.mock('../../../utils/products.js', () => ({
@@ -99,6 +99,8 @@ beforeEach(() => {
   global.fetch = jest.fn().mockResolvedValue({ ok: false, json: jest.fn() });
   getProduct.mockResolvedValue(undefined);
   isCreditCard.mockReturnValue(false);
+  isPrice.mockReturnValue(false);
+  footnoteSup.mockReturnValue('');
   monthlyFees.mockReturnValue({
     regular: '$0', rebate: '', regularFootnotes: '', rebateFootnotes: '',
   });
@@ -158,6 +160,41 @@ describe('product-summary decorate', () => {
     expect(block.querySelector('h2').textContent).toBe('Test Chequing');
     expect(block.querySelector('.product-summary-head')).not.toBeNull();
     expect(block.querySelector('.product-summary-price')).not.toBeNull();
+  });
+
+  test.each([
+    ['simple', []],
+    ['with artwork', [makePictureRow()]],
+  ])('places account fee footnotes before the period in %s summaries', async (_, rows) => {
+    getProduct.mockResolvedValue({ ...ACCOUNT });
+    isPrice.mockReturnValue(true);
+    monthlyFees.mockReturnValue({
+      regular: '$0', rebate: '', regularFootnotes: 'fee-a,fee-b', rebateFootnotes: '',
+    });
+    footnoteSup.mockReturnValue('<sup><a data-ref="fee-a">3</a>,<a data-ref="fee-b">4</a></sup>');
+    const block = makeBlock('/products/test-chequing', rows);
+    document.body.append(block);
+
+    await decorate(block);
+
+    const price = block.querySelector('.product-summary-price > p');
+    expect(price.innerHTML).toBe('<strong>$0</strong><sup><a data-ref="fee-a">3</a>,<a data-ref="fee-b">4</a></sup>/mo');
+    expect(footnoteSup).toHaveBeenCalledWith('fee-a,fee-b', ACCOUNT.productPage);
+  });
+
+  test('keeps a nonnumeric fee without a period and retains its footnote', async () => {
+    getProduct.mockResolvedValue({ ...ACCOUNT });
+    monthlyFees.mockReturnValue({
+      regular: 'Free', rebate: '', regularFootnotes: 'fee-a', rebateFootnotes: '',
+    });
+    footnoteSup.mockReturnValue('<sup><a data-ref="fee-a">3</a></sup>');
+    const block = makeBlock();
+    document.body.append(block);
+
+    await decorate(block);
+
+    expect(block.querySelector('.product-summary-price > p').innerHTML)
+      .toBe('<strong>Free</strong><sup><a data-ref="fee-a">3</a></sup>');
   });
 
   test('account summary includes apply button', async () => {

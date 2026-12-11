@@ -26,6 +26,18 @@
   font-weight: 700;
 }
 
+.product-summary .product-summary-price > p:first-child > sup {
+  position: relative;
+  top: -0.7em;
+  font-size: calc(var(--heading-font-size-l) * 0.55);
+  font-weight: 500;
+  vertical-align: baseline;
+}
+
+.product-summary .product-summary-price > p:first-child > sup a {
+  font-weight: 400;
+}
+
 .product-summary .product-summary-rebate {
   color: var(--rbc-grey-600);
   font-size: var(--body-font-size-xs);
@@ -297,6 +309,15 @@
 
 .product-summary.rich:not(.credit-card) .product-summary-price strong {
   font-size: var(--heading-font-size-xl);
+}
+
+.product-summary.rich:not(.credit-card) .product-summary-price > p:first-child > sup {
+  top: -0.25em;
+  font-size: max(1.1rem, calc(var(--heading-font-size-xl) * 0.55));
+
+  @media (width >= 768px) {
+    top: -0.7em;
+  }
 }
 
 .product-summary.rich:not(.credit-card) .product-summary-features .icon img {
